@@ -392,7 +392,6 @@ export const temas = () => [
           'Para o Google (Gemini): a foto, o nome e a marca do perfume a identificar.',
           'Para o seu repositório particular: a coleção, os desejos, as fotos e os usos.',
           'Para o Open-Meteo: a posição aproximada da cidade, ou o nome que você buscar.',
-          'Para o BigDataCloud, só ao tocar em Usar minha localização: a sua posição com cerca de 1 km, para saber o nome da cidade. Ele usa esses dados para melhorar a localização por endereço de internet. Para não enviar, busque a cidade pelo nome.',
         ],
         fim: 'No plano gratuito, o Google pode usar o que é enviado para melhorar os produtos dele. Fotografe só o frasco.',
       },
@@ -447,16 +446,12 @@ export const temas = () => [
       },
       {
         t: 'O clima não aparece',
-        x: [
-          'Toque na temperatura para tentar de novo. Se a localização foi negada, busque a cidade pelo nome. Sem clima, a sugestão usa os outros sinais.',
-        ],
+        x: ['Toque na temperatura para tentar de novo. Sem clima, a sugestão usa os outros sinais.'],
         v: ['Abrir Clima', 'clima'],
       },
       {
-        t: 'Aparece Perto de você no lugar da cidade',
-        x: [
-          'O app não conseguiu o nome da cidade. Toque nele e em Usar minha localização, ou busque a cidade pelo nome.',
-        ],
+        t: 'Aparece Definir cidade no Início',
+        x: ['Toque ali, escreva o nome e toque na sua cidade. Ela é salva na hora.'],
         v: ['Abrir Clima', 'clima'],
       },
       {
@@ -570,7 +565,7 @@ export const DICAS = () => ({
   clima: [
     'Como usar o Clima',
     [
-      ['Escolher a cidade', 'Busque pelo nome ou use a sua localização.'],
+      ['Escolher a cidade', 'Escreva o nome e toque na cidade. Ela é salva na hora.'],
       ['Atualizar', 'No Início, toque na temperatura. Sozinho, é uma vez por hora.'],
       ['Sem clima', 'Você pode desligar. A sugestão usa os outros sinais.'],
     ],

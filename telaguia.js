@@ -98,7 +98,13 @@ function passos() {
       'Adicionar',
       () => go('novo'),
     ],
-    [comClima, 'Ligar o clima', comClima ? conf.nome : 'Melhora a sugestão', 'Ligar', () => go('clima')],
+    [
+      comClima,
+      'Ligar o clima',
+      comClima ? Clima.comEstado(conf) : 'Melhora a sugestão',
+      'Ligar',
+      () => go('clima'),
+    ],
     [
       !!Sync.state.conf && Sync.state.kind !== 'key',
       'Ligar o backup',

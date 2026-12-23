@@ -827,9 +827,9 @@ export function aprendi() {
 // ---------- Clima e cidade ----------
 // Tela Clima: escolher a cidade.
 export function clima() {
-  const conf = Clima.estado.conf;
-  let escolha = conf && !conf.off ? conf : null,
-    achados = escolha ? [escolha] : [],
+  const conf = Clima.estado.conf,
+    atual = conf && !conf.off && conf.nome !== Clima.PERTO ? conf : null;
+  let achados = atual ? [atual] : [],
     vez = 0,
     relogio;
   const busca = el('input', {
@@ -840,6 +840,16 @@ export function clima() {
       placeholder: 'Por exemplo, São Paulo',
     }),
     lista = el('div', { class: 'bloco', role: 'status' });
+
+  // Salva a cidade tocada e volta. A previsão chega em seguida, sem prender a tela.
+  const escolhe = cidade =>
+    executar(async () => {
+      vez++;
+      clearTimeout(relogio);
+      await Clima.salvar(cidade, false);
+      toast(`Cidade escolhida: ${Clima.comEstado(cidade)}.`);
+      back('inicio');
+    });
 
   // Mostra uma mensagem ou as cidades encontradas.
   const mostra = msg =>
@@ -852,15 +862,12 @@ export function clima() {
               {
                 type: 'button',
                 class: 'cidade',
-                'aria-pressed': String(cidade === escolha),
-                onclick: () => {
-                  escolha = cidade;
-                  mostra();
-                },
+                'aria-pressed': String(cidade === atual),
+                onclick: escolhe(cidade),
               },
               arrow(PIN, 24),
               el('span', {}, cidade.nome, cidade.local && el('small', { text: cidade.local })),
-              cidade === escolha ? arrow(CERTO) : el('span'),
+              cidade === atual ? arrow(CERTO) : el('span'),
             ),
           )),
     );
@@ -875,8 +882,7 @@ export function clima() {
       const cidades = await Clima.buscarCidade(texto);
       if (pedido !== vez) return;
       achados = cidades;
-      escolha = cidades[0] || null;
-      mostra(cidades.length ? '' : 'Nenhuma cidade com esse nome.');
+      mostra(cidades.length ? '' : 'Nenhuma cidade com esse nome. Escreva o nome completo.');
     } catch (erro) {
       if (pedido === vez) mostra(erro.message);
     }
@@ -892,7 +898,7 @@ export function clima() {
       busca.blur();
     }
   });
-  mostra();
+  mostra(atual ? '' : 'Escreva o nome e toque na sua cidade.');
   return {
     node: [
       el(
@@ -912,50 +918,18 @@ export function clima() {
         el('h2', { text: 'Sua cidade' }),
         campo('Buscar cidade', busca),
         lista,
-        botao(
-          'neutro',
-          PIN,
-          'Usar minha localização',
-          executar(async () => {
-            vez++;
-            mostra('Procurando sua posição…');
-            try {
-              const cidade = await Clima.localizar();
-              achados = [cidade];
-              escolha = cidade;
-              mostra();
-            } catch (erro) {
-              mostra(erro.message);
-            }
-          }),
-        ),
       ),
       el(
         'section',
         { class: 'problema' },
         el('h2', { text: 'O que sai do celular' }),
         el('p', {
-          text: 'Para o Open-Meteo, a posição aproximada da cidade, com cerca de 10 km. Ele informa o tempo.',
+          text: 'Só o nome que você busca e a posição aproximada da cidade, para o Open-Meteo informar o tempo. A localização do celular não é usada, e seus perfumes não são enviados.',
         }),
-        el('p', {
-          text: 'Só ao tocar em Usar minha localização: para o BigDataCloud, a sua posição com cerca de 1 km. Ele informa o nome da cidade e usa esses dados para melhorar a localização por endereço de internet. Se preferir não enviar, busque a cidade pelo nome.',
-        }),
-        el('p', { text: 'Seus perfumes não são enviados, e a localização exata não é guardada.' }),
       ),
       el(
         'div',
         { class: 'bloco', style: 'margin-top:auto' },
-        botao(
-          '',
-          '',
-          'Salvar',
-          executar(async () => {
-            if (!escolha) return toast('Escolha uma cidade.');
-            await Clima.salvar(escolha);
-            toast(Clima.estado.erro || 'Clima ligado.');
-            back('inicio');
-          }),
-        ),
         el('button', {
           type: 'button',
           class: 'link',

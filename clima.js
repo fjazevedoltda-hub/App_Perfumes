@@ -1,5 +1,4 @@
 // Clima da cidade pelo Open-Meteo (gratuito, sem chave). Só a posição aproximada da cidade é enviada.
-// O nome da cidade, em "Usar minha localização", vem do BigDataCloud.
 import { norm } from './util.js';
 import { getConf, setConf } from './dados.js';
 
@@ -14,9 +13,9 @@ export const onClima = ouvinte => listeners.push(ouvinte);
 const avisa = () => listeners.forEach(ouvinte => ouvinte());
 
 // Busca um endereço do Open-Meteo, com limite de 15 segundos. Erros viram mensagens em português.
-async function pega(url, espera = 15000) {
+async function pega(url) {
   const controle = new AbortController(),
-    limite = setTimeout(() => controle.abort(), espera);
+    limite = setTimeout(() => controle.abort(), 15000);
   try {
     const resposta = await fetch(url, { signal: controle.signal, cache: 'no-store', credentials: 'omit' });
     if (!resposta.ok) throw resposta.status;
@@ -34,14 +33,16 @@ async function pega(url, espera = 15000) {
   }
 }
 
-// Procura cidades pelo nome. Devolve até 6 opções {nome, local, lat, lon}.
+// Procura cidades pelo nome. Devolve até 8 opções {nome, local, lat, lon}, as do Brasil primeiro.
 export async function buscarCidade(nome) {
   const resposta = await pega(
-    'https://geocoding-api.open-meteo.com/v1/search?count=6&language=pt&format=json&name=' +
+    'https://geocoding-api.open-meteo.com/v1/search?count=30&language=pt&format=json&name=' +
       encodeURIComponent(nome.trim()),
   );
   return (Array.isArray(resposta.results) ? resposta.results : [])
     .filter(cidade => Number.isFinite(cidade.latitude) && Number.isFinite(cidade.longitude) && cidade.name)
+    .sort((a, b) => (b.country_code === 'BR') - (a.country_code === 'BR'))
+    .slice(0, 8)
     .map(cidade => ({
       nome: String(cidade.name),
       local: [cidade.admin1, cidade.country_code === 'BR' ? '' : cidade.country].filter(Boolean).join(', '),
@@ -53,7 +54,7 @@ export async function buscarCidade(nome) {
 // Arredonda a posição, para não guardar nem enviar o lugar exato.
 const arred = n => Math.round(n * 10) / 10; // uma casa: precisão de cerca de 10 km, suficiente para o clima
 
-const PERTO = { nome: 'Perto de você', local: 'Posição aproximada' }; // quando não dá para saber a cidade
+export const PERTO = 'Perto de você'; // de versões até a V2.3, que usavam a localização do celular sem saber a cidade
 
 // Sigla de cada estado, pelo nome sem acento.
 const UFS = {
@@ -89,58 +90,11 @@ const UFS = {
 
 // Cidade com o estado, para o alto do Início: "Osasco, SP". Fora do Brasil, com o país: "Lisboa, Portugal".
 export function comEstado({ nome, local }) {
-  if (!local || local === PERTO.local) return nome;
+  if (nome === PERTO) return 'Definir cidade';
+  if (!local) return nome;
   const fim = local.split(', ').at(-1);
   return UFS[norm(local)] ? `${nome}, ${UFS[norm(local)]}` : fim === nome ? nome : `${nome}, ${fim}`;
 }
-
-// Nome da cidade de uma posição, pelo BigDataCloud. Só é chamada quando a pessoa toca em "Usar minha localização":
-// as regras do serviço exigem a posição atual do celular. Devolve PERTO se não conseguir.
-async function nomeDoLugar(latitude, longitude) {
-  try {
-    // Duas casas: cerca de 1 km. Com uma só, o nome poderia ser o da cidade vizinha.
-    const lugar = await pega(
-      'https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=pt' +
-        `&latitude=${latitude.toFixed(2)}&longitude=${longitude.toFixed(2)}`,
-      8000,
-    );
-    const brasil = lugar.countryCode === 'BR',
-      // No Brasil, o nível 8 é o município. city pode vir vazia ou com o nome da região.
-      municipio = brasil && lugar.localityInfo?.administrative?.find(area => area.adminLevel === 8)?.name,
-      nome = municipio || lugar.city || lugar.locality;
-    if (!nome || typeof nome !== 'string') return PERTO;
-    return {
-      nome: nome.slice(0, 80),
-      local: [lugar.principalSubdivision, brasil ? '' : lugar.countryName].filter(Boolean).join(', '),
-    };
-  } catch {
-    return PERTO;
-  }
-}
-
-// Posição aproximada do celular, no mesmo formato de uma cidade.
-export const localizar = () =>
-  new Promise((ok, no) => {
-    if (!navigator.geolocation)
-      return no(Error('Este celular não informou a localização. Busque a cidade pelo nome.'));
-    navigator.geolocation.getCurrentPosition(
-      async posicao =>
-        ok({
-          ...(await nomeDoLugar(posicao.coords.latitude, posicao.coords.longitude)),
-          lat: arred(posicao.coords.latitude),
-          lon: arred(posicao.coords.longitude),
-        }),
-      erro =>
-        no(
-          Error(
-            erro.code === 1
-              ? 'A localização não foi permitida. Busque a cidade pelo nome.'
-              : 'Não consegui a localização. Busque a cidade pelo nome.',
-          ),
-        ),
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 6e5 },
-    );
-  });
 
 // Lê a cidade e a última previsão guardadas. Chamada uma vez, ao abrir o app.
 export async function abrir() {
@@ -148,8 +102,8 @@ export async function abrir() {
   estado.dados = (await getConf('climaDados')) || null;
 }
 
-// Troca a cidade ({off: true} desliga o clima) e já busca a previsão.
-export async function salvar(novaConf) {
+// Troca a cidade ({off: true} desliga o clima) e já busca a previsão. Sem espera, a busca continua em segundo plano.
+export async function salvar(novaConf, esperar = true) {
   await setConf('clima', novaConf);
   await setConf('climaDados', undefined);
   estado.conf = novaConf;
@@ -158,7 +112,9 @@ export async function salvar(novaConf) {
   falhas = 0;
   espera = 0;
   avisa();
-  if (!novaConf.off) await atualizar().catch(() => {});
+  if (novaConf.off) return;
+  const busca = atualizar().catch(() => {});
+  if (esperar) await busca;
 }
 
 // Busca no máximo uma vez por hora. Sem internet, vale a última previsão baixada (cobre até 2 dias).

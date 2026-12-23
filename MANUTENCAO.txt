@@ -35,8 +35,8 @@ sync.js               Backup e sincronização com o GitHub.
 backups.js            Backups anteriores por dia: resumo em Ajustes e tela Backups.
 arquivo.js            Backup em arquivo.
 ia.js                 Identificação pelo Gemini.
-clima.js              Previsão do tempo (Open-Meteo), escolha da cidade e nome da cidade pela posição (BigDataCloud).
-                      As regras do BigDataCloud só permitem a posição atual do celular, nunca uma guardada.
+clima.js              Previsão do tempo e busca de cidade pelo nome (Open-Meteo). Não usa a localização do celular:
+                      os serviços gratuitos que dão o nome da cidade pela posição recusavam a consulta.
 regra.js              Pontos da sugestão.
 aprender.js           Aprendizado com os usos.
 familia.js            Família calculada pelas notas.

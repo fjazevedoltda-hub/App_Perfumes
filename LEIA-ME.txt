@@ -1,5 +1,12 @@
-MEUS PERFUMES V2.3
+MEUS PERFUMES V2.3.1
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.3.1 (23/12/2026)
+- Clima: toque na cidade e pronto. Ela é salva na hora, sem botão Salvar, e a tela não espera a previsão.
+- A busca mostra primeiro as cidades do Brasil.
+- Saiu "Usar minha localização": o serviço que dava o nome da cidade recusava a consulta. O app não usa mais a localização do celular.
+- Quem estava com "Perto de você" vê "Definir cidade" no Início. Toque ali para escolher.
 
 
 NOVIDADES DA V2.3 (23/12/2026)
