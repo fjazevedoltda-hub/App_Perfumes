@@ -378,14 +378,19 @@ async function round(conf) {
 }
 
 // ---------- Backups anteriores ----------
-// Últimos 30 backups, para a tela Ajustes.
-export async function history() {
-  const lista = await api(state.conf, `/commits?path=${FILE}&per_page=30`);
-  return lista.map(commit => ({
-    sha: commit.sha,
-    date: commit.commit.committer.date,
-    label: /^\d+ perfumes?$/.test(commit.commit.message) ? commit.commit.message : 'Backup',
-  }));
+const POR_PAGINA = 100; // o máximo que o GitHub devolve por vez
+
+// Uma página de backups, do mais novo para o mais antigo. total é null se o envio não diz quantos perfumes tinha.
+export async function history(pagina = 1) {
+  const lista = await api(state.conf, `/commits?path=${FILE}&per_page=${POR_PAGINA}&page=${pagina}`);
+  return {
+    itens: lista.map(commit => ({
+      sha: commit.sha,
+      date: commit.commit.committer.date,
+      total: /^\d+ perfumes?$/.test(commit.commit.message) ? parseInt(commit.commit.message, 10) : null,
+    })),
+    fim: lista.length < POR_PAGINA,
+  };
 }
 
 // Abre um backup antigo, no mesmo formato de read(), em arquivo.js.

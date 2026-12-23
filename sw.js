@@ -15,6 +15,7 @@ const FILES = [
   './marcas.js',
   './listas.js',
   './filtros.js',
+  './backups.js',
   './guia.js',
   './telaguia.js',
   './sugestoes.js',

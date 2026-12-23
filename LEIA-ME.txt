@@ -1,5 +1,11 @@
-MEUS PERFUMES V2.1
+MEUS PERFUMES V2.2
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.2 (23/12/2026)
+- Backups anteriores agrupados por dia. Em Ajustes ficam os 3 últimos dias; "Ver todos os dias" abre a tela Backups.
+- Cada dia abre os horários, e cada horário diz o que mudou.
+- Dias antigos também aparecem: a lista busca mais no GitHub conforme você desce. Antes, parava em 30 backups.
 
 
 NOVIDADES DA V2.1 (23/12/2026)

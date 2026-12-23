@@ -16,6 +16,7 @@ import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
+import * as Backups from './backups.js';
 import * as Atualiza from './atualiza.js';
 import { AJUDA } from './ajuda.js';
 import { alto, duvida } from './telaguia.js';
@@ -1237,9 +1238,7 @@ export function backup() {
         auto,
       ),
     );
-  const datas = el('div', { class: 'datas' }),
-    hist = el('section', {}, el('h2', { text: 'Backups anteriores', style: 'margin-bottom:4px' }), datas);
-  let carregou = '';
+  const hist = Backups.resumo();
   const arq = el('input', {
     type: 'file',
     accept: '.json,application/json',
@@ -1257,39 +1256,6 @@ export function backup() {
         }
     },
   });
-
-  // Carrega a lista de backups anteriores, uma vez a cada sincronização.
-  async function lista() {
-    const key = Sync.state.conf ? Sync.state.conf.repo + Sync.state.last : '';
-    if (!key || key === carregou || Sync.state.busy) return;
-    carregou = key;
-    try {
-      const versoes = await Sync.history();
-      datas.replaceChildren(
-        ...(versoes.length
-          ? versoes.map(versao =>
-              el(
-                'button',
-                {
-                  type: 'button',
-                  onclick: executar(async () => {
-                    const quando = when(versao.date);
-                    toast('Abrindo o backup…');
-                    const conteudo = await Sync.openVersion(versao.sha);
-                    await restaura(conteudo, 'O backup de ' + quando);
-                  }),
-                },
-                el('b', { text: when(versao.date).replace(/^./, c => c.toUpperCase()) }),
-                el('span', { class: 'suave', text: versao.label }),
-              ),
-            )
-          : [el('p', { class: 'suave', text: 'Ainda não há backups.' })]),
-      );
-    } catch (erro) {
-      carregou = '';
-      if (!datas.children.length) datas.replaceChildren(el('p', { class: 'suave', text: erro.message }));
-    }
-  }
 
   // Atualiza a situação do backup.
   async function refresh() {
@@ -1341,9 +1307,9 @@ export function backup() {
         onclick: acao,
       }),
     );
-    autoBox.hidden = hist.hidden = !estadoAtual.conf;
+    autoBox.hidden = !estadoAtual.conf;
     auto.setAttribute('aria-checked', String(estadoAtual.auto));
-    lista();
+    hist.refresh();
   }
   const salvar = executar(async () => {
     toast('Preparando o arquivo…');
@@ -1437,7 +1403,7 @@ export function backup() {
         'Procurar atualização',
         el('span', { class: 'suave', text: self.APP_VERSION }),
       ),
-      hist,
+      hist.node,
       el('p', { class: 'versao', text: `Meus Perfumes, revisão ${self.APP_VERSION} de ${self.APP_DATE}` }),
     ],
     refresh,
@@ -1646,6 +1612,7 @@ export {
   campo as field,
   revisao,
   jaTenho,
+  restaura,
   pref,
   dataCurta,
   CERTO,

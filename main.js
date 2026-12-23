@@ -7,6 +7,7 @@ import * as Inicio from './inicio.js';
 import * as Listas from './listas.js';
 import * as Fila from './fila.js';
 import { ficha } from './ficha.js';
+import { backups } from './backups.js';
 import { varios } from './varios.js';
 import { organizar } from './organizar.js';
 import { ajuda, primeirosPassos } from './telaguia.js';
@@ -27,6 +28,7 @@ function screen(rota) {
   const [tela, id, parte] = rota.split('/');
   if (tela === 'desejos') return Listas.desejos();
   if (tela === 'ajustes' || tela === 'backup') return Telas.backup();
+  if (tela === 'backups') return backups(id);
   if (tela === 'guiado') return Inicio.guiado();
   if (tela === 'clima') return Inicio.clima();
   if (tela === 'aprendi') return Inicio.aprendi();
@@ -60,7 +62,7 @@ function draw() {
   app.replaceChildren(...[].concat(nova.node).filter(Boolean));
   const base = rota.split('/')[0],
     telaCheia =
-      /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar|ajuda|passos)$/.test(
+      /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar|ajuda|passos|backups)$/.test(
         base,
       );
   $('nav').hidden = telaCheia;

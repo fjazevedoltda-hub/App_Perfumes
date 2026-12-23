@@ -351,8 +351,13 @@ export const temas = () => [
       },
       {
         t: 'Voltar a uma data anterior',
-        x: ['Em Ajustes, Backups anteriores mostra as últimas versões. Toque em uma data para restaurar.'],
-        v: ['Abrir Ajustes', 'ajustes'],
+        p: [
+          'Em Ajustes, veja Backups anteriores e toque no dia.',
+          'Escolha o horário. Cada um diz o que mudou.',
+          'Escolha Juntar ou Substituir.',
+        ],
+        fim: 'Os backups vão acumulando no GitHub e nenhum é apagado. Restaurar cria mais um, então dá para voltar atrás.',
+        v: ['Ver os backups', 'backups'],
       },
       {
         t: 'Backup em arquivo',
@@ -569,6 +574,15 @@ export const DICAS = () => ({
       ['Responder', 'Combinou faz subir em dias parecidos. Nem tanto faz descer.'],
       ['Apagar uma frase', 'Toque no X. A sua semana não muda.'],
       ['Desligar', 'O botão vale só para este celular.'],
+    ],
+  ],
+  backups: [
+    'Como usar os backups',
+    [
+      ['Achar o dia', 'Cada linha é um dia, com o último backup dele. Desça para ver os mais antigos.'],
+      ['Escolher o horário', 'Toque no dia. Cada horário diz o que mudou.'],
+      ['Restaurar', 'Juntar traz o que falta. Substituir deixa tudo como estava, nos dois celulares.'],
+      ['Mudou de ideia', 'Restaurar cria um backup novo. Os outros continuam na lista.'],
     ],
   ],
   conexoes: [
