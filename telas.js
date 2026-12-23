@@ -193,7 +193,7 @@ export function form(rota,id,lista){
     if(!v.nome.trim()&&!buf){toast('Tire uma foto ou escreva o nome do perfume.');I.nome.focus();return}
     if(!await IA.hasKey()){if(!vivo)return;d.etapa='semchave';desenha();scrollTo(0,0);return}
     const n=++pedido;d.busca=quem();d.passo='';ocupado=true;if(cheia){d.etapa='lendo';if(vivo){desenha();scrollTo(0,0)}}else mostra();
-    try{const r=await IA.identify({nome:v.nome.trim(),marca:v.marca.trim(),foto:v.nome.trim()&&v.marca.trim()&&v.ml&&!cheia?null:buf&&(d.grande||buf),aoLer:x=>{if(n!==pedido)return;d.passo=`Achei ${v.nome.trim()||x.nome}. Buscando as notas.`;if(vivo)d.etapa==='lendo'?desenha():mostra()}});if(n!==pedido)return;
+    try{const r=await IA.identify({nome:v.nome.trim(),marca:v.marca.trim(),foto:v.nome.trim()&&v.marca.trim()&&v.ml&&!cheia?null:buf&&(d.grande||buf),aoLer:x=>{if(n!==pedido)return;d.passo=`Achei ${v.nome.trim()||x.nome}. Buscando as notas.`;if(vivo)d.etapa==='lendo'?desenha():mostra()},aoEsperar:()=>{if(n!==pedido||d.passo.startsWith('Achei'))return;d.passo='O Gemini está lento agora. Tentando outro caminho.';if(vivo)d.etapa==='lendo'?desenha():mostra()}});if(n!==pedido)return;
       if(!r.achou){d.status='nao';d.alerta=true;d.dica='A IA não reconheceu este perfume. Confira nome e marca ou digite as notas.'}
       else{
         const poe=(k,t)=>{if(!v[k].trim()&&t){set(k,t);d.auto[k]=t}};
@@ -261,7 +261,7 @@ export function form(rota,id,lista){
     const e=d.etapa;
     if(e==='dados'){
       const s=SITUACAO[d.status];
-      cartaoFoto.replaceChildren(quadro(74),el('div',{},s&&el('b',{class:'sit '+(d.status==='ok'?'ok':'')},d.status==='ok'&&arrow(CERTO),s[0])||'',s?el('span',{class:'suave pequeno',text:s[1]}):'',
+      cartaoFoto.replaceChildren(quadro(74),el('div',{},s&&el('b',{class:'sit '+(d.status==='ok'?'ok':'')},d.status==='ok'&&arrow(CERTO),s[0])||'',s?el('span',{class:'suave pequeno',text:d.status==='erro'&&d.dica||s[1]}):'',(d.status==='erro'||d.status==='nao')&&temFoto()?el('button',{type:'button',class:'link',text:'Tentar de novo',onclick:()=>identifica(true)}):'',
         temFoto()?el('button',{type:'button',class:'link',text:'Trocar foto',onclick:trocaFoto}):btn('branco',CAM,'Colocar foto',trocaFoto)));
       vol();mostra();if(root.lastChild!==partes)root.replaceChildren(topo,camera,galeria,partes);
     }else if(e==='semchave'){

@@ -49,8 +49,8 @@ export function fromB64(t){const s=atob(String(t).replace(/\s/g,'')),b=new Uint8
 export const isJpeg=buf=>{const b=new Uint8Array(buf);return b.length>3&&b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF};
 
 // Reduz a foto (lado maior 1200 px, até cerca de 200 KB). Também remove localização e outros dados da foto.
-// Para a IA vai uma cópia maior (lado maior 2400 px), só durante a identificação: letras pequenas ficam legíveis.
-export const photoForAI=file=>shrinkPhoto(file,2400,.9,3500000);
+// Para a IA vai uma cópia maior (lado maior 1600 px), só durante a identificação: letras pequenas ficam legíveis.
+export const photoForAI=file=>shrinkPhoto(file,1600,.88,900000);
 export async function shrinkPhoto(file,side=1200,q=.82,max=210000){
   const url=URL.createObjectURL(file);
   try{

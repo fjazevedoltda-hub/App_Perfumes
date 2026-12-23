@@ -1,5 +1,11 @@
-MEUS PERFUMES V1.3.1
+MEUS PERFUMES V1.3.2
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.3.2 (23/12/2026)
+- Quando um modelo do Gemini trava ou está ocupado, o app tenta outros sozinho, e a resposta ficou mais rápida.
+- O motivo da falha aparece no topo, com o botão Tentar de novo.
+- A IA procura a versão do perfume (L'Eau Privée, Intense, Elixir), que muda as notas.
 
 
 NOVIDADES DA V1.3.1 (23/12/2026)
