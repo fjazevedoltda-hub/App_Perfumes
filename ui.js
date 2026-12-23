@@ -1,6 +1,7 @@
 // Peças comuns: navegação, aviso com Desfazer, janelas e desenho do frasco
 import { $, el } from './util.js';
 import { photoUrl, FAMILIAS, fam } from './dados.js';
+import { miniUrl } from './minis.js';
 
 // ---------- Navegação (o botão Voltar do Android funciona) ----------
 export const TABS = ['inicio', 'colecao', 'desejos', 'ajustes'];
@@ -200,8 +201,10 @@ export function frame(perfume, altura, cls = '', imagem = '') {
   };
   if (imagem) mostra(imagem);
   else if (perfume.foto) {
+    // Nas listas vai a miniatura; na ficha e no formulário, a foto inteira.
+    const endereco = /capa|alto/.test(cls) ? photoUrl : miniUrl;
     quadro.load = () =>
-      photoUrl(perfume.foto)
+      endereco(perfume.foto)
         .then(mostra)
         .catch(() => {});
     seen ? seen.observe(quadro) : quadro.load();
@@ -216,3 +219,27 @@ export const arrow = (desenho, tamanho = 22) =>
     { class: 'traco', viewBox: '0 0 24 24', width: tamanho, height: tamanho, 'aria-hidden': 'true' },
     el('path', { d: desenho }),
   );
+
+// Alfabeto lateral. vai recebe a letra tocada; também dá para arrastar o dedo.
+export function indice(letras, vai) {
+  const node = el(
+    'div',
+    { class: 'letras', 'aria-hidden': 'true' },
+    letras.map(letra => el('span', { 'data-letra': letra, text: letra })),
+  );
+  let ultima = '';
+
+  // Letra embaixo do dedo.
+  const segue = evento => {
+    const letra = document.elementFromPoint(evento.clientX, evento.clientY)?.dataset?.letra;
+    if (!letra || letra === ultima) return;
+    ultima = letra;
+    vai(letra);
+  };
+  node.addEventListener('pointerdown', evento => {
+    ultima = '';
+    segue(evento);
+  });
+  node.addEventListener('pointermove', evento => evento.buttons && segue(evento));
+  return node;
+}

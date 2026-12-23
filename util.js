@@ -89,6 +89,16 @@ export const stamp = (data = new Date()) =>
 export const daysBetween = (a, b) =>
   Math.round((Date.parse(b + 'T00:00Z') - Date.parse(a + 'T00:00Z')) / 864e5);
 
+// Dias em palavras: "hoje", "ontem", "há 12 dias", "há 4 meses".
+export const quantoTempo = dias =>
+  dias < 1
+    ? 'hoje'
+    : dias === 1
+      ? 'ontem'
+      : dias < 60
+        ? `há ${dias} dias`
+        : `há ${Math.floor(dias / 30)} meses`;
+
 // Dia de N dias atrás, como "AAAA-MM-DD".
 export const daysAgo = dias => {
   const data = new Date();

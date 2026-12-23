@@ -1,5 +1,21 @@
-MEUS PERFUMES V1.6
+MEUS PERFUMES V1.8
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.8 (23/12/2026)
+Telas repensadas para coleções grandes.
+- Coleção: 3 fotos por linha, separadas por letra, com alfabeto na lateral e busca sempre à mão. Atalhos: Favoritos, Nunca usei, Parados e o clima de agora.
+- Filtros: marca, fragrância, quando usar, uso e estrelas em uma tela só. Ordenar: nome, marca, valor, mais usados e mais recentes. "Lista" mostra os valores.
+- Desejos: linhas compactas, busca, filtros e grupos por prioridade, cada um com o seu total.
+- Sugestões: "Ver todos" no Início. Organize por horário, fragrância, notas, ocasião, clima, marca, tempo parado ou estrelas.
+- Início: 10 sugestões em "Também combinam" e a linha Esquecidos, com os parados há 3 meses.
+- Fotos mais leves nas listas: o app cria miniaturas neste celular.
+
+
+NOVIDADES DA V1.7 (23/12/2026)
+- Anotar uso e Corrigir uso feitos para coleções grandes: escolha o momento e o app mostra as sugestões com foto.
+- São 10 sugestões; toque em "10 sugestões" para ver 5, 15 ou 20. A escolha fica guardada no celular.
+- "Procurar" abre a coleção com busca, sugeridos, recentes, favoritos e todos em ordem alfabética, com filtro por marca.
 
 
 NOVIDADES DA V1.6 (23/12/2026)

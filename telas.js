@@ -1,4 +1,4 @@
-// As telas do app. Cada função devolve {node, refresh}: refresh atualiza sem perder o que está sendo digitado.
+// Telas Ficha, Adicionar/Editar, Ajustes e Conexões, e peças comuns das telas. Cada função devolve {node, refresh}: refresh atualiza sem perder o que está sendo digitado.
 import {
   el,
   norm,
@@ -17,7 +17,6 @@ import * as Sync from './sync.js';
 import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
 import * as Atualiza from './atualiza.js';
-import { filtraMarcas, limpaMarcas, nomeDoFiltro, botoesDeMarca } from './marcas.js';
 import { AJUDA } from './ajuda.js';
 import { contexto } from './aprender.js';
 import { go, back, leaveTo, toast, fail, ask, confirmBox, frame, arrow, fechaFora } from './ui.js';
@@ -59,9 +58,7 @@ const executar = funcao => async evento => {
 const CAM = 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
   GAL = 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',
   PEN = 'M4 20l1-4L16 5l3 3L8 19z',
-  CERTO = 'M5 12l5 5 9-10',
-  GRADE = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-  LISTA = 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01';
+  CERTO = 'M5 12l5 5 9-10';
 
 // Botão grande. icone é o desenho ('' para nenhum) e classe é a cor: ambar, branco, neutro, perigo, escuro ou texto.
 const botao = (classe, icone, texto, onclick, props = {}) =>
@@ -76,7 +73,6 @@ const botao = (classe, icone, texto, onclick, props = {}) =>
 const revisao = () =>
   el('p', { class: 'revisao' }, 'Meus Perfumes ', el('b', { text: 'revisão ' + self.APP_VERSION }));
 
-// ---------- Fotos ou lista (o app lembra a escolha) ----------
 // Lê ou guarda uma preferência de tela neste celular.
 const pref = (chave, valor) => {
   try {
@@ -86,96 +82,6 @@ const pref = (chave, valor) => {
     return '';
   }
 };
-
-const ORDENS = {
-  prioridade: [
-    'Prioridade',
-    (a, b) =>
-      Dados.PRIORIDADES.indexOf(a.prioridade) - Dados.PRIORIDADES.indexOf(b.prioridade) || porNome(a, b),
-  ],
-  nome: ['Nome', porNome],
-  marca: [
-    'Marca',
-    (a, b) => a.marca.localeCompare(b.marca, 'pt-BR', { sensitivity: 'base' }) || porNome(a, b),
-  ],
-  valor: ['Maior valor', (a, b) => (b.preco ?? -1) - (a.preco ?? -1) || porNome(a, b)],
-  recentes: ['Mais recentes', (a, b) => b.criado - a.criado],
-};
-
-// Botões Fotos/Lista e a ordem escolhida. Devolve {lista, topo, ordem, ordena}.
-function modos(qualLista, titulo, refresh) {
-  const padrao = qualLista === 'desejos' ? 'prioridade' : 'nome',
-    modo = { lista: pref('ver-' + qualLista) === 'lista' },
-    opcoes = Object.keys(ORDENS).filter(opcao => qualLista === 'desejos' || opcao !== 'prioridade');
-  let ordem = pref('ordem-' + qualLista);
-  if (!opcoes.includes(ordem)) ordem = padrao;
-  const botaoFotos = el(
-      'button',
-      { type: 'button', 'aria-label': 'Ver em fotos', onclick: () => troca(false) },
-      arrow(GRADE),
-    ),
-    botaoLista = el(
-      'button',
-      { type: 'button', 'aria-label': 'Ver em lista', onclick: () => troca(true) },
-      arrow(LISTA),
-    );
-  const seletorDeOrdem = el(
-    'select',
-    {
-      onchange: () => {
-        ordem = seletorDeOrdem.value;
-        pref('ordem-' + qualLista, ordem);
-        refresh();
-      },
-    },
-    opcoes.map(opcao => el('option', { value: opcao, text: ORDENS[opcao][0] })),
-  );
-  seletorDeOrdem.value = ordem;
-  modo.ordem = el('label', { class: 'ordem' }, 'Ordenar por', seletorDeOrdem);
-
-  // Marca o botão do modo atual.
-  const pinta = () => {
-    botaoFotos.setAttribute('aria-pressed', String(!modo.lista));
-    botaoLista.setAttribute('aria-pressed', String(modo.lista));
-  };
-
-  // Muda o modo e guarda a escolha.
-  const troca = emLista => {
-    modo.lista = emLista;
-    pref('ver-' + qualLista, emLista ? 'lista' : 'fotos');
-    pinta();
-    refresh();
-  };
-  pinta();
-  modo.topo = el(
-    'div',
-    { class: 'linha' },
-    el('h1', { class: 'medio', text: titulo }),
-    el('div', { class: 'modo', role: 'group', 'aria-label': 'Modo de ver' }, botaoFotos, botaoLista),
-  );
-  modo.ordena = lista => lista.sort(ORDENS[modo.lista ? ordem : padrao][1]);
-  return modo;
-}
-
-// Um perfume no modo lista.
-const linha = (perfume, extra, acao) =>
-  el(
-    'div',
-    { class: 'reg' },
-    el(
-      'a',
-      { href: '#ficha/' + perfume.id },
-      frame(perfume, 38),
-      el(
-        'span',
-        { class: 'nome' },
-        el('strong', { text: perfume.nome }),
-        el('span', { class: 'suave', text: [resumo(perfume), extra].filter(Boolean).join(', ') }),
-      ),
-      el('b', { text: perfume.preco === null ? '' : money(perfume.preco) }),
-    ),
-    acao,
-  );
 
 // ---------- Repetidos ----------
 // Devolve 'juntar', 'separar', 'engano' ou '' (fechou sem escolher).
@@ -273,199 +179,6 @@ const avisoRepetidos = qualLista => {
       )
     : null;
 };
-
-// ---------- 1. Coleção ----------
-const filtro = { texto: '', familia: '' };
-
-// Tela Coleção.
-export function colecao() {
-  const total = el('div', { class: 'total' }),
-    chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtros' }),
-    aviso = el('div', { style: 'display:contents' }),
-    corpo = el('div', { style: 'display:contents' });
-  const modo = modos('colecao', 'Minha coleção', () => cards());
-  const busca = el('input', {
-    type: 'search',
-    'aria-label': 'Buscar perfume',
-    placeholder: 'Buscar por nome, marca ou nota',
-    enterkeyhint: 'search',
-    autocomplete: 'off',
-    value: filtro.texto,
-    oninput: () => {
-      filtro.texto = busca.value;
-      cards();
-    },
-  });
-  const caixa = el(
-    'label',
-    { class: 'busca' },
-    el(
-      'svg',
-      { class: 'traco', viewBox: '0 0 24 24', width: 20, height: 20, 'aria-hidden': 'true' },
-      el('circle', { cx: 11, cy: 11, r: 7 }),
-      el('path', { d: 'M16.5 16.5 21 21' }),
-    ),
-    busca,
-  );
-
-  // Redesenha só os perfumes, sem mexer na busca que está sendo digitada.
-  function cards() {
-    const todos = Dados.list('colecao'),
-      palavras = norm(filtro.texto).split(/\s+/).filter(Boolean);
-    const visiveis = modo.ordena(
-      filtraMarcas(todos, 'colecao').filter(
-        perfume =>
-          (!filtro.familia || Dados.fam(perfume) === filtro.familia) &&
-          palavras.every(palavra =>
-            norm(
-              [
-                perfume.nome,
-                perfume.marca,
-                Dados.fam(perfume),
-                ...perfume.notas.topo,
-                ...perfume.notas.coracao,
-                ...perfume.notas.fundo,
-              ].join(' '),
-            ).includes(palavra),
-          ),
-      ),
-    );
-
-    // Botão de editar em cima de um perfume.
-    const lapis = (perfume, classe) =>
-      el(
-        'a',
-        { class: classe, href: '#editar/' + perfume.id, 'aria-label': 'Editar ' + perfume.nome },
-        arrow(PEN, 20),
-      );
-    if (!todos.length)
-      corpo.replaceChildren(
-        el(
-          'div',
-          { class: 'vazio' },
-          frame({ familia: 'Âmbar', id: 'b' }, 96),
-          el('h2', { text: 'Sua coleção começa aqui' }),
-          el('p', { text: 'Tire a foto de um frasco e o app preenche os dados.' }),
-          el('a', { class: 'btn', href: '#novo', text: 'Adicionar perfume' }),
-          ...(Sync.state.conf
-            ? []
-            : [
-                el('a', {
-                  class: 'link',
-                  href: '#guiado',
-                  style: 'display:flex;align-items:center',
-                  text: 'Já uso em outro celular',
-                }),
-              ]),
-        ),
-      );
-    else if (!visiveis.length)
-      corpo.replaceChildren(
-        el(
-          'div',
-          { class: 'vazio' },
-          el('p', { text: 'Nenhum perfume encontrado com esta busca e estes filtros.' }),
-          el('button', {
-            class: 'link',
-            type: 'button',
-            text: 'Limpar busca e filtros',
-            onclick: () => {
-              filtro.texto = filtro.familia = busca.value = '';
-              limpaMarcas('colecao');
-              refresh();
-            },
-          }),
-        ),
-      );
-    else if (modo.lista)
-      corpo.replaceChildren(
-        modo.ordem,
-        el(
-          'div',
-          { class: 'tabela' },
-          visiveis.map(perfume => linha(perfume, '', lapis(perfume, 'lapis'))),
-        ),
-      );
-    else
-      corpo.replaceChildren(
-        el(
-          'div',
-          { class: 'grade' },
-          visiveis.map(perfume =>
-            el(
-              'div',
-              { class: 'celula' },
-              el(
-                'a',
-                { class: 'cartao', href: '#ficha/' + perfume.id },
-                frame(perfume, 124),
-                el(
-                  'div',
-                  {},
-                  el('strong', { text: perfume.nome }),
-                  el('span', { class: 'suave', text: resumo(perfume) }),
-                  perfume.preco !== null && el('b', { text: money(perfume.preco) }),
-                ),
-              ),
-              lapis(perfume, 'redondo'),
-            ),
-          ),
-        ),
-      );
-  }
-
-  // Redesenha totais, filtros, avisos e perfumes. O total é o das marcas escolhidas.
-  function refresh() {
-    const todos = Dados.list('colecao'),
-      somados = filtraMarcas(todos, 'colecao'),
-      marcas = nomeDoFiltro(todos, 'colecao'),
-      rotulo = !marcas ? 'Total pago' : marcas === 'Sem marca' ? 'Total sem marca' : 'Total de ' + marcas,
-      botoesMarca = botoesDeMarca(todos, 'colecao', refresh),
-      familias = Object.keys(Dados.FAMILIAS).filter(familia =>
-        todos.some(perfume => Dados.fam(perfume) === familia),
-      ),
-      semValor = somados.filter(perfume => perfume.preco === null).length,
-      unidades = somados.reduce((s, perfume) => s + perfume.unidades, 0);
-    if (!familias.includes(filtro.familia)) filtro.familia = '';
-    total.hidden = caixa.hidden = modo.topo.lastChild.hidden = !todos.length;
-    chips.hidden = !familias.length && !botoesMarca.length;
-    total.replaceChildren(
-      el(
-        'div',
-        {},
-        el('small', { text: semValor ? `${rotulo} (${semValor} sem valor)` : rotulo }),
-        el('span', { class: 'num', text: money(somaPrecos(somados)) }),
-      ),
-      el(
-        'b',
-        {},
-        plural(somados.length, 'perfume', 'perfumes'),
-        unidades > somados.length && el('br'),
-        unidades > somados.length && unidades + ' unidades',
-      ),
-    );
-    chips.replaceChildren(
-      ...botoesMarca,
-      ...(familias.length ? ['', ...familias] : []).map(familia =>
-        el('button', {
-          type: 'button',
-          'aria-pressed': String(familia === filtro.familia),
-          text: familia || 'Todos',
-          onclick: () => {
-            filtro.familia = familia;
-            const rolagem = chips.scrollLeft;
-            refresh();
-            chips.scrollLeft = rolagem;
-          },
-        }),
-      ),
-    );
-    aviso.replaceChildren(...[avisoRepetidos('colecao')].filter(Boolean));
-    cards();
-  }
-  refresh();
-  return { node: [revisao(), modo.topo, total, caixa, chips, aviso, corpo], refresh };
-}
 
 // ---------- 2. Ficha ----------
 const NIVEIS = [
@@ -1681,7 +1394,7 @@ export function form(rota, id, lista) {
   };
 }
 
-// ---------- 4. Desejos ----------
+// ---------- 4. Comprei ----------
 // Janela "Você comprou!": passa um desejo para a coleção.
 async function comprei(perfume) {
   const pago = el('input', {
@@ -1746,111 +1459,6 @@ async function comprei(perfume) {
   } catch (erro) {
     fail(erro);
   }
-}
-
-// Tela Desejos.
-export function desejos() {
-  const total = el('div', { class: 'total claro' }),
-    chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtros' }),
-    aviso = el('div', { style: 'display:contents' }),
-    corpo = el('div', { style: 'display:contents' }),
-    modo = modos('desejos', 'Quero comprar', () => refresh());
-
-  // Redesenha a tela.
-  function refresh() {
-    const lista = Dados.list('desejos'),
-      todos = modo.ordena(filtraMarcas([...lista], 'desejos')), // só os das marcas escolhidas
-      marcas = nomeDoFiltro(lista, 'desejos'),
-      rotulo = marcas ? 'Para comprar: ' + marcas : 'Para comprar todos',
-      botoesMarca = botoesDeMarca(lista, 'desejos', refresh),
-      semPreco = todos.filter(perfume => perfume.preco === null).length;
-    total.hidden = modo.topo.lastChild.hidden = !todos.length;
-    total.replaceChildren(
-      el(
-        'div',
-        {},
-        el('small', { text: semPreco ? `${rotulo} (${semPreco} sem preço)` : rotulo }),
-        el('span', { class: 'num', text: money(somaPrecos(todos)) }),
-      ),
-      el('b', { text: plural(todos.length, 'perfume', 'perfumes') }),
-    );
-    chips.hidden = !botoesMarca.length;
-    chips.replaceChildren(...botoesMarca);
-    aviso.replaceChildren(...[avisoRepetidos('desejos')].filter(Boolean));
-    if (!todos.length)
-      corpo.replaceChildren(
-        el(
-          'div',
-          { class: 'vazio' },
-          el('h2', { text: 'Nenhum desejo ainda' }),
-          el('p', { text: 'Guarde aqui os perfumes que quer comprar, com preço e prioridade.' }),
-          el('a', { class: 'btn', href: '#novo/desejos', text: 'Adicionar desejo' }),
-        ),
-      );
-    else if (modo.lista)
-      corpo.replaceChildren(
-        modo.ordem,
-        el(
-          'div',
-          { class: 'tabela' },
-          todos.map(perfume =>
-            linha(
-              perfume,
-              perfume.prioridade,
-              el(
-                'button',
-                {
-                  type: 'button',
-                  class: 'feito',
-                  'aria-label': 'Comprei ' + perfume.nome,
-                  onclick: executar(() => comprei(perfume)),
-                },
-                arrow(CERTO),
-              ),
-            ),
-          ),
-        ),
-        el('p', { class: 'legenda' }, arrow(CERTO, 18), 'Comprei: passa para a coleção'),
-      );
-    else
-      corpo.replaceChildren(
-        ...todos.map(perfume =>
-          el(
-            'div',
-            { class: 'desejo' },
-            el(
-              'a',
-              { class: 'item', href: '#ficha/' + perfume.id },
-              frame(perfume, 78),
-              el(
-                'div',
-                { class: 'info', style: 'justify-content:center;gap:1px' },
-                el('strong', { text: perfume.nome }),
-                el('span', { class: 'suave', text: resumo(perfume) }),
-                el('span', { class: 'suave', text: 'Prioridade ' + perfume.prioridade }),
-                el('span', {
-                  class: 'num',
-                  text: perfume.preco === null ? 'Sem preço' : money(perfume.preco),
-                }),
-              ),
-            ),
-            el(
-              'div',
-              { class: 'par' },
-              el('a', { class: 'btn neutro', href: '#editar/' + perfume.id }, arrow(PEN, 18), 'Editar'),
-              botao(
-                '',
-                CERTO,
-                'Comprei',
-                executar(() => comprei(perfume)),
-              ),
-            ),
-          ),
-        ),
-      );
-  }
-  refresh();
-  return { node: [revisao(), modo.topo, total, chips, aviso, corpo], refresh };
 }
 
 // ---------- 5. Ajustes e backup ----------
@@ -2317,6 +1925,10 @@ export function conexoes() {
 }
 
 export {
+  porNome,
+  somaPrecos,
+  avisoRepetidos,
+  comprei,
   semFamilia,
   preencheFamilias,
   resumo as sub,

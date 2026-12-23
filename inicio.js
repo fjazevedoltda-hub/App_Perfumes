@@ -1,10 +1,13 @@
 // Tela Início (sugestão por clima e horário, semana), cidade do clima e passo a passo do backup
-import { el, plural, stamp, daysAgo, daysBetween } from './util.js';
+import { el, plural, stamp, daysAgo, daysBetween, quantoTempo } from './util.js';
 import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
 import { ordena, semClima, SAIDAS } from './regra.js';
+import { quando, noDia, data, DIAS } from './anotar.js';
+import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
+import { parado, diasSemUso, defineFiltros } from './filtros.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
 import {
   semFamilia,
@@ -20,11 +23,7 @@ import {
 
 // ---------- Início ----------
 const parte = Clima.parte;
-const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
-  DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-
-// Dia "AAAA-MM-DD" como data, ao meio-dia (evita erro de fuso).
-const data = dia => new Date(dia + 'T12:00');
+const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 // Aviso no alto da tela: tudo salvo, falta enviar, chave vencendo.
 function sinal() {
@@ -56,170 +55,6 @@ function sinal() {
     ok && !estado.busy && arrow(CERTO, 18),
     texto,
   );
-}
-
-// Anotar um uso esquecido ({dia}) ou corrigir um que já existe ({dia,p})
-const HORA = { manha: 9, tarde: 15, noite: 20 },
-  PERIODOS = [
-    ['manha', 'De manhã'],
-    ['tarde', 'À tarde'],
-    ['noite', 'À noite'],
-  ];
-
-// Grupo de botões em que só um fica marcado. muda recebe o valor escolhido, ou '' se desmarcou.
-function escolhe(rotulo, opcoes, atual, muda) {
-  const grupo = el(
-    'div',
-    { class: 'ocasioes', role: 'group', 'aria-label': rotulo },
-    opcoes.map(([valor, texto]) =>
-      el('button', {
-        type: 'button',
-        'aria-pressed': String(valor === atual),
-        text: texto,
-        onclick: e => {
-          atual = atual === valor ? '' : valor;
-          muda(atual);
-          [...grupo.children].forEach(botaoDoGrupo =>
-            botaoDoGrupo.setAttribute('aria-pressed', String(botaoDoGrupo === e.currentTarget && !!atual)),
-          );
-        },
-      }),
-    ),
-  );
-  return el('div', { class: 'campo' }, rotulo, grupo);
-}
-
-// Janela "Anotar uso" ou "Corrigir uso".
-async function quando({ dia, p: perfume }) {
-  const anotacao = perfume?.diario[dia],
-    hoje = stamp();
-  let periodo = anotacao?.n || (perfume || dia !== hoje ? '' : parte(new Date().getHours())),
-    ocasiao = anotacao?.s || '';
-  const todos = Dados.list('colecao').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  if (perfume && !todos.includes(perfume)) todos.push(perfume);
-  const seletor = el(
-    'select',
-    {},
-    !perfume && el('option', { value: '', text: 'Escolher perfume' }),
-    todos.map(item =>
-      el('option', { value: item.id, text: [item.nome, item.marca].filter(Boolean).join(', ') }),
-    ),
-  );
-  if (perfume) seletor.value = perfume.id;
-  const campoDia = el('input', { type: 'date', max: hoje, value: dia });
-  const resposta = await ask({
-    cls: 'folha',
-    title: perfume ? 'Corrigir uso' : 'Anotar uso',
-    body: [
-      campo('Perfume', seletor),
-      campo('Dia', campoDia),
-      ...(Aprender.ligado
-        ? [
-            escolhe('Horário', PERIODOS, periodo, valor => (periodo = valor)),
-            escolhe(
-              'Para onde você foi?',
-              SAIDAS.map(opcao => [opcao, opcao]),
-              ocasiao,
-              valor => (ocasiao = valor),
-            ),
-          ]
-        : []),
-    ],
-    buttons: [
-      { label: 'Salvar', value: 'ok' },
-      ...(perfume ? [{ label: 'Desmarcar', value: 'tirar', kind: 'perigo' }] : []),
-      { label: 'Cancelar', value: '', kind: 'neutro' },
-    ],
-  });
-  if (resposta === 'tirar') {
-    await Dados.usar(perfume.id, false, dia);
-    return toast('Uso desmarcado.', 'Desfazer', () => Dados.usar(perfume.id, true, dia));
-  }
-  if (resposta !== 'ok') return;
-  const id = seletor.value,
-    novoDia = campoDia.value;
-  if (!id) return toast('Escolha um perfume para anotar.');
-  if (!/^\d{4}-\d\d-\d\d$/.test(novoDia) || novoDia > hoje) return toast('Escolha um dia até hoje.');
-  const mesmo = perfume && id === perfume.id,
-    mesmoDia = mesmo && novoDia === dia,
-    novo = Dados.get(id);
-  if (!novo) return;
-  // O clima é o daquele dia e período (a previsão guarda 7 dias para trás). Sem horário, fica sem clima.
-  let momento;
-  if (Aprender.ligado) {
-    const inicio = new Date(novoDia + 'T00:00');
-    inicio.setHours(HORA[periodo] || 0);
-    momento = {
-      c: periodo
-        ? (mesmoDia && periodo === anotacao?.n && anotacao.c) || Aprender.contexto(inicio.getTime()).c
-        : '',
-      n: periodo,
-      s: ocasiao,
-      x: 0,
-    };
-  }
-  // Tudo em uma gravação só: não há como ficar anotado em dois dias se o app fechar no meio.
-  const jaTinha = novo.usos[novoDia] > 0,
-    muda = [
-      {
-        id,
-        dia: novoDia,
-        sim: true,
-        momento: momento && { ...momento, r: mesmo ? anotacao?.r || 0 : novo.diario[novoDia]?.r || 0 },
-      },
-    ];
-  if (perfume && !mesmoDia) muda.push({ id: perfume.id, dia, sim: false });
-  const antes = muda.map(item => Dados.estadoDia(item.id, item.dia));
-  await Dados.fixar(muda);
-  toast(
-    perfume ? 'Uso corrigido.' : jaTinha ? 'Esse uso já existia. Atualizei os dados.' : 'Uso anotado.',
-    'Desfazer',
-    () => Dados.fixar(antes),
-  );
-}
-
-// Toque em um dia da semana: mostra os usos e permite corrigir ou anotar outro.
-async function noDia(dia) {
-  const usados = Dados.usadosEm(dia);
-  if (!usados.length) return quando({ dia });
-  const resposta = await ask({
-    cls: 'folha',
-    title: dia === stamp() ? 'Hoje' : `${DIAS[data(dia).getDay()]}, ${dataCurta(dia)}`,
-    body: [
-      el(
-        'div',
-        { class: 'motivos usos' },
-        usados.map(perfume =>
-          el(
-            'div',
-            {},
-            frame(perfume, 40),
-            el(
-              'span',
-              {},
-              el('b', { text: perfume.nome }),
-              el('span', {
-                class: 'suave',
-                text:
-                  (Aprender.ligado && perfume.diario[dia] && Aprender.descreve(perfume.diario[dia])) ||
-                  'Sem horário anotado',
-              }),
-            ),
-          ),
-        ),
-      ),
-    ],
-    buttons: [
-      ...usados.map(perfume => ({
-        label: usados.length > 1 ? 'Corrigir ' + perfume.nome : 'Corrigir',
-        value: perfume.id,
-      })),
-      { label: 'Anotar outro perfume', value: 'novo', kind: 'neutro' },
-      { label: 'Fechar', value: '', kind: 'texto' },
-    ],
-  });
-  if (resposta === 'novo') return quando({ dia });
-  if (resposta) return quando({ dia, p: Dados.get(resposta) });
 }
 
 const SOL =
@@ -635,7 +470,9 @@ export function inicio() {
         ),
       ),
     );
-    const outros = lista.filter(item => item !== sugestao).slice(0, 2),
+    // Parados há 3 meses ou mais, do mais antigo para o mais novo.
+    const esquecidos = todos.filter(parado).sort((a, b) => diasSemUso(b) - diasSemUso(a));
+    const outros = lista.filter(item => item !== sugestao).slice(0, 10),
       faltam = semFamilia().length;
     // Depois do "Usei hoje", mostra a sugestão do próximo momento
     const proxima = jaUsado
@@ -656,7 +493,7 @@ export function inicio() {
             type: 'button',
             class: indice ? '' : 'atual',
             'aria-label': `${indice ? DIAS[data(dia).getDay()] + ', ' + dataCurta(dia) : 'Hoje'}: ${usadosNesseDia.map(item => item.nome).join(' e ') || 'nada anotado'}`,
-            onclick: () => noDia(dia).catch(fail),
+            onclick: () => noDia(dia, indice ? '' : saida).catch(fail),
           },
           usadosNesseDia.length ? frame(usadosNesseDia[0], 36) : el('span', { class: 'nada' }),
           indice ? SEMANA[data(dia).getDay()] : 'Hoje',
@@ -702,28 +539,69 @@ export function inicio() {
             el(
               'section',
               { class: 'bloco' },
-              el('h2', { text: 'Também combinam' }),
               el(
                 'div',
-                { class: 'par poucos' },
-                outros.map(item =>
-                  el(
-                    'a',
-                    { href: '#ficha/' + item.p.id },
-                    frame(item.p, 52),
-                    el(
-                      'span',
-                      {},
-                      el('strong', { text: item.p.nome }),
-                      el('span', { class: 'suave', text: Dados.fam(item.p) || 'Sem família' }),
-                    ),
-                  ),
-                ),
+                { class: 'linha' },
+                el('h2', { text: 'Também combinam' }),
+                el('button', {
+                  type: 'button',
+                  class: 'link',
+                  text: 'Ver todos',
+                  'aria-label': 'Ver todas as sugestões',
+                  onclick: () =>
+                    abreSugestoes({
+                      t: instante.agora ? 0 : instante.t,
+                      periodo: instante.agora ? '' : parte(new Date(instante.t).getHours()),
+                      saida,
+                      texto: instante.titulo,
+                    }),
+                }),
+              ),
+              el(
+                'div',
+                { class: 'sugeridos' },
+                outros.map(item => cartaoDeFoto(item.p, item.p.marca, () => go('ficha/' + item.p.id))),
               ),
             ),
           ]
         : []),
       el('section', { class: 'bloco' }, el('h2', { text: 'Sua semana' }), semana),
+      ...(esquecidos.length
+        ? [
+            el(
+              'section',
+              { class: 'bloco' },
+              el(
+                'div',
+                { class: 'linha' },
+                el('h2', { text: 'Esquecidos' }),
+                el('button', {
+                  type: 'button',
+                  class: 'link',
+                  text: 'Ver ' + esquecidos.length,
+                  'aria-label': 'Ver os esquecidos na coleção',
+                  onclick: () => {
+                    defineFiltros('colecao', { uso: ['parado'] });
+                    go('colecao');
+                  },
+                }),
+              ),
+              el(
+                'div',
+                { class: 'sugeridos' },
+                esquecidos
+                  .slice(0, 10)
+                  .map(item =>
+                    cartaoDeFoto(
+                      item,
+                      Dados.diasDeUso(item).length ? quantoTempo(diasSemUso(item)) : 'nunca usado',
+                      () => go('ficha/' + item.id),
+                    ),
+                  ),
+              ),
+            ),
+          ]
+        : []),
       ...(jaUsado ? [] : aprende),
       ...(faltam
         ? [

@@ -1,14 +1,14 @@
-// Filtro por marca, usado nas telas Coleção e Desejos
+// Marcas da coleção e o filtro por marca da tela Qual perfume?
 import { el, norm, plural } from './util.js';
 import { ask, arrow, fail } from './ui.js';
 
-// Marcas escolhidas em cada tela. Valem enquanto o app está aberto.
-const escolhidas = { colecao: new Set(), desejos: new Set() };
+// Marcas escolhidas em cada tela. 'anotar' é a tela Qual perfume?, que começa sem filtro a cada vez.
+const escolhidas = { anotar: new Set() };
 const CERTO = 'M5 12l5 5 9-10',
   ABRE = 'M6 9l6 6 6-6';
 
 // "Dior", "dior" e "DIOR " são a mesma marca. Sem marca, a chave é ''.
-const chaveDaMarca = perfume => norm(perfume.marca).replace(/\s+/g, ' ');
+export const chaveDaMarca = perfume => norm(perfume.marca).replace(/\s+/g, ' ');
 
 // Recebe perfumes e devolve as marcas deles, em ordem alfabética, com "Sem marca" no fim.
 // Cada item é {chave, nome, total}. O nome é a forma mais escrita pela pessoa.
@@ -29,7 +29,7 @@ export function marcasDe(perfumes) {
     .sort((a, b) => !a.chave - !b.chave || a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
 }
 
-// Só os perfumes das marcas escolhidas na tela ('colecao' ou 'desejos'); todos, se nenhuma foi escolhida.
+// Só os perfumes das marcas escolhidas na tela; todos, se nenhuma foi escolhida.
 export function filtraMarcas(perfumes, tela) {
   const marcadas = escolhidas[tela],
     existentes = new Set(perfumes.map(chaveDaMarca));
@@ -40,12 +40,6 @@ export function filtraMarcas(perfumes, tela) {
 
 // Tira o filtro da tela.
 export const limpaMarcas = tela => escolhidas[tela].clear();
-
-// Nome do filtro ligado: "Dior", "2 marcas", ou '' se não há filtro.
-export function nomeDoFiltro(perfumes, tela) {
-  const nomes = marcasDe(perfumes).filter(marca => escolhidas[tela].has(marca.chave));
-  return nomes.length > 1 ? plural(nomes.length, 'marca', 'marcas') : nomes[0]?.nome || '';
-}
 
 // Janela para escolher as marcas. Devolve true se o filtro mudou.
 async function escolheMarcas(perfumes, tela) {

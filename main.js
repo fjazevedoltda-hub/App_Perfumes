@@ -4,6 +4,9 @@ import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Telas from './telas.js';
 import * as Inicio from './inicio.js';
+import * as Listas from './listas.js';
+import { sugestoes } from './sugestoes.js';
+import { limpa as limpaMinis } from './minis.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
 import * as Atualiza from './atualiza.js';
@@ -17,12 +20,13 @@ let view = null,
 // Escolhe a tela pelo endereço, por exemplo "ficha/ID".
 function screen(rota) {
   const [tela, id] = rota.split('/');
-  if (tela === 'desejos') return Telas.desejos();
+  if (tela === 'desejos') return Listas.desejos();
   if (tela === 'ajustes' || tela === 'backup') return Telas.backup();
   if (tela === 'guiado') return Inicio.guiado();
   if (tela === 'clima') return Inicio.clima();
   if (tela === 'aprendi') return Inicio.aprendi();
-  if (tela === 'colecao') return Telas.colecao();
+  if (tela === 'colecao') return Listas.colecao();
+  if (tela === 'sugestoes') return sugestoes();
   if (tela === 'conexoes') return Telas.conexoes();
   if (tela === 'ficha') return Telas.ficha(id);
   if (tela === 'novo') return Telas.form(rota, '', id);
@@ -46,7 +50,7 @@ function draw() {
   route = rota;
   app.replaceChildren(...[].concat(nova.node).filter(Boolean));
   const base = rota.split('/')[0],
-    telaCheia = /^(ficha|novo|editar|conexoes|guiado|clima|aprendi)$/.test(base);
+    telaCheia = /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes)$/.test(base);
   $('nav').hidden = telaCheia;
   app.classList.toggle('sem-nav', telaCheia);
   app.classList.remove('entra');
@@ -59,9 +63,9 @@ function draw() {
     );
   scrollTo(
     0,
-    telaCheia && !/^(ficha|novo|editar)/.test(anterior)
+    telaCheia && base !== 'sugestoes' && !/^(ficha|novo|editar)/.test(anterior)
       ? 0
-      : base === 'ficha' || !telaCheia
+      : base === 'ficha' || (base === 'sugestoes' && /^ficha/.test(anterior)) || !telaCheia
         ? scrolls[rota] || 0
         : 0,
   );
@@ -124,6 +128,7 @@ async function start() {
   });
   Clima.atualizar().catch(() => {});
   Dados.cleanPhotos().catch(() => {});
+  limpaMinis(new Set(Dados.all().map(p => p.foto))).catch(() => {});
   Dados.protect();
   wake();
   document.addEventListener('visibilitychange', () => {

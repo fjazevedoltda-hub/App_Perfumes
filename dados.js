@@ -497,6 +497,13 @@ export function repetidos(lista) {
   return pares;
 }
 
+// Diz se todas as palavras (sem acento e em minúsculas) aparecem no nome, na marca, na família ou nas notas.
+export const combina = (perfume, palavras) => {
+  const { topo, coracao, fundo } = perfume.notas,
+    texto = norm([perfume.nome, perfume.marca, fam(perfume), ...topo, ...coracao, ...fundo].join(' '));
+  return palavras.every(palavra => texto.includes(palavra));
+};
+
 // Diz se o perfume tem alguma nota.
 export const temNotas = p => ['topo', 'coracao', 'fundo'].some(k => p.notas?.[k]?.length);
 

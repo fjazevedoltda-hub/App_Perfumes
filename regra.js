@@ -60,9 +60,9 @@ const mistura = texto =>
   );
 
 // Dá os pontos de um perfume. O que a pessoa marcou vale mais que a regra da família.
-// Recebe o perfume e o momento: {clima, noite, periodo, saida, hoje, habito}. habito é a função criada por habitos(), em aprender.js.
+// Recebe o perfume e o momento: {clima, noite, periodo, saida, hoje, habito, passado}. habito é a função criada por habitos(), em aprender.js.
 // Devolve {p, pts, curto, linhas, desempate}: curto é a frase do cartão, linhas são os motivos de "Por que este?".
-export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito }) {
+export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, passado }) {
   let pontos = 0,
     curto = '';
   const linhas = [],
@@ -148,8 +148,16 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito }) 
   }
   const ultimoUso = diasDeUso(perfume).at(-1),
     diasParado = ultimoUso ? Math.max(0, daysBetween(ultimoUso, hoje)) : null;
-  pontos +=
-    diasParado === null ? 1 : diasParado <= 1 ? -3 : diasParado === 2 ? -1.5 : Math.min(diasParado, 30) / 10;
+  // Variedade: não conta ao anotar um uso de outro dia (passado), porque a escolha já foi feita.
+  if (!passado)
+    pontos +=
+      diasParado === null
+        ? 1
+        : diasParado <= 1
+          ? -3
+          : diasParado === 2
+            ? -1.5
+            : Math.min(diasParado, 30) / 10;
   linhas.push([
     'parado',
     diasParado === null
