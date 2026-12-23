@@ -35,7 +35,8 @@ sync.js               Backup e sincronização com o GitHub.
 backups.js            Backups anteriores por dia: resumo em Ajustes e tela Backups.
 arquivo.js            Backup em arquivo.
 ia.js                 Identificação pelo Gemini.
-clima.js              Previsão do tempo (Open-Meteo) e escolha da cidade.
+clima.js              Previsão do tempo (Open-Meteo), escolha da cidade e nome da cidade pela posição (BigDataCloud).
+                      As regras do BigDataCloud só permitem a posição atual do celular, nunca uma guardada.
 regra.js              Pontos da sugestão.
 aprender.js           Aprendizado com os usos.
 familia.js            Família calculada pelas notas.
@@ -100,7 +101,7 @@ Cores                                       styles.css, :root (e FAMILIAS, em da
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.3'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.4'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.

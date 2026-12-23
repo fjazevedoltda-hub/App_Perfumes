@@ -1,5 +1,12 @@
-MEUS PERFUMES V2.2
+MEUS PERFUMES V2.3
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.3 (23/12/2026)
+- Início: a cidade e o estado aparecem no alto, sem ocupar mais espaço. Toque neles para trocar.
+- "Usar minha localização" agora descobre o nome da cidade, pelo BigDataCloud. Só nesse toque, a posição com cerca de 1 km
+  é enviada para ele. Se preferir não enviar, busque a cidade pelo nome.
+- Se aparece "Perto de você", toque nele e em Usar minha localização, uma vez em cada celular.
 
 
 NOVIDADES DA V2.2 (23/12/2026)

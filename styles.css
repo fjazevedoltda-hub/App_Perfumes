@@ -1467,11 +1467,41 @@ dialog .botoes {
 }
 
 /* ========== INÍCIO: clima e janela Por que este? ========== */
-.cidade-atual {
-  min-height: 44px;
-  margin: -6px 0;
+.com-cidade {
+  min-width: 0;
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+.com-cidade > span {
+  flex: none;
+}
+.cidade-atual {
+  min-width: 0;
+  min-height: 44px;
+  margin: -13px 0;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.cidade-atual svg {
+  margin-right: 5px;
+  color: var(--suave);
+}
+.cidade-atual b {
+  flex: none;
+  white-space: pre;
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.cidade-atual span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }

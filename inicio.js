@@ -116,6 +116,29 @@ function momentos() {
 
 let saida = 'Dia a dia';
 
+// Primeira linha com o clima ligado: a cidade, que abre a troca, e a revisão.
+const altoComCidade = cidade => {
+  const virgula = cidade.includes(', ') ? cidade.lastIndexOf(', ') : cidade.length;
+  return el(
+    'div',
+    { class: 'linha alto-tela' },
+    el(
+      'p',
+      { class: 'revisao com-cidade' },
+      el(
+        'a',
+        { class: 'cidade-atual', href: '#clima', 'aria-label': cidade + '. Mudar a cidade' },
+        arrow(PIN, 16),
+        // O nome pode ser cortado com reticências; o estado aparece sempre.
+        el('span', { text: cidade.slice(0, virgula) }),
+        el('b', { text: cidade.slice(virgula) }),
+      ),
+      el('span', { text: self.APP_VERSION, 'aria-label': 'revisão ' + self.APP_VERSION }),
+    ),
+    duvida('inicio'),
+  );
+};
+
 // Tela Início.
 export function inicio() {
   let vez = 0,
@@ -249,7 +272,7 @@ export function inicio() {
       }),
     );
     const topo = [
-      alto('inicio'),
+      comClima ? altoComCidade(Clima.comEstado(conf)) : alto('inicio'),
       el(
         'div',
         { class: 'linha' },
@@ -262,16 +285,16 @@ export function inicio() {
       el(
         'div',
         { class: 'linha sub' },
-        comClima
-          ? el('a', {
-              class: 'suave cidade-atual',
-              href: '#clima',
-              'aria-label': `${conf.nome}. Mudar a cidade`,
-              text: clima
-                ? `${conf.nome}, ${clima.texto}`
-                : conf.nome + (Clima.estado.erro ? ': sem previsão agora' : ''),
-            })
-          : el('span', { class: 'suave', text: 'Sugestão pelo horário' }),
+        el('span', {
+          class: 'suave',
+          text: !comClima
+            ? 'Sugestão pelo horário'
+            : clima
+              ? clima.texto[0].toUpperCase() + clima.texto.slice(1)
+              : Clima.estado.busy
+                ? 'Buscando o clima'
+                : 'Sem previsão agora',
+        }),
         sinal(),
       ),
     ];
@@ -912,8 +935,12 @@ export function clima() {
         { class: 'problema' },
         el('h2', { text: 'O que sai do celular' }),
         el('p', {
-          text: 'Só a posição aproximada da cidade, para consultar o tempo no Open-Meteo. Seus perfumes não são enviados. A localização exata não é guardada.',
+          text: 'Para o Open-Meteo, a posição aproximada da cidade, com cerca de 10 km. Ele informa o tempo.',
         }),
+        el('p', {
+          text: 'Só ao tocar em Usar minha localização: para o BigDataCloud, a sua posição com cerca de 1 km. Ele informa o nome da cidade e usa esses dados para melhorar a localização por endereço de internet. Se preferir não enviar, busque a cidade pelo nome.',
+        }),
+        el('p', { text: 'Seus perfumes não são enviados, e a localização exata não é guardada.' }),
       ),
       el(
         'div',
