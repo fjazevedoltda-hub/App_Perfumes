@@ -1,0 +1,67 @@
+MEUS PERFUMES V1.0
+Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+PARTE 1. PUBLICAR O APP (uma vez, conta fjazevedoltda-hub)
+
+1. No GitHub, crie um repositório chamado Perfumes, marcado como Public.
+2. Envie para ele TODOS os arquivos deste pacote, soltos, sem pasta.
+3. Abra Settings, Pages. Em Source, escolha "Deploy from a branch". Em Branch, escolha main e /(root). Toque em Save.
+4. Espere alguns minutos e abra: https://fjazevedoltda-hub.github.io/Perfumes/
+
+
+PARTE 2. INSTALAR EM CADA CELULAR (antes de colar as chaves)
+
+iPhone: abra o endereço no Safari, toque em Compartilhar e em Adicionar à Tela de Início.
+Galaxy S25: abra no Chrome, toque nos três pontos e em Adicionar à tela inicial ou Instalar app.
+
+Use sempre o app pelo ícone. No iPhone, o ícone e o Safari guardam dados separados: chaves coladas no Safari não aparecem no ícone.
+
+
+PARTE 3. REPOSITÓRIO DO BACKUP (uma vez)
+
+1. No GitHub, crie outro repositório chamado perfumes-backup, marcado como PRIVATE.
+2. Pode deixar vazio. O app cria os arquivos.
+
+
+PARTE 4. CHAVE DO GITHUB
+
+1. Abra https://github.com/settings/personal-access-tokens/new na conta fjazevedoltda-hub.
+2. Token name: Perfumes. Expiration: escolha a validade. Quando vencer, crie outra e cole no app.
+3. Resource owner: a sua conta.
+4. Repository access: Only select repositories, e escolha só perfumes-backup.
+5. Permissions: adicione Contents e mude para Read and write.
+6. Toque em Generate token e copie. O GitHub só mostra a chave uma vez.
+7. No app: Backup, Conexões do GitHub e da IA. Cole a chave e toque em Testar e salvar.
+
+Faça o mesmo no segundo celular. Pode ser uma chave para cada um, com o mesmo repositório: se perder um celular, você apaga no GitHub só a chave dele.
+
+
+PARTE 5. CHAVE DO GEMINI (cada celular pode ter a sua)
+
+1. Abra https://aistudio.google.com/apikey com a conta Google desejada.
+2. Toque em Create API key e copie.
+3. No app, na mesma tela de Conexões, cole em Chave do Gemini e toque em Testar e salvar.
+
+Para continuar no plano gratuito, não ative a cobrança. Nesse plano, o Google pode usar o que é enviado para melhorar os produtos dele: fotografe só o frasco.
+
+NÃO mande as chaves para ninguém nem as coloque em arquivos do GitHub.
+
+
+COMO A SINCRONIZAÇÃO FUNCIONA
+
+- Envia cerca de 2 segundos depois de cada alteração. Busca novidades ao abrir o app e a cada minuto com ele aberto.
+- Perfumes cadastrados nos dois celulares se somam.
+- Se o mesmo perfume for alterado nos dois, vale a alteração mais recente. Por isso, deixe a data e a hora dos celulares no automático.
+- Excluir em um celular exclui no outro.
+- Sem internet, tudo fica salvo no celular e é enviado depois.
+- Em Backup, Backups anteriores, dá para voltar a uma data. "Juntar" traz o que falta. "Substituir tudo" deixa como estava, nos dois celulares.
+- Salve também um arquivo de vez em quando (Backup, Salvar arquivo), por exemplo no OneDrive.
+
+
+VERSÕES NOVAS
+
+Substitua os arquivos no repositório Perfumes. O app mostra "Nova versão disponível"; toque em Atualizar. O número da versão fica só em version.js.
+
+
+FONTES: Figtree e Familjen Grotesk, licença em LICENCA-FONTES.txt.
