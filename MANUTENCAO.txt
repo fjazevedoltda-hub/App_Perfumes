@@ -1,0 +1,119 @@
+MEUS PERFUMES: GUIA DE MANUTENÇÃO
+Para quem for mexer no código. Para instalar e usar o app, veja o LEIA-ME.txt.
+
+
+1. COMO O APP É FEITO
+- HTML, CSS e JavaScript puros (módulos ES). Não há servidor, compilação nem biblioteca externa.
+- Todos os arquivos ficam soltos na mesma pasta do repositório App_Perfumes, publicado pelo GitHub Pages.
+- Os dados ficam no celular (IndexedDB). O backup vai para o repositório particular perfumes-backup.
+
+
+2. O QUE CADA ARQUIVO FAZ
+index.html            Página única: menu, aviso, faixa de versão e lista de endereços permitidos (CSP).
+styles.css            Aparência, em seções comentadas. As cores ficam em :root, no início.
+version.js            Número e data da versão. É o único lugar.
+sw.js                 Funcionamento sem internet: guarda a cópia de todos os arquivos.
+main.js               Abre o app, escolhe a tela pelo endereço e sincroniza de tempos em tempos.
+atualiza.js           Procura e baixa versão nova, e mostra a faixa Atualizar.
+inicio.js             Telas Início, Clima, O que aprendi e backup passo a passo.
+telas.js              Telas Coleção, Desejos, Ficha, Adicionar/Editar, Ajustes e Conexões.
+marcas.js             Filtro por marca de Coleção e Desejos.
+ui.js                 Peças comuns: navegação, avisos, janelas, foto e desenho do frasco.
+util.js               Funções pequenas: datas, dinheiro, texto e redução de fotos.
+dados.js              Leitura, validação e gravação dos perfumes. Toda gravação passa por aqui.
+sync.js               Backup e sincronização com o GitHub.
+arquivo.js            Backup em arquivo.
+ia.js                 Identificação pelo Gemini.
+clima.js              Previsão do tempo (Open-Meteo) e escolha da cidade.
+regra.js              Pontos da sugestão.
+aprender.js           Aprendizado com os usos.
+familia.js            Família calculada pelas notas.
+ajuda.js              Texto do passo a passo da chave do Gemini.
+manifest.webmanifest  Nome, cores e ícones do app instalado.
+
+
+3. NOMES USADOS NO CÓDIGO
+- Os módulos são importados como Dados, Sync, Clima, Aprender, Arquivo, IA, Telas e Inicio.
+- el('div', {class: 'x', text: 'y'}) cria um elemento. É a base de todas as telas.
+- Cada tela é uma função que devolve {node, refresh, leave}: os elementos, como redesenhar e o que fazer ao sair.
+- Nomes de uma letra só aparecem em funções curtas e nos campos do diário, explicados abaixo.
+
+
+4. COMO OS DADOS SÃO GUARDADOS
+IndexedDB "meus-perfumes", com três partes:
+- perfumes: um registro por perfume. A lista oficial de campos está em clean(), em dados.js.
+- fotos: JPEG pelo id.
+- config: só deste celular, nunca vai para o backup. Chaves (github, gemini), cidade (clima, climaDados),
+  aprender, auto, pendente, ultima e head.
+
+Campos que merecem atenção:
+- alterado    Momento da última edição. Entre dois celulares, vale a edição mais recente.
+- excluido    O registro excluído fica marcado, para o outro celular também excluir.
+- usos        {"2026-12-23": momento}. Positivo: usado. Negativo: desmarcado.
+- diario      {"2026-12-23": {t, c, n, s, r, x}}
+              t: momento da anotação     c: Calor, Ameno ou Frio      n: manha, tarde ou noite
+              s: ocasião                 r: 1 combinou, -1 nem tanto  x: 1 esquecido
+Usos e diário se juntam dia a dia, sem disputar com as outras edições.
+
+No GitHub: colecao.json (todos os registros) e fotos/<id>.jpg. Cada sincronização é um commit.
+
+
+5. ONDE MUDAR O QUE SE MUDA MAIS
+Quanto cada família combina com o clima     regra.js, tabela CLIMA (de -3 a 3)
+Quanto cada família combina com o horário   regra.js, tabela HORA
+Pontos de clima marcado, noite, ocasião,
+nota e tempo parado                         regra.js, função avalia
+Limites de quente, ameno e frio             clima.js, função em (26 e 18 graus de sensação)
+Usos até o hábito ter o peso total          aprender.js, META
+Peso de Combinou, sem resposta e Nem tanto  aprender.js, VALOR
+Força do hábito                             aprender.js, função habitos (3.9 para o perfume, 1 para a família).
+                                            Mantenha a soma abaixo de 5, que é o peso do que a pessoa marca.
+Notas de cada família                       familia.js, tabela NOTAS
+Pedido feito à IA                           ia.js, pedidoFoto e pedidoNome
+Tempos de espera da IA                      ia.js, ESPERA
+Tamanho das fotos                           util.js, shrinkPhoto e photoForAI
+Ocasiões                                    dados.js, OCASIOES
+Cores                                       styles.css, :root (e FAMILIAS, em dados.js, para os frascos)
+
+
+6. COMO PUBLICAR UMA VERSÃO
+1. Faça as mudanças em uma cópia da pasta.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V1.7'; sem espaços.
+   Os celulares procuram esse texto para saber que há versão nova.
+3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
+4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
+5. Escreva as novidades no LEIA-ME.txt e teste (item 8).
+6. Envie todos os arquivos, soltos, para o repositório App_Perfumes. Guarde o pacote anterior.
+7. Espere uns 2 minutos. Em cada celular, abra Ajustes e toque em Procurar atualização.
+Para voltar atrás, publique o pacote anterior com um número de versão novo.
+
+
+7. O QUE NÃO MEXER SEM CUIDADO
+- Nome do banco (meus-perfumes) e do cache (meus-perfumes-): outros apps usam o mesmo endereço do GitHub.
+- SCHEMA, em dados.js: aumente quando criar um campo novo que uma versão antiga apagaria. Depois disso, o celular
+  desatualizado para de sincronizar até ser atualizado. Isso é proposital.
+- Um campo novo precisa entrar em clean(). O que não está lá é descartado.
+- save() nunca tira usos. Para desmarcar, use usar() ou fixar().
+- Depois de esperar uma janela (await ask), leia o perfume de novo com Dados.get(): ele pode ter mudado no outro celular.
+- Só o erro 'corrupt' permite trocar o backup do GitHub. O erro 'schema' nunca permite.
+- force: false, em sync.js: é o que impede um celular de apagar o envio do outro.
+- Nunca use innerHTML. Use el().
+- Chaves: nunca em código, em URL, no backup ou em mensagens de erro.
+- Classes no styles.css: confira se o nome já existe. Na V1.5, um nome repetido cortou os botões da ficha.
+
+
+8. O QUE TESTAR ANTES DE PUBLICAR
+- Abrir, fechar e abrir sem internet, no iPhone e no Galaxy S25.
+- Adicionar por foto e pelo nome, editar, excluir e desfazer.
+- Editar em um celular enquanto o outro marca um uso; sincronizar os dois e comparar.
+- Usei hoje, Combinou, Corrigir e Por que este?
+- Salvar um arquivo de backup e restaurar, com Juntar e com Substituir tudo.
+- Ficha: Voltar e Editar inteiros. Nenhuma tela com rolagem para o lado.
+
+
+9. LIMITES CONHECIDOS
+- As chaves ficam no navegador do celular. Todos os apps publicados em fjazevedoltda-hub.github.io usam o mesmo
+  endereço e, em tese, poderiam lê-las. Publique nessa conta só apps confiáveis. A solução completa é um endereço
+  próprio para este app.
+- O app sugere quando é aberto. Aviso automático exigiria um servidor.
+- A família calculada e as respostas da IA são aproximadas e podem ser corrigidas pela pessoa.

@@ -1,38 +1,83 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#EEF3F1">
-<meta name="color-scheme" content="light">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Perfumes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="format-detection" content="telephone=no">
-<title>Meus Perfumes</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="familjen.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script src="version.js"></script>
-</head>
-<body>
-<div id="update" class="update" hidden><span>Nova versão disponível</span><button type="button" id="updateBtn">Atualizar</button></div>
-<main id="app" tabindex="-1"><p class="boot" id="boot">Abrindo sua coleção…</p></main>
-<div id="toast" class="toast" role="status" aria-live="polite" hidden><span></span><button type="button" hidden></button></div>
-<nav id="nav" class="nav" aria-label="Seções" hidden>
-  <a href="#inicio" data-tab="inicio"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="corpo" d="M4 11l8-7 8 7v8.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19.500z"/><path class="detalhe" d="M10 21v-6h4v6"/></svg>Início</a>
-  <a href="#colecao" data-tab="colecao"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="corpo" d="M10 3h4v3.500h-4zM11 6.500V8M13 6.500V8M8.500 8h7a2.500 2.500 0 0 1 2.500 2.500v8a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 18.500v-8A2.500 2.500 0 0 1 8.500 8z"/><path class="detalhe" d="M6 13.800c2-1.300 4-1.300 6 0s4 1.300 6 0"/></svg>Coleção</a>
-  <a href="#novo" data-tab="novo" aria-label="Adicionar perfume"><span class="mais"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></a>
-  <a href="#desejos" data-tab="desejos"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="corpo" d="M12 20.300S3.500 15.300 3.500 9.200A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.700c0 6.100-8.500 11.100-8.500 11.100z"/></svg>Desejos</a>
-  <a href="#ajustes" data-tab="ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h8.500M17.500 7H20M4 17h2.500M11.500 17H20"/><circle class="corpo" cx="15" cy="7" r="2.500"/><circle class="corpo" cx="9" cy="17" r="2.500"/></svg><i id="dot" hidden></i>Ajustes</a>
-</nav>
-<script type="module" src="main.js"></script>
-<noscript>Este app precisa de JavaScript.</noscript>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Só estes endereços podem ser acessados. Para usar outro serviço, inclua-o em connect-src. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#EEF3F1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Perfumes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Meus Perfumes</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preload" href="familjen.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <!-- A versão vem antes de tudo: main.js e as telas usam APP_VERSION. -->
+    <script src="version.js"></script>
+  </head>
+  <body>
+    <!-- Faixa de versão nova (main.js) -->
+    <div id="update" class="update" hidden>
+      <span>Nova versão disponível</span><button type="button" id="updateBtn">Atualizar</button>
+    </div>
+    <!-- As telas são desenhadas aqui (main.js, função draw) -->
+    <main id="app" tabindex="-1"><p class="boot" id="boot">Abrindo sua coleção…</p></main>
+    <!-- Avisos no pé da tela (ui.js, função toast) -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+      <span></span><button type="button" hidden></button>
+    </div>
+    <!-- Menu. data-tab é o nome da tela. -->
+    <nav id="nav" class="nav" aria-label="Seções" hidden>
+      <a href="#inicio" data-tab="inicio"
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            class="corpo"
+            d="M4 11l8-7 8 7v8.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19.500z"
+          />
+          <path class="detalhe" d="M10 21v-6h4v6" /></svg
+        >Início</a
+      >
+      <a href="#colecao" data-tab="colecao"
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            class="corpo"
+            d="M10 3h4v3.500h-4zM11 6.500V8M13 6.500V8M8.500 8h7a2.500 2.500 0 0 1 2.500 2.500v8a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 18.500v-8A2.500 2.500 0 0 1 8.500 8z"
+          />
+          <path class="detalhe" d="M6 13.800c2-1.300 4-1.300 6 0s4 1.300 6 0" /></svg
+        >Coleção</a
+      >
+      <a href="#novo" data-tab="novo" aria-label="Adicionar perfume"
+        ><span class="mais"
+          ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span
+      ></a>
+      <a href="#desejos" data-tab="desejos"
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            class="corpo"
+            d="M12 20.300S3.500 15.300 3.500 9.200A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.700c0 6.100-8.500 11.100-8.500 11.100z"
+          /></svg
+        >Desejos</a
+      >
+      <a href="#ajustes" data-tab="ajustes"
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 7h8.500M17.500 7H20M4 17h2.500M11.500 17H20" />
+          <circle class="corpo" cx="15" cy="7" r="2.500" />
+          <circle class="corpo" cx="9" cy="17" r="2.500" /></svg
+        ><i id="dot" hidden></i>Ajustes</a
+      >
+    </nav>
+    <script type="module" src="main.js"></script>
+    <noscript>Este app precisa de JavaScript.</noscript>
+  </body>
 </html>

@@ -1,5 +1,17 @@
-MEUS PERFUMES V1.5.1
+MEUS PERFUMES V1.6
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.6 (23/12/2026)
+- Filtro por marca em Coleção e Desejos: toque em Marca e escolha uma ou mais. Soma com a família e com a busca.
+- O total mostra o valor das marcas escolhidas.
+
+
+NOVIDADES DA V1.5.2 (23/12/2026)
+- Ajustes tem o botão Procurar atualização. Com o app aberto, ele também procura sozinho a cada 5 minutos.
+- Uma versão nova só é oferecida depois que todos os arquivos dela foram baixados.
+- Código com uma instrução por linha, nomes claros e comentários em cada função. styles.css em seções.
+- Novo arquivo MANUTENCAO.txt: guia para quem for mexer no código.
 
 
 NOVIDADES DA V1.5.1 (23/12/2026)
@@ -124,7 +136,7 @@ COMO A SINCRONIZAÇÃO FUNCIONA
 
 VERSÕES NOVAS
 
-Substitua os arquivos no repositório App_Perfumes. O app mostra "Nova versão disponível"; toque em Atualizar. O número e a data da revisão ficam só em version.js.
+Substitua os arquivos no repositório App_Perfumes. Espere uns 2 minutos e, no app, toque em Ajustes, Procurar atualização. Depois, em Atualizar. O número e a data da revisão ficam só em version.js.
 
 
 FONTES: Figtree e Familjen Grotesk, licença em LICENCA-FONTES.txt.
