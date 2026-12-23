@@ -6,6 +6,7 @@ import * as Aprender from './aprender.js';
 import { ordena, SAIDAS, CLIMAS } from './regra.js';
 import { diasSemUso } from './filtros.js';
 import { marcasDe, chaveDaMarca } from './marcas.js';
+import { duvida } from './telaguia.js';
 import { ask, back, go, frame, arrow, fail } from './ui.js';
 import { sub as resumo, pref, CERTO } from './telas.js';
 
@@ -405,6 +406,7 @@ export function sugestoes() {
           arrow('M15 5l-7 7 7 7'),
         ),
         el('div', {}, el('h1', { class: 'menor', text: 'Sugestões' }), texto),
+        duvida('sugestoes'),
       ),
       ...lista.node,
     ],

@@ -38,6 +38,8 @@ clima.js              Previsão do tempo (Open-Meteo) e escolha da cidade.
 regra.js              Pontos da sugestão.
 aprender.js           Aprendizado com os usos.
 familia.js            Família calculada pelas notas.
+guia.js               Textos da Ajuda: assuntos (temas), ajuda rápida de cada tela (DICAS) e tabela de pontos (sinais).
+telaguia.js           Telas Ajuda e Primeiros passos, e o botão ? de cada tela.
 ajuda.js              Texto do passo a passo da chave do Gemini.
 manifest.webmanifest  Nome, cores e ícones do app instalado.
 
@@ -74,16 +76,18 @@ No GitHub: colecao.json (todos os registros) e fotos/<id>.jpg. Cada sincronizaç
 5. ONDE MUDAR O QUE SE MUDA MAIS
 Quanto cada família combina com o clima     regra.js, tabela CLIMA (de -3 a 3)
 Quanto cada família combina com o horário   regra.js, tabela HORA
-Pontos de clima marcado, noite, ocasião,
-nota e tempo parado                         regra.js, função avalia
-Limites de quente, ameno e frio             clima.js, função em (26 e 18 graus de sensação)
+Pontos de clima marcado, noite, ocasião
+e tempo parado                              regra.js, PONTOS e DIAS_PARADO
+Pontos das estrelas                         regra.js, função avalia (e guia.js, função sinais)
+Limites de quente, ameno e frio             clima.js, LIMITES (graus de sensação térmica)
+Início da manhã, tarde e noite              clima.js, HORARIOS
 Quantas sugestões oferecer                  anotar.js, QUANTIDADES e função quantidade (10 é o padrão)
 Fotos por vez e esperas da fila             fila.js, LIMITE e TEMPO; organizar.js, TEMPO
 Dias para um perfume contar como parado     filtros.js, PARADO (90)
 Formas de organizar as sugestões            sugestoes.js, MODOS e função grupos
 Usos até o hábito ter o peso total          aprender.js, META
 Peso de Combinou, sem resposta e Nem tanto  aprender.js, VALOR
-Força do hábito                             aprender.js, função habitos (3.9 para o perfume, 1 para a família).
+Força do hábito                             aprender.js, FORCA (3.9 para o perfume, 1 para a família).
                                             Mantenha a soma abaixo de 5, que é o peso do que a pessoa marca.
 Notas de cada família                       familia.js, tabela NOTAS
 Pedido feito à IA                           ia.js, pedidoFoto e pedidoNome
@@ -95,11 +99,13 @@ Cores                                       styles.css, :root (e FAMILIAS, em da
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V1.10'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.1'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
-5. Escreva as novidades no LEIA-ME.txt e teste (item 8).
+5. Atualize a Ajuda: em guia.js, mude o assunto e a ajuda rápida de cada tela alterada. Tela nova: inclua em DICAS
+   e use duvida('nome') no alto dela. Os números da regra entram sozinhos nos textos.
+   Escreva as novidades no LEIA-ME.txt e teste (item 8).
 6. Envie todos os arquivos, soltos, para o repositório App_Perfumes. Guarde o pacote anterior.
 7. Espere uns 2 minutos. Em cada celular, abra Ajustes e toque em Procurar atualização.
 Para voltar atrás, publique o pacote anterior com um número de versão novo.

@@ -4,6 +4,8 @@ import { em, parte } from './clima.js';
 import { daysBetween, stamp } from './util.js';
 
 export const META = 20; // usos para o hábito ter o peso total
+export const FORCA = { perfume: 3.9, familia: 1 }; // máximo de pontos do hábito. A soma fica abaixo de 5, que é o peso do que a pessoa marca
+export const MEIA_VIDA = 180; // em dias: o peso de um uso cai pela metade a cada período
 export let ligado = true;
 
 // Lê se o aprendizado está ligado neste celular. Chamada uma vez, ao abrir o app.
@@ -56,7 +58,7 @@ const vezes = n => (n === 1 ? '1 vez' : n + ' vezes');
 const VALOR = { 1: 1.5, 0: 0.6, '-1': -1.5 }; // usar sem responder vale menos que "Combinou"
 
 // Peso pela idade do uso: 1 hoje, metade a cada 180 dias.
-const recente = dia => 0.5 ** (Math.max(0, daysBetween(dia, stamp())) / 180); // o peso cai pela metade a cada 180 dias
+const recente = dia => 0.5 ** (Math.max(0, daysBetween(dia, stamp())) / MEIA_VIDA); // o peso cai pela metade a cada 180 dias
 
 // Prepara o cálculo para o momento c={c,n,s}: devolve a função que dá os pontos do hábito de cada perfume.
 export function habitos(momento) {
@@ -71,7 +73,8 @@ export function habitos(momento) {
       if (e.p.id === perfume.id) pontosPerfume += e.v;
       else if (familia && e.fam === familia) pontosFamilia += e.v;
     pontosPerfume += Dados.diasDeUso(perfume).filter(d => !perfume.diario[d]).length * 0.05; // usos antigos, só com o dia
-    const pontos = peso * (3.9 * Math.tanh(pontosPerfume / 3) + Math.tanh(pontosFamilia / 4));
+    const pontos =
+      peso * (FORCA.perfume * Math.tanh(pontosPerfume / 3) + FORCA.familia * Math.tanh(pontosFamilia / 4));
     let linha = '',
       curto = '';
     const usosDoPerfume = lista.filter(e => e.p.id === perfume.id);

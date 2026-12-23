@@ -9,8 +9,9 @@ import { quando, noDia, data, DIAS } from './anotar.js';
 import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
 import { parado, diasSemUso, defineFiltros } from './filtros.js';
 import { itens as naFila } from './fila.js';
+import { alto, duvida, prepara, cartaoPassos } from './telaguia.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
-import { btn as botao, run as executar, field as campo, revisao, pref, dataCurta, CERTO } from './telas.js';
+import { btn as botao, run as executar, field as campo, pref, dataCurta, CERTO } from './telas.js';
 
 // ---------- Início ----------
 const parte = Clima.parte;
@@ -248,7 +249,7 @@ export function inicio() {
       }),
     );
     const topo = [
-      revisao(),
+      alto('inicio'),
       el(
         'div',
         { class: 'linha' },
@@ -292,6 +293,7 @@ export function inicio() {
               onclick: () => go('guiado'),
             }),
         ),
+        cartaoPassos(refresh) || '',
       );
       return;
     }
@@ -524,6 +526,7 @@ export function inicio() {
       modo,
       cartao,
       ...(jaUsado ? aprende : [onde]),
+      cartaoPassos(refresh) || '',
       ...(proxima
         ? [
             el(
@@ -636,6 +639,9 @@ export function inicio() {
     );
   }
   refresh();
+  prepara()
+    .then(refresh)
+    .catch(() => {});
   return { node: [root], refresh };
 }
 
@@ -677,6 +683,7 @@ export function aprendi() {
           arrow('M15 5l-7 7 7 7'),
         ),
         el('h1', { class: 'menor', text: 'O que aprendi' }),
+        duvida('aprendi'),
       ),
       el(
         'section',
@@ -766,7 +773,7 @@ export function aprendi() {
           class: 'suave pequeno',
           text: 'O aprendizado vai no seu backup e vale nos dois celulares.',
         }),
-        todas.length &&
+        todas.length > 0 &&
           el('button', {
             type: 'button',
             class: 'link',
@@ -874,6 +881,7 @@ export function clima() {
           arrow('M15 5l-7 7 7 7'),
         ),
         el('h1', { class: 'menor', text: 'Clima' }),
+        duvida('clima'),
       ),
       el(
         'section',

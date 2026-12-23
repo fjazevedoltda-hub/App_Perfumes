@@ -18,6 +18,7 @@ import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
 import * as Atualiza from './atualiza.js';
 import { AJUDA } from './ajuda.js';
+import { alto, duvida } from './telaguia.js';
 import { go, back, leaveTo, toast, fail, ask, confirmBox, frame, arrow, fechaFora } from './ui.js';
 
 // Ordem alfabética pelo nome.
@@ -917,6 +918,7 @@ export function form(rota, id, lista) {
     'div',
     { class: 'linha' },
     el('h1', { class: 'menor', text: id ? 'Editar perfume' : 'Novo perfume' }),
+    duvida('novo'),
     el('button', {
       type: 'button',
       class: 'link',
@@ -1390,8 +1392,9 @@ export function backup() {
   refresh();
   return {
     node: [
-      revisao(),
+      alto('ajustes'),
       el('h1', { text: 'Ajustes' }),
+      el('a', { class: 'ir linha', href: '#ajuda' }, 'Ajuda', arrow('M9 5l7 7-7 7', 20)),
       el('h2', { text: 'Backup' }),
       estado,
       autoBox,
@@ -1590,6 +1593,7 @@ export function conexoes() {
           arrow('M15 5l-7 7 7 7'),
         ),
         el('h1', { class: 'menor', text: 'Conexões' }),
+        duvida('conexoes'),
       ),
       el('p', {
         style: 'color:var(--texto)',

@@ -3,6 +3,7 @@ import { el, plural, parseMoney } from './util.js';
 import * as Dados from './dados.js';
 import * as IA from './ia.js';
 import * as Fila from './fila.js';
+import { duvida } from './telaguia.js';
 import { back, go, toast, ask, fail, frame, arrow } from './ui.js';
 import { btn as botao, run as executar, field as campo, pergunta, completa } from './telas.js';
 
@@ -315,6 +316,7 @@ export function varios() {
           arrow('M15 5l-7 7 7 7'),
         ),
         el('h1', { class: 'menor', text: 'Adicionar vários' }),
+        duvida('varios'),
       ),
       galeria,
       root,

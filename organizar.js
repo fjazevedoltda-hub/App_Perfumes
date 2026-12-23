@@ -3,6 +3,7 @@ import { el, plural, parseMoney, shrinkPhoto } from './util.js';
 import * as Dados from './dados.js';
 import * as IA from './ia.js';
 import { marcasDe, chaveDaMarca, marcasParecidas } from './marcas.js';
+import { duvida } from './telaguia.js';
 import { back, go, toast, ask, fail, frame, arrow } from './ui.js';
 import { sub as resumo, btn as botao, run as executar, pref, conferir, porNome } from './telas.js';
 
@@ -135,6 +136,7 @@ const topo = (titulo, para) =>
       arrow('M15 5l-7 7 7 7'),
     ),
     el('h1', { class: 'menor', text: titulo }),
+    duvida('organizar'),
   );
 
 // Tela Organizar. falta, se informada, abre a lista de um dado: foto, marca, notas ou valor.

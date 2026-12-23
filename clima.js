@@ -151,7 +151,10 @@ export function atualizar(forca = false, mesmoRecente = false) {
 }
 
 // Período do dia a partir da hora (0 a 23).
-export const parte = h => (h < 5 ? 'noite' : h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite');
+export const HORARIOS = { manha: 5, tarde: 12, noite: 18 }; // hora em que cada período começa
+export const parte = h =>
+  h < HORARIOS.manha || h >= HORARIOS.noite ? 'noite' : h < HORARIOS.tarde ? 'manha' : 'tarde';
+export const LIMITES = { calor: 26, ameno: 18 }; // sensação térmica, em graus, a partir da qual é quente ou ameno
 
 // Atualização pedida pela pessoa, sem esperar completar uma hora. Toques seguidos em 10 segundos usam a mesma busca.
 export const atualizarAgora = () =>
@@ -165,7 +168,7 @@ export function em(quando) {
     null,
   );
   if (!hora || Math.abs(hora.t - quando) > 1.5 * HORA) return null;
-  const faixa = hora.sens >= 26 ? 'Calor' : hora.sens >= 18 ? 'Ameno' : 'Frio',
+  const faixa = hora.sens >= LIMITES.calor ? 'Calor' : hora.sens >= LIMITES.ameno ? 'Ameno' : 'Frio',
     umido = hora.umid >= 70;
   return {
     temp: Math.round(hora.temp),

@@ -3,7 +3,7 @@ import { diasDeUso, fam as familia } from './dados.js';
 import { daysBetween } from './util.js';
 
 // Quanto cada família combina com o clima e com o período (de -3 a 3)
-const CLIMA = {
+export const CLIMA = {
   Calor: {
     Cítrico: 3,
     Aquático: 3,
@@ -42,10 +42,24 @@ const CLIMA = {
   },
 };
 
-const HORA = {
+export const HORA = {
   dia: { Cítrico: 1, Aquático: 1, Aromático: 1, Floral: 1, Frutado: 1, Couro: -1, Gourmand: -1 },
   noite: { Âmbar: 2, Gourmand: 2, Couro: 2, Amadeirado: 1, Chipre: 1, Floral: 1, Cítrico: -1, Aquático: -1 },
 };
+
+// Pontos do que a pessoa marcou e do tempo sem uso. A Ajuda mostra estes mesmos números.
+export const PONTOS = {
+  clima: 5, // marcou este clima (ou -5 se marcou só outros)
+  noite: 4, // marcou "Noite" e é noite
+  noiteDeDia: -3, // marcou "Noite" e é dia
+  ocasiao: 4, // marcou a ocasião escolhida
+  outraOcasiao: -3, // marcou só outras ocasiões
+  ontem: -3, // usado hoje ou ontem
+  anteontem: -1.5,
+  parado: 3, // o máximo, com DIAS_PARADO ou mais
+  nunca: 1, // ainda sem uso anotado
+};
+export const DIAS_PARADO = 30;
 
 export const CLIMAS = ['Calor', 'Ameno', 'Frio'],
   SAIDAS = ['Dia a dia', 'Trabalho', 'Especial'];
@@ -74,7 +88,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
     let texto;
     if (marcacoes.length) {
       const combina = marcacoes.includes(faixa);
-      pontos += combina ? 5 : -5;
+      pontos += combina ? PONTOS.clima : -PONTOS.clima;
       texto = combina
         ? `Você marcou ${PARA[faixa]}`
         : `Você marcou ${marcacoes.map(t => PARA[t]).join(' e ')}`;
@@ -97,11 +111,11 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
       valor = (noite ? HORA.noite : HORA.dia)[familiaAtual] ?? 0;
     let texto;
     if (noite && marcouNoite) {
-      pontos += 4;
+      pontos += PONTOS.noite;
       texto = 'Você marcou para a noite';
       curto ||= texto + '.';
     } else if (!noite && marcouNoite && !marcados.includes('Dia a dia') && !marcados.includes('Trabalho')) {
-      pontos -= 3;
+      pontos += PONTOS.noiteDeDia;
       texto = 'Você marcou para a noite';
     } else {
       pontos += valor;
@@ -143,7 +157,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
   const ocasioesMarcadas = marcados.filter(t => SAIDAS.includes(t));
   if (saida && ocasioesMarcadas.length) {
     const combina = ocasioesMarcadas.includes(saida);
-    pontos += combina ? 4 : -3;
+    pontos += combina ? PONTOS.ocasiao : PONTOS.outraOcasiao;
     if (combina) linhas.push(['saida', saida, 'Você marcou para esta ocasião']);
   }
   const ultimoUso = diasDeUso(perfume).at(-1),
@@ -152,12 +166,12 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
   if (!passado)
     pontos +=
       diasParado === null
-        ? 1
+        ? PONTOS.nunca
         : diasParado <= 1
-          ? -3
+          ? PONTOS.ontem
           : diasParado === 2
-            ? -1.5
-            : Math.min(diasParado, 30) / 10;
+            ? PONTOS.anteontem
+            : (Math.min(diasParado, DIAS_PARADO) / DIAS_PARADO) * PONTOS.parado;
   linhas.push([
     'parado',
     diasParado === null

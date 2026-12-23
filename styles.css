@@ -416,6 +416,7 @@ svg {
   gap: 14px;
 }
 .redondo {
+  flex: none;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -2261,4 +2262,237 @@ div.conferir {
 /* Em Adicionar vários há dois botões fixos: o aviso sobe para não cobrir nenhum. */
 main:has(.fixo.bloco) ~ .toast {
   bottom: calc(150px + env(safe-area-inset-bottom));
+}
+
+/* ========== AJUDA ========== */
+.alto-tela {
+  margin-bottom: -6px;
+}
+.alto-tela .revisao {
+  margin-bottom: 0;
+}
+.duvida {
+  flex: none;
+  margin-left: auto;
+  color: var(--tinta);
+}
+.duvida b {
+  font: 700 20px/24px var(--titulo);
+}
+.alto-tela .duvida {
+  margin-block: -18px -8px;
+}
+.capa .duvida + .redondo {
+  margin-left: 0;
+}
+.dicas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: dica;
+  display: grid;
+  gap: 14px;
+}
+.dicas li {
+  counter-increment: dica;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+}
+.dicas li::before {
+  content: counter(dica);
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--tinta);
+  color: #fff;
+  font-size: 15px;
+  line-height: 30px;
+  font-weight: 700;
+  text-align: center;
+}
+.dicas b,
+.dicas span span {
+  display: block;
+  font-size: 16px;
+  line-height: 21px;
+}
+.dicas span span {
+  font-size: 15px;
+  color: var(--texto);
+}
+.comece {
+  border-radius: 18px;
+  background: var(--tinta);
+  color: #fff;
+}
+.comece a {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.comece a > span {
+  display: grid;
+  gap: 9px;
+}
+.comece b {
+  font: 600 20px/24px var(--titulo);
+}
+.comece small {
+  font-size: 14px;
+  line-height: 19px;
+  color: #d3e1de;
+}
+.comece .progresso {
+  background: #2a4a48;
+}
+.comece .progresso i {
+  background: #f0c062;
+}
+.comece .link {
+  margin: -8px 12px 6px;
+}
+.corpo-guia {
+  display: grid;
+  gap: 14px;
+}
+.temas,
+.passos-guia,
+.tabela-pontos {
+  padding-block: 2px;
+  gap: 0;
+}
+.temas a {
+  min-height: 64px;
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.temas a + a,
+.passos-guia > div + div,
+.tabela-pontos > div + div {
+  border-top: 1px solid var(--linha);
+}
+.temas i {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--fundo);
+  color: #1f6f5c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.temas b,
+.passos-guia b,
+.tabela-pontos b {
+  display: block;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.temas .suave,
+.passos-guia .suave,
+.tabela-pontos .suave {
+  display: block;
+  font-size: 14px;
+  line-height: 19px;
+}
+.passos-guia > div {
+  min-height: 68px;
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.passos-guia i {
+  width: 32px;
+  height: 32px;
+  border: 2px solid #7f9793;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.passos-guia .pronto i {
+  border-color: #1f6f5c;
+  background: #1f6f5c;
+  color: #fff;
+}
+.passos-guia .btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.tabela-pontos > div {
+  min-height: 60px;
+  padding: 6px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.tabela-pontos strong {
+  min-width: 46px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  background: #d9ebe4;
+  color: #1f6f5c;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+.tabela-pontos .tira {
+  background: #f7dfd9;
+  color: #a3301f;
+}
+.parte-guia {
+  border-radius: 16px;
+  background: #fff;
+  scroll-margin-top: calc(var(--topo) + 8px);
+}
+.parte-guia summary {
+  min-height: 56px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.parte-guia summary::-webkit-details-marker {
+  display: none;
+}
+.parte-guia summary h2 {
+  color: var(--tinta);
+  font: 600 17px/22px var(--titulo);
+}
+.parte-guia[open] summary svg {
+  transform: rotate(180deg);
+}
+.parte-guia > div {
+  padding: 0 16px 16px;
+  display: grid;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--texto);
+}
+.parte-guia ul,
+.parte-guia ol {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
 }

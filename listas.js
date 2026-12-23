@@ -12,11 +12,11 @@ import {
   nomesDosFiltros,
   escolheFiltros,
 } from './filtros.js';
+import { alto } from './telaguia.js';
 import { ask, frame, arrow, fail, indice } from './ui.js';
 import {
   sub as resumo,
   run as executar,
-  revisao,
   pref,
   porNome,
   somaPrecos,
@@ -416,7 +416,7 @@ export function colecao() {
     );
   }
   refresh();
-  return { node: [revisao(), ...topo.partes, atalhos, aviso, corpo], refresh };
+  return { node: [alto('colecao'), ...topo.partes, atalhos, aviso, corpo], refresh };
 }
 
 // ---------- Desejos ----------
@@ -516,5 +516,5 @@ export function desejos() {
     );
   }
   refresh();
-  return { node: [revisao(), ...topo.partes, aviso, corpo], refresh };
+  return { node: [alto('desejos'), ...topo.partes, aviso, corpo], refresh };
 }

@@ -1,5 +1,12 @@
-MEUS PERFUMES V1.9
+MEUS PERFUMES V2.0
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.0 (23/12/2026)
+- Ajuda, em Ajustes: 8 assuntos com busca, inclusive como a sugestão é definida, ponto a ponto. Funciona sem internet.
+- Botão ? no alto de cada tela: explica só aquela tela.
+- Primeiros passos: o app marca o que já está pronto e leva direto ao que falta. Em "Agora não", o cartão sai do Início.
+- Corrigido: um "0" solto no fim de O que aprendi quando não havia usos.
 
 
 NOVIDADES DA V1.9 (23/12/2026)

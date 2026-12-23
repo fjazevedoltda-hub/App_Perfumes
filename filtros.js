@@ -4,7 +4,7 @@ import * as Dados from './dados.js';
 import { marcasDe, chaveDaMarca } from './marcas.js';
 import { ask } from './ui.js';
 
-const PARADO = 90; // dias sem uso para um perfume ser considerado parado
+export const PARADO = 90; // dias sem uso para um perfume ser considerado parado
 const VISIVEIS = 3; // opções mostradas antes de "Mais"
 
 // Dias desde o último uso, ou desde o cadastro se nunca foi usado.

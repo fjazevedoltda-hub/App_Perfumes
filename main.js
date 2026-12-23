@@ -9,6 +9,7 @@ import * as Fila from './fila.js';
 import { ficha } from './ficha.js';
 import { varios } from './varios.js';
 import { organizar } from './organizar.js';
+import { ajuda, primeirosPassos } from './telaguia.js';
 import { sugestoes } from './sugestoes.js';
 import { limpa as limpaMinis } from './minis.js';
 import * as Clima from './clima.js';
@@ -23,7 +24,7 @@ let view = null,
 
 // Escolhe a tela pelo endereço, por exemplo "ficha/ID".
 function screen(rota) {
-  const [tela, id] = rota.split('/');
+  const [tela, id, parte] = rota.split('/');
   if (tela === 'desejos') return Listas.desejos();
   if (tela === 'ajustes' || tela === 'backup') return Telas.backup();
   if (tela === 'guiado') return Inicio.guiado();
@@ -35,6 +36,8 @@ function screen(rota) {
   if (tela === 'ficha') return ficha(id);
   if (tela === 'varios') return varios();
   if (tela === 'organizar') return organizar(id);
+  if (tela === 'ajuda') return ajuda(id, parte);
+  if (tela === 'passos') return primeirosPassos();
   if (tela === 'novo') return Telas.form(rota, '', id);
   if (tela === 'editar') return Telas.form(rota, id);
   return Inicio.inicio();
@@ -56,7 +59,10 @@ function draw() {
   route = rota;
   app.replaceChildren(...[].concat(nova.node).filter(Boolean));
   const base = rota.split('/')[0],
-    telaCheia = /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar)$/.test(base);
+    telaCheia =
+      /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar|ajuda|passos)$/.test(
+        base,
+      );
   $('nav').hidden = telaCheia;
   app.classList.toggle('sem-nav', telaCheia);
   app.classList.remove('entra');
@@ -69,10 +75,14 @@ function draw() {
     );
   scrollTo(
     0,
-    telaCheia && !/^(sugestoes|organizar)$/.test(base) && !/^(ficha|novo|editar)/.test(anterior)
+    telaCheia &&
+      rota !== 'ajuda' &&
+      !/^(sugestoes|organizar)$/.test(base) &&
+      !/^(ficha|novo|editar)/.test(anterior)
       ? 0
       : base === 'ficha' ||
           (/^(sugestoes|organizar)$/.test(base) && /^(ficha|editar)/.test(anterior)) ||
+          (rota === 'ajuda' && /^(ajuda|passos)/.test(anterior)) ||
           !telaCheia
         ? scrolls[rota] || 0
         : 0,

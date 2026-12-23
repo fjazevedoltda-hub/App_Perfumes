@@ -4,6 +4,7 @@ import * as Dados from './dados.js';
 import { contexto } from './aprender.js';
 import { percursoDa } from './listas.js';
 import { cartaoDeFoto, opcaoDeLista } from './sugestoes.js';
+import { duvida } from './telaguia.js';
 import { go, back, ask, fail, frame, arrow } from './ui.js';
 import {
   sub as resumo,
@@ -108,9 +109,14 @@ export function ficha(id) {
           arrow('M15 5l-7 7 7 7'),
         ),
         el(
-          'button',
-          { type: 'button', class: 'redondo', 'aria-label': 'Editar', onclick: edit },
-          arrow(PEN, 20),
+          'span',
+          { class: 'linha' },
+          duvida('ficha'),
+          el(
+            'button',
+            { type: 'button', class: 'redondo', 'aria-label': 'Editar', onclick: edit },
+            arrow(PEN, 20),
+          ),
         ),
       ),
     );
