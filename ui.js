@@ -3,8 +3,8 @@ import {$,el} from './util.js';
 import {photoUrl,FAMILIAS} from './dados.js';
 
 // ---------- Navegação (o botão Voltar do Android funciona) ----------
-export const TABS=['colecao','desejos','backup'];
-export const path=()=>location.hash.slice(1)||'colecao';
+export const TABS=['inicio','colecao','desejos','ajustes'];
+export const path=()=>location.hash.slice(1)||'inicio';
 let draw=()=>{};export const setDraw=f=>{draw=f};
 const st=()=>history.state||{d:0,from:''};
 export function go(to,{replace=false}={}){
@@ -14,9 +14,9 @@ export function go(to,{replace=false}={}){
 export function goTab(to){
   const cur=path();if(cur===to)return scrollTo({top:0,behavior:'smooth'});
   if(st().from===to&&st().d>0)return history.back();
-  go(to,{replace:TABS.includes(cur)&&cur!=='colecao'});
+  go(to,{replace:TABS.includes(cur)&&cur!=='inicio'});
 }
-export const back=(fallback='colecao')=>st().d>0?history.back():go(fallback,{replace:true});
+export const back=(fallback='inicio')=>st().d>0?history.back():go(fallback,{replace:true});
 export const leaveTo=to=>st().d>0&&st().from===to?history.back():go(to,{replace:true});
 addEventListener('popstate',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close(''));draw()});
 

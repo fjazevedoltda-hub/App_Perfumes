@@ -1,5 +1,5 @@
 // As telas do app. Cada função devolve {node, refresh}: refresh atualiza sem perder o que está sendo digitado.
-import {el,norm,parseMoney,money,moneyInput,plural,splitNotes,when,shrinkPhoto} from './util.js';
+import {el,norm,parseMoney,money,moneyInput,plural,splitNotes,when,shrinkPhoto,photoForAI,stamp} from './util.js';
 import * as D from './dados.js';
 import * as S from './sync.js';
 import * as IA from './ia.js';
@@ -71,7 +71,7 @@ export function colecao(){
     const show=m.ordena(all.filter(p=>(!filtro.familia||p.familia===filtro.familia)&&words.every(w=>norm([p.nome,p.marca,p.familia,...p.notas.topo,...p.notas.coracao,...p.notas.fundo].join(' ')).includes(w))));
     const lapis=(p,cls)=>el('a',{class:cls,href:'#editar/'+p.id,'aria-label':'Editar '+p.nome},arrow(PEN,20));
     if(!all.length)corpo.replaceChildren(el('div',{class:'vazio'},frame({familia:'Âmbar',id:'b'},96),el('h2',{text:'Sua coleção começa aqui'}),el('p',{text:'Tire a foto de um frasco e o app preenche os dados.'}),el('a',{class:'btn',href:'#novo',text:'Adicionar perfume'}),
-      ...(S.state.conf?[]:[el('a',{class:'link',href:'#conexoes',style:'display:flex;align-items:center',text:'Já uso em outro celular'})])));
+      ...(S.state.conf?[]:[el('a',{class:'link',href:'#guiado',style:'display:flex;align-items:center',text:'Já uso em outro celular'})])));
     else if(!show.length)corpo.replaceChildren(el('div',{class:'vazio'},el('p',{text:'Nenhum perfume encontrado com esta busca.'}),el('button',{class:'link',type:'button',text:'Limpar busca',onclick:()=>{filtro.texto=filtro.familia=busca.value='';refresh()}})));
     else if(m.lista)corpo.replaceChildren(m.ordem,el('div',{class:'tabela'},show.map(p=>linha(p,'',lapis(p,'lapis')))));
     else corpo.replaceChildren(el('div',{class:'grade'},show.map(p=>el('div',{class:'celula'},el('a',{class:'cartao',href:'#ficha/'+p.id},frame(p,124),el('div',{},el('strong',{text:p.nome}),el('span',{class:'suave',text:sub(p)}),p.preco!==null&&el('b',{text:money(p.preco)}))),lapis(p,'redondo')))));
@@ -89,6 +89,7 @@ export function colecao(){
 
 // ---------- 2. Ficha ----------
 const NIVEIS=[['topo','Topo','O primeiro cheiro, logo ao aplicar','#F0C062','M63 0 84 84H42z'],['coracao','Coração','Aparece quando o topo evapora','#5FA3AE','M41 0h44l21 84H20z'],['fundo','Fundo','O que fica na pele por mais tempo','#7A4A1E','M19 0h88l19 84H0z']];
+const dataCurta=d=>d.slice(8)+'/'+d.slice(5,7)+(d.slice(0,4)!==stamp().slice(0,4)?'/'+d.slice(2,4):'');
 export function ficha(id){
   if(!D.get(id))return null;
   let aberto='';const box=el('div',{style:'display:contents'});
@@ -96,28 +97,46 @@ export function ficha(id){
     const p=D.get(id);if(!p){go('colecao',{replace:true});return}
     const edit=()=>go('editar/'+id),tem=NIVEIS.some(n=>p.notas[n[0]].length);
     const valor=(t,v,vago)=>v!==null?el('div',{class:'valor'},el('small',{text:t}),el('span',{class:'num',text:v})):el('button',{type:'button',class:'valor',onclick:edit},el('small',{text:t}),el('span',{class:'num vago',text:vago}));
-    const capa=frame(p,216,'capa');
-    capa.append(el('div',{class:'barra'},el('button',{type:'button',class:'redondo','aria-label':'Voltar',onclick:()=>back(p.lista)},arrow('M15 5l-7 7 7 7')),el('button',{type:'button',class:'editar',onclick:edit},arrow(PEN,18),'Editar')));
-    box.replaceChildren(capa,
-      el('div',{},el('h1',{style:'font-size:30px;line-height:34px',text:p.nome}),el('span',{class:'suave',text:[sub(p),p.familia.toLowerCase()].filter(Boolean).join(', ')})),
-      p.lista==='colecao'&&el('div',{class:'estrelas',role:'group','aria-label':'Minha nota'},[1,2,3,4,5].map(i=>el('button',{type:'button','aria-label':`Nota ${i} de 5`,'aria-pressed':String(i<=p.nota),onclick:run(async()=>{const a=D.get(id);await D.save({...a,nota:a.nota===i?0:i})})},
+    const capa=frame(p,172,'capa'),col=p.lista==='colecao',dias=D.diasDeUso(p),hoje=p.usos[stamp()]>0;
+    capa.append(el('div',{class:'barra'},el('button',{type:'button',class:'redondo','aria-label':'Voltar',onclick:()=>back(p.lista)},arrow('M15 5l-7 7 7 7')),el('button',{type:'button',class:'redondo','aria-label':'Editar',onclick:edit},arrow(PEN,20))));
+    const muda=f=>run(async()=>{const c=D.get(id);if(c)await D.save({...c,...f(c)})});
+    const dado=(v,t)=>el('div',{},el('span',{class:'num',text:v}),el('small',{text:t}));
+    const medida=(k,t,nomes)=>el('div',{class:'medida'},el('b',{text:t}),el('span',{class:'niveis',role:'group','aria-label':t},nomes.map((n,i)=>el('button',{type:'button','aria-label':n,'aria-pressed':String(i<p[k]),onclick:muda(c=>({[k]:c[k]===i+1?0:i+1}))},el('i')))),el('span',{class:'suave',text:p[k]?nomes[p[k]-1]:'Toque para avaliar'}));
+    const custo=p.preco!==null&&dias.length?money(Math.round(p.preco/dias.length)):'Sem dado';
+    box.replaceChildren(capa,el('div',{class:'corpof'},
+      el('div',{},el('h1',{style:'font-size:28px;line-height:33px',text:p.nome}),el('span',{class:'suave',text:[sub(p),p.familia.toLowerCase()].filter(Boolean).join(', ')})),
+      col&&el('div',{class:'estrelas',role:'group','aria-label':'Minha nota'},[1,2,3,4,5].map(i=>el('button',{type:'button','aria-label':`Nota ${i} de 5`,'aria-pressed':String(i<=p.nota),onclick:muda(c=>({nota:c.nota===i?0:i}))},
         el('svg',{viewBox:'0 0 24 24',width:26,height:26,'aria-hidden':'true',stroke:'#8A5410','stroke-width':1.6,'stroke-linejoin':'round',fill:i<=p.nota?'#F0C062':'none'},el('path',{d:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z'}))))),
-      p.lista==='colecao'?el('div',{class:'par'},valor(p.unidades>1?'Valor pago (total)':'Valor pago',p.preco===null?null:money(p.preco),'Informar'),valor(p.unidades>1?'Valor atual (cada)':'Valor atual',p.atual===null?null:money(p.atual),'Informar')):
+      col&&el('div',{class:'dados'},dado(dias.length,dias.length===1?'uso':'usos'),dado(dias.length?dataCurta(dias.at(-1)):'Nunca','último uso'),dado(custo,'por uso')),
+      el('section',{class:'caixa junto'},el('h2',{text:'Pirâmide olfativa'}),
+        tem?el('div',{class:'piramide'},NIVEIS.map(([k,nome,expl,cor])=>el('button',{type:'button','aria-pressed':String(aberto===k),onclick:()=>{aberto=aberto===k?'':k;refresh()}},el('i',{style:'background:'+cor}),el('b',{text:nome}),el('span',{text:aberto===k?expl:p.notas[k].join(', ')||'Sem notas'}))))
+        :el('div',{style:'display:grid;gap:12px;padding-top:8px'},el('p',{class:'suave',text:'As notas deste perfume ainda não foram preenchidas.'}),btn('','','Preencher com IA',run(()=>completa(id))),btn('neutro','','Digitar as notas',edit))),
+      col&&el('section',{class:'caixa junto'},el('h2',{text:'Na sua pele'}),medida('fixacao','Fixação',['Até 2 horas','2 a 4 horas','4 a 6 horas','6 a 8 horas','Mais de 8 horas']),medida('projecao','Projeção',['Muito suave','Suave','Moderada','Forte','Muito forte'])),
+      col&&el('section',{},el('h2',{text:'Quando usar',style:'margin-bottom:10px'}),el('div',{class:'ocasioes'},D.OCASIOES.map(o=>el('button',{type:'button','aria-pressed':String(p.ocasioes.includes(o)),text:o,onclick:muda(c=>({ocasioes:c.ocasioes.includes(o)?c.ocasioes.filter(x=>x!==o):[...c.ocasioes,o]}))})))),
+      col?el('div',{class:'par'},valor(p.unidades>1?'Valor pago (total)':'Valor pago',p.preco===null?null:money(p.preco),'Informar'),valor(p.unidades>1?'Valor atual (cada)':'Valor atual',p.atual===null?null:money(p.atual),'Informar')):
         el('div',{class:'par'},valor('Preço',p.preco===null?null:money(p.preco),'Informar'),valor('Prioridade',p.prioridade[0].toUpperCase()+p.prioridade.slice(1))),
-      p.lista==='desejos'&&btn('',CERTO,'Comprei',()=>comprei(p)),
-      el('h2',{text:'Pirâmide olfativa'}),
-      tem?el('div',{class:'piramide'},NIVEIS.map(([k,nome,expl,cor,d])=>el('button',{type:'button','aria-pressed':String(aberto===k),onclick:()=>{aberto=aberto===k?'':k;refresh()}},
-        el('svg',{viewBox:'0 0 126 84',preserveAspectRatio:'none','aria-hidden':'true'},el('path',{d,fill:cor})),el('span',{},el('b',{text:nome}),aberto===k?expl:p.notas[k].join(', ')||'Sem notas'))))
-        :el('div',{class:'caixa'},el('p',{class:'suave',text:'As notas deste perfume ainda não foram preenchidas.'}),el('button',{type:'button',class:'btn neutro',text:'Preencher notas',onclick:edit})),
-      p.obs&&el('h2',{text:'Observações'}),p.obs&&el('p',{class:'obs',text:p.obs}));
+      p.obs&&el('section',{},el('h2',{text:'Observações',style:'margin-bottom:6px'}),el('p',{class:'obs',text:p.obs}))),
+      el('div',{class:'fixo'},col?btn(hoje?'neutro':'',CERTO,hoje?'Usado hoje. Desmarcar':'Usei hoje',run(()=>D.usar(id,!hoje))):btn('',CERTO,'Comprei',()=>comprei(p))));
     [...box.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});
   }
   refresh();return {node:[box],refresh};
 }
 
+// Procura as notas de um perfume já salvo. Nunca troca notas que já existem.
+async function completa(id,avisa=true){
+  const p=D.get(id);if(!p||!await IA.hasKey()){if(avisa)go('conexoes');return}
+  if(avisa)toast('Buscando as notas…');
+  try{const r=await IA.identify({nome:p.nome,marca:p.marca}),c=D.get(id);
+    if(!c||D.temNotas(c))return;
+    if(!r.temNotas){if(avisa)toast('A IA não encontrou as notas. Confira nome e marca ou digite.');return}
+    await D.save({...c,familia:c.familia||r.familia,notas:{topo:r.topo,coracao:r.coracao,fundo:r.fundo}});
+    toast(`Pirâmide de ${c.nome} preenchida pela IA. Confira as notas.`);
+  }catch(e){if(avisa)throw e}
+}
+
 // ---------- 3. Adicionar e editar ----------
 let draft=null; // rascunho em memória: o botão Voltar por engano não perde o que foi digitado
-const VAZIO={lista:'colecao',nome:'',marca:'',ml:null,preco:null,atual:null,familia:'',nota:0,prioridade:'média',notas:{topo:[],coracao:[],fundo:[]},obs:'',foto:'',unidades:1,distintos:[]};
+const VAZIO={lista:'colecao',nome:'',marca:'',ml:null,preco:null,atual:null,familia:'',nota:0,prioridade:'média',notas:{topo:[],coracao:[],fundo:[]},obs:'',foto:'',unidades:1,distintos:[],fixacao:0,projecao:0,ocasioes:[],usos:{}};
 const VOLUMES=['30','50','75','100'];
 export const leavingForm=to=>{const d=draft;if(!d||!d.sujo||d.volta||d.rota===to)return;toast('Perfume não salvo.','Continuar',()=>{d.volta=true;draft=d;go(d.rota)})};
 const esperaIA=()=>!!draft?.volta&&draft.etapa==='semchave'&&history.state?.from===draft.rota;
@@ -138,7 +157,7 @@ export function form(rota,id,lista){
   const temFoto=()=>!!d.buf||(d.buf===undefined&&!!p.foto),quadro=(h,cls='')=>frame({id:id||'novo',nome:v.nome,familia:v.familia||(id?'':'Âmbar'),foto:d.buf===undefined?p.foto:''},h,cls,d.url);
   const pega=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
     try{
-      const buf=await shrinkPhoto(f);if(d.url)URL.revokeObjectURL(d.url);d.buf=buf;d.url=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}));d.sujo=true;d.status='';
+      const buf=await shrinkPhoto(f);if(d.url)URL.revokeObjectURL(d.url);d.buf=buf;d.grande=await photoForAI(f).catch(()=>null);d.url=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}));d.sujo=true;d.status='';
       // Foto de outro perfume: limpa o que a IA tinha preenchido e você não mudou.
       if(!id){for(const [k,t] of Object.entries(d.auto))if(v[k]===t)set(k,'');d.auto={};d.dica='';d.alerta=d.faltaMl=false;outro=!!v.ml&&!VOLUMES.includes(v.ml)}
       if(!vivo)return;
@@ -151,7 +170,7 @@ export function form(rota,id,lista){
   const trocaFoto=()=>{
     const w=el('dialog',{class:'folha','aria-label':'Foto do perfume'}),f=g=>()=>{g();w.close()};
     w.append(el('div',{class:'corpo'},el('h2',{text:'Foto do perfume'}),el('div',{class:'botoes'},btn('',CAM,'Tirar foto',f(()=>camera.click())),btn('branco',GAL,'Escolher da galeria',f(()=>galeria.click())),
-      temFoto()&&btn('perigo','','Remover foto',f(()=>{d.buf=null;d.url='';d.status='';d.sujo=true;desenha()})),btn('neutro','','Cancelar',()=>w.close()))));
+      temFoto()&&btn('perigo','','Remover foto',f(()=>{d.buf=null;d.grande=null;d.url='';d.status='';d.sujo=true;desenha()})),btn('neutro','','Cancelar',()=>w.close()))));
     w.addEventListener('close',()=>w.remove());w.addEventListener('click',e=>{if(e.target===w)w.close()});document.body.append(w);w.showModal()};
 
   // Volume
@@ -163,9 +182,9 @@ export function form(rota,id,lista){
   const temNotas=()=>NIVEIS.some(([k])=>v[k].trim());
   // Altura da linha acompanha o texto (o iPhone não faz isso sozinho).
   const ajusta=()=>requestAnimationFrame(()=>Object.values(N).forEach(n=>{n.style.height='auto';n.style.height=Math.max(48,n.scrollHeight)+'px'}));
-  const acao=el('button',{type:'button',class:'link',onclick:()=>{if(temNotas()){NIVEIS.forEach(([k])=>set(k,''));d.dica='';d.alerta=false;d.sujo=true;mostra()}else identifica(false)}}),dica=el('p',{class:'dica',role:'status'});
+  const acao=el('button',{type:'button',class:'link',onclick:()=>{if(temNotas()){d.limpou=true;NIVEIS.forEach(([k])=>set(k,''));d.dica='';d.alerta=false;d.sujo=true;mostra()}else identifica(false)}}),dica=el('p',{class:'dica',role:'status'});
   const mostra=()=>{ajusta();acao.disabled=ocupado;acao.textContent=ocupado?'Identificando…':temNotas()?'Limpar':'Identificar com IA';acao.classList.toggle('girando',ocupado);
-    dica.textContent=ocupado?'Procurando o perfume e as notas.':d.dica||(temNotas()?'Toque em uma linha para corrigir.':'Digite as notas ou toque em Identificar com IA.');dica.classList.toggle('alerta',!ocupado&&d.alerta)};
+    dica.textContent=ocupado?d.passo||'Procurando o perfume e as notas.':d.dica||(temNotas()?'Toque em uma linha para corrigir.':'Escreva nome e marca: a IA preenche a pirâmide sozinha. Você também pode digitar.');dica.classList.toggle('alerta',!ocupado&&d.alerta)};
   Object.values(N).forEach(n=>n.addEventListener('input',()=>{d.dica='';d.alerta=false;mostra()}));
 
   // cheia: mostra a tela "Identificando…"; senão, só avisa na pirâmide
@@ -173,17 +192,30 @@ export function form(rota,id,lista){
     const buf=d.buf===undefined?(p.foto?await D.getPhoto(p.foto):null):d.buf;
     if(!v.nome.trim()&&!buf){toast('Tire uma foto ou escreva o nome do perfume.');I.nome.focus();return}
     if(!await IA.hasKey()){if(!vivo)return;d.etapa='semchave';desenha();scrollTo(0,0);return}
-    const n=++pedido;ocupado=true;if(cheia){d.etapa='lendo';if(vivo){desenha();scrollTo(0,0)}}else mostra();
-    try{const r=await IA.identify({nome:v.nome.trim(),marca:v.marca.trim(),foto:buf});if(n!==pedido)return;
+    const n=++pedido;d.busca=quem();d.passo='';ocupado=true;if(cheia){d.etapa='lendo';if(vivo){desenha();scrollTo(0,0)}}else mostra();
+    try{const r=await IA.identify({nome:v.nome.trim(),marca:v.marca.trim(),foto:v.nome.trim()&&v.marca.trim()&&v.ml&&!cheia?null:buf&&(d.grande||buf),aoLer:x=>{if(n!==pedido)return;d.passo=`Achei ${v.nome.trim()||x.nome}. Buscando as notas.`;if(vivo)d.etapa==='lendo'?desenha():mostra()}});if(n!==pedido)return;
       if(!r.achou){d.status='nao';d.alerta=true;d.dica='A IA não reconheceu este perfume. Confira nome e marca ou digite as notas.'}
       else{
         const poe=(k,t)=>{if(!v[k].trim()&&t){set(k,t);d.auto[k]=t}};
         poe('nome',r.nome);poe('marca',r.marca);poe('familia',r.familia);if(!outro)poe('ml',r.ml?String(r.ml).replace('.',','):'');outro=outro||(!!v.ml&&!VOLUMES.includes(v.ml));d.faltaMl=!!buf&&!v.ml;
         if(!temNotas())NIVEIS.forEach(([k])=>poe(k,r[k].join(', ')));
-        d.sujo=true;d.alerta=r.certeza!=='alta';d.status=d.alerta?'duvida':'ok';d.dica=d.alerta?'A IA não tem certeza. Confira o nome e as notas antes de salvar.':'Preenchida pela IA, que pode errar. Toque em uma linha para corrigir.'}
+        d.busca=quem();d.sujo=true;d.alerta=r.certeza!=='alta';d.status=d.alerta?'duvida':'ok';d.dica=d.alerta?'A IA não tem certeza. Confira o nome e as notas antes de salvar.':'Preenchida pela IA, que pode errar. Toque em uma linha para corrigir.';
+        if(!r.temNotas&&!temNotas()){d.status='parcial';d.alerta=true;d.dica='Não encontrei as notas deste perfume. Confira o nome e a marca ou digite as notas.'}}
     }catch(x){if(n!==pedido)return;d.status='erro';d.dica=x.message;d.alerta=true}
     finally{if(n===pedido){ocupado=false;if(d.etapa==='lendo')d.etapa='dados';if(vivo){desenha();if(cheia)scrollTo(0,0)}}}
   }
+
+  // Terminou de escrever nome e marca: preenche a pirâmide sozinho.
+  const quem=()=>norm(v.nome)+'|'+norm(v.marca);
+  async function sozinho(){
+    if(!vivo||ocupado||d.etapa!=='dados'||d.limpou||v.nome.trim().length<3||d.busca===quem()||[I.nome,I.marca].includes(document.activeElement)||navigator.onLine===false)return;
+    if(id&&temNotas())return;
+    // Notas que vieram da IA para outro nome são trocadas; as que você digitou ficam.
+    if(temNotas()){if(!NIVEIS.every(([k])=>v[k]===(d.auto[k]||'')))return;for(const k of ['topo','coracao','fundo','familia'])if(d.auto[k]&&v[k]===d.auto[k]){set(k,'');delete d.auto[k]}}
+    if(await IA.hasKey()){if(vivo&&!ocupado)identifica(false)}
+    else{d.dica='Para a IA preencher a pirâmide, toque em Identificar com IA e cole a chave gratuita.';d.alerta=false;mostra()}
+  }
+  for(const k of ['nome','marca'])I[k].addEventListener('blur',()=>setTimeout(sozinho,500));
 
   // Já tenho / Quero comprar
   const salvar=el('button',{type:'button',class:'btn'}),fAtual=field('Valor atual (R$)',I.atual),fPrior=field('Prioridade',I.prioridade),fUn=field('Unidades',I.unidades),rotPreco=el('span',{});
@@ -211,13 +243,13 @@ export function form(rota,id,lista){
       novo.distintos=[...(base.distintos||[]),rep.id];
     }
     const f=await guarda();if(f!==undefined)novo.foto=f;
-    await D.save(novo);fim(id?'Alterações salvas.':v.lista==='colecao'?'Perfume salvo na coleção.':'Perfume salvo nos desejos.',id&&history.state?.from==='ficha/'+id?'ficha/'+id:v.lista);
+    const salvo=await D.save(novo);if(!D.temNotas(salvo)&&!d.limpou&&(ocupado||d.busca!==quem()))completa(salvo.id,false);fim(id?'Alterações salvas.':v.lista==='colecao'?'Perfume salvo na coleção.':'Perfume salvo nos desejos.',id&&history.state?.from==='ficha/'+id?'ficha/'+id:v.lista);
   }));
   const excluir=btn('perigo','','Excluir',run(async()=>{
     const cur=D.get(id);if(!cur||!await confirmBox('Excluir perfume?',`${cur.nome} sai dos dois celulares.`,'Excluir','perigo'))return;
     await D.remove(id);draft=null;go(cur.lista,{replace:true});toast('Perfume excluído.','Desfazer',()=>D.save(cur))}));
 
-  const SITUACAO={ok:['Identificado pela IA','Confira os dados antes de salvar.'],duvida:['A IA não tem certeza','Confira nome, marca e notas.'],nao:['Não reconhecido','Preencha os dados abaixo.'],erro:['Não identificado','Preencha os dados ou tente de novo.']};
+  const SITUACAO={ok:['Identificado pela IA','Confira os dados antes de salvar.'],duvida:['A IA não tem certeza','Confira nome, marca e notas.'],parcial:['Li nome e marca','Faltam as notas.'],nao:['Não reconhecido','Preencha os dados abaixo.'],erro:['Não identificado','Preencha os dados ou tente de novo.']};
   const topo=el('div',{class:'linha'},el('h1',{class:'menor',text:id?'Editar perfume':'Novo perfume'}),el('button',{type:'button',class:'link',style:'color:var(--suave);font-size:16px',text:'Cancelar',onclick:()=>back(p.lista)}));
   const cartaoFoto=el('div',{class:'fotoform'}),partes=el('div',{style:'display:contents'},cartaoFoto,dupla(),el('div',{class:'par nm'},field('Nome',I.nome),field('Marca',I.marca)),
     el('div',{class:'campo'},el('span',{text:'Volume'}),volumes,I.ml,faltaMl),field(rotPreco,I.preco),
@@ -238,7 +270,7 @@ export function form(rota,id,lista){
       root.replaceChildren(topo,camera,galeria,cena);
     }else{
       const lendo=e==='lendo';
-      cena.replaceChildren(duplaFoto,el('div',{class:'cena',role:'status'},quadro(200,'alto'),el('h2',{class:lendo?'girando':'',text:lendo?'Identificando…':'Mostre o perfume'}),el('p',{class:'texto',text:lendo?'Lendo nome, marca, volume e notas.':'Fotografe o frasco ou a caixa. O app preenche o resto.'})),
+      cena.replaceChildren(duplaFoto,el('div',{class:'cena',role:'status'},quadro(200,'alto'),el('h2',{class:lendo?'girando':'',text:lendo?'Identificando…':'Mostre o perfume'}),el('p',{class:'texto',text:lendo?d.passo||'Lendo nome, marca, volume e notas.':'Fotografe o frasco ou a caixa. O app preenche o resto.'})),
         ...(lendo?[]:[btn('',CAM,'Tirar foto',()=>camera.click()),btn('branco',GAL,'Escolher da galeria',()=>galeria.click())]),el('button',{type:'button',class:'link',text:lendo?'Digitar eu mesmo':'Digitar sem foto',onclick:digitar}));
       root.replaceChildren(topo,camera,galeria,cena);
     }
@@ -302,9 +334,9 @@ export function backup(){
   }
   async function refresh(){
     const s=S.state,n=D.all().filter(p=>!p.excluido),f=n.filter(p=>p.foto).length;let t,x,b='Sincronizar agora',act=run(async()=>{await S.sync();toast('Tudo sincronizado.')});
-    if(!s.conf){t='Só neste celular';x='Conecte ao GitHub para ter backup automático e usar a coleção nos dois celulares.';b='Conectar ao GitHub';act=()=>go('conexoes')}
+    if(!s.conf){t='Só neste celular';x='Conecte ao GitHub para ter backup automático e usar a coleção nos dois celulares.';b='Ligar o backup';act=()=>go('guiado')}
     else if(s.busy){t='Sincronizando…';x='Pode continuar usando o app.'}
-    else if(s.kind==='key'){t='Precisa de atenção';x=s.error;b='Abrir Conexões';act=()=>go('conexoes')}
+    else if(s.kind==='key'){t='Precisa de atenção';x=s.error;b='Corrigir passo a passo';act=()=>go('guiado')}
     else if(s.error){t=s.dirty?'Falta enviar':'Não sincronizado';x=s.error;b='Tentar de novo'}
     else if(s.dirty){t='Falta enviar';x='Há alterações salvas só neste celular.'}
     else{t='Tudo salvo';x=`Sincronizado ${when(s.last)}. ${plural(n.length,'perfume','perfumes')} e ${plural(f,'foto','fotos')}.`}
@@ -321,7 +353,7 @@ export function backup(){
     if(r)toast(r);
   });
   refresh();
-  return {node:[revisao(),el('h1',{text:'Backup'}),estado,autoBox,
+  return {node:[revisao(),el('h1',{text:'Ajustes'}),el('h2',{text:'Backup'}),estado,autoBox,
     el('div',{class:'par'},el('button',{type:'button',class:'acao',onclick:salvar},el('b',{text:'Salvar arquivo'}),el('span',{class:'suave pequeno',text:'Guarda dados e fotos no celular ou na nuvem'})),
       el('button',{type:'button',class:'acao',onclick:()=>arq.click()},el('b',{text:'Restaurar'}),el('span',{class:'suave pequeno',text:'Recupera tudo de um arquivo salvo'}))),arq,
     el('a',{class:'ir linha',href:'#conexoes'},'Conexões do GitHub e da IA',arrow('M9 5l7 7-7 7',20)),hist,el('p',{class:'versao',text:`Meus Perfumes, revisão ${self.APP_VERSION} de ${self.APP_DATE}`})],refresh};
@@ -347,9 +379,10 @@ export function conexoes(){
     si.textContent=i?'Conectada':'Não conectada';si.classList.toggle('ok',i);chave.placeholder=i?'Chave salva':'Cole a chave aqui';ri.hidden=!i;
   }
   refresh();
-  const pe=(k,r)=>el('div',{class:'linha',style:'margin:-6px 0 -8px'},el('button',{type:'button',class:'link',text:'Como criar esta chave',onclick:()=>ajuda(k)}),r);
-  return {node:[el('div',{class:'linha',style:'justify-content:flex-start'},el('button',{type:'button',class:'redondo','aria-label':'Voltar',onclick:()=>back('backup')},arrow('M15 5l-7 7 7 7')),el('h1',{class:'menor',text:'Conexões'})),
+  const pe=(k,r)=>el('div',{class:'linha',style:'margin:-6px 0 -8px'},el('button',{type:'button',class:'link',text:'Como criar esta chave',onclick:()=>k==='github'?go('guiado'):ajuda(k)}),r);
+  return {node:[el('div',{class:'linha',style:'justify-content:flex-start'},el('button',{type:'button',class:'redondo','aria-label':'Voltar',onclick:()=>back('ajustes')},arrow('M15 5l-7 7 7 7')),el('h1',{class:'menor',text:'Conexões'})),
     el('p',{style:'color:var(--texto)',text:'Cole cada chave uma vez. Elas ficam só neste celular e não entram no backup.'}),
     el('section',{class:'caixa'},el('div',{class:'linha'},el('h2',{text:'Backup no GitHub'}),sg),field('Repositório particular',repo),field('Chave do GitHub',token),val,eg,bg,pe('github',rg)),
     el('section',{class:'caixa'},el('div',{class:'linha'},el('h2',{text:'IA da pirâmide'}),si),field('Chave do Gemini',chave),ei,bi,pe('gemini',ri))],refresh};
 }
+export {sub,btn,run,field,revisao,pref,dataCurta,CERTO};

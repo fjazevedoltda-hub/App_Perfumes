@@ -42,7 +42,7 @@ export async function connect(repo,token){
   if(!token)throw Error('Cole a chave do GitHub.');
   if(!/^[\x21-\x7e]+$/.test(token))throw Error('A chave tem espaços ou caracteres estranhos. Copie e cole de novo.');
   const conf={repo,token},info=await api(conf,'');
-  if(!info.private)throw Error('Este repositório é público. Use um repositório particular (Private) para guardar sua coleção.');
+  if(!info.private)throw Object.assign(Error('Este repositório é público. Use um repositório particular (Private) para guardar sua coleção.'),{kind:'publico'});
   conf.branch=info.default_branch||'main';
   if(!await api(conf,'/git/ref/heads/'+conf.branch,{ok404:true}))await create(conf);
   await api(conf,'/git/blobs',{method:'POST',body:{content:'teste',encoding:'utf-8'}});

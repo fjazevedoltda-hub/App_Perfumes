@@ -3,21 +3,22 @@ import {$,el} from './util.js';
 import * as D from './dados.js';
 import * as S from './sync.js';
 import * as T from './telas.js';
+import * as I from './inicio.js';
 import {path,setDraw,go,goTab,toast} from './ui.js';
 
 const app=$('app'),scrolls={};let view=null,route='';
 function screen(r){
   const [a,b]=r.split('/');
-  if(a==='desejos')return T.desejos();if(a==='backup')return T.backup();if(a==='conexoes')return T.conexoes();
+  if(a==='desejos')return T.desejos();if(a==='ajustes'||a==='backup')return T.backup();if(a==='guiado')return I.guiado();if(a==='colecao')return T.colecao();if(a==='conexoes')return T.conexoes();
   if(a==='ficha')return T.ficha(b);if(a==='novo')return T.form(r,'',b);if(a==='editar')return T.form(r,b);
-  return T.colecao();
+  return I.inicio();
 }
 function draw(){
   const r=path();if(route)scrolls[route]=scrollY;
   view?.leave?.();if(/^(novo|editar)/.test(route)&&route!==r)T.leavingForm(r);
   const next=screen(r);if(!next){go('colecao',{replace:true});return}
   const from=route;view=next;route=r;app.replaceChildren(...[].concat(next.node).filter(Boolean));
-  const base=r.split('/')[0],full=/^(ficha|novo|editar|conexoes)$/.test(base);
+  const base=r.split('/')[0],full=/^(ficha|novo|editar|conexoes|guiado)$/.test(base);
   $('nav').hidden=full;app.classList.toggle('sem-nav',full);
   app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');
   document.querySelectorAll('.nav a').forEach(a=>a.dataset.tab===base?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
@@ -26,7 +27,7 @@ function draw(){
 }
 // Links internos passam pela navegação do app.
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a)return;e.preventDefault();
-  const to=a.getAttribute('href').slice(1);if(a.dataset.tab&&to!=='novo')goTab(to);else go(to==='novo'&&path()==='desejos'?'novo/desejos':to)});
+  const to=a.getAttribute('href').slice(1);if(a.dataset.tab&&to!=='novo')goTab(to);else go(to==='novo'&&path().startsWith('desejos')?'novo/desejos':to)});
 
 function dot(){$('dot').hidden=!(S.state.kind==='key'||(S.state.kind==='other'&&S.state.error))}
 const wake=()=>{if(S.state.conf&&S.state.auto&&document.visibilityState==='visible'&&navigator.onLine!==false)S.sync().catch(()=>{})};
@@ -37,7 +38,7 @@ async function start(){
   setDraw(draw);if(!history.state)history.replaceState({d:0,from:''},'','#'+path());draw();
   D.onChange(()=>view?.refresh?.());S.onState(()=>{dot();view?.refresh?.()});
   D.cleanPhotos().catch(()=>{});D.protect();wake();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();check()}else if(S.state.dirty&&S.state.auto&&S.state.conf)S.sync().catch(()=>{})});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();check();if(route==='inicio')view?.refresh?.()}else if(S.state.dirty&&S.state.auto&&S.state.conf)S.sync().catch(()=>{})});
   addEventListener('online',wake);setInterval(wake,60000);
 }
 start();

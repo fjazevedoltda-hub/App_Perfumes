@@ -1,12 +1,13 @@
 // Dados no celular (IndexedDB): perfumes, fotos e configurações
-import {uid,isJpeg,norm} from './util.js';
+import {uid,isJpeg,norm,stamp} from './util.js';
 
-export const SCHEMA=2; // 2: unidades e distintos (V1.1)
+export const SCHEMA=3; // 2: unidades e distintos (V1.1). 3: usos, fixação, projeção e ocasiões (V1.3)
 export const FAMILIAS={
   'Aromático':['#CFE3E6','#3F8C99'],'Amadeirado':['#E6DCCB','#A2662A'],'Floral':['#F3DADF','#D27488'],
   'Âmbar':['#F6E2BC','#D9932B'],'Cítrico':['#F1EFB9','#B9A81F'],'Aquático':['#D2E0F3','#4C7CBF'],
   'Frutado':['#F6D9CB','#D2673F'],'Gourmand':['#EAD9D0','#8A5140'],'Chipre':['#DAE5CC','#6B8B43'],'Couro':['#DDD6D1','#6A5347']
 };
+export const OCASIOES=['Trabalho','Dia a dia','Noite','Especial','Calor','Ameno','Frio'];
 export const PRIORIDADES=['alta','média','baixa'];
 let db;
 const items=new Map(); // todos os registros, inclusive os excluídos (marcados), para a sincronização
@@ -39,6 +40,9 @@ export const list=l=>all().filter(p=>!p.excluido&&p.lista===l);
 const txt=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
 const notas=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,20).map(x=>x.trim().slice(0,60)):[];
+const nivel=v=>[1,2,3,4,5].includes(v)?v:0;
+// Usos: {"AAAA-MM-DD": momento}. Positivo = usei; negativo = desmarquei. Assim os dois celulares se somam sem conflito.
+const usos=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).sort())if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(o[k])&&o[k]!==0)r[k]=o[k];return r};
 const ID=/^[A-Za-z0-9-]{8,64}$/;
 export function clean(o){
   if(!o||typeof o!=='object'||!ID.test(o.id||'')||!Number.isFinite(o.alterado))return null;
@@ -48,7 +52,7 @@ export function clean(o){
   return {id:o.id,lista:o.lista==='desejos'?'desejos':'colecao',nome:txt(o.nome,120),marca:txt(o.marca,80),ml:num(o.ml),
     preco:num(o.preco),atual:num(o.atual),familia:FAMILIAS[o.familia]?o.familia:'',nota:[1,2,3,4,5].includes(o.nota)?o.nota:0,
     prioridade:PRIORIDADES.includes(o.prioridade)?o.prioridade:'média',notas:{topo:notas(n.topo),coracao:notas(n.coracao),fundo:notas(n.fundo)},
-    obs:txt(o.obs,1000),unidades:Number.isInteger(o.unidades)&&o.unidades>0&&o.unidades<1000?o.unidades:1,
+    obs:txt(o.obs,1000),fixacao:nivel(o.fixacao),projecao:nivel(o.projecao),ocasioes:Array.isArray(o.ocasioes)?OCASIOES.filter(x=>o.ocasioes.includes(x)):[],usos:usos(o.usos),unidades:Number.isInteger(o.unidades)&&o.unidades>0&&o.unidades<1000?o.unidades:1,
     distintos:Array.isArray(o.distintos)?[...new Set(o.distintos.filter(x=>typeof x==='string'&&ID.test(x)))].sort().slice(0,30):[],foto:ID.test(o.foto||'')?o.foto:'',criado:Number.isFinite(o.criado)?o.criado:o.alterado,alterado:o.alterado};
 }
 export function parseCollection(o){
@@ -61,22 +65,39 @@ export function parseCollection(o){
 }
 export const serialize=recs=>JSON.stringify({app:'meus-perfumes',schema:SCHEMA,perfumes:[...recs].sort((a,b)=>a.id<b.id?-1:1).map(clean).filter(Boolean)},null,1);
 
+// ---------- Usos ----------
+const funde=(a={},b={})=>{const o={...a};for(const [k,v] of Object.entries(b))if(!(k in o)||Math.abs(v)>Math.abs(o[k])||(Math.abs(v)===Math.abs(o[k])&&v>o[k]))o[k]=v;return usos(o)};
+// Deixa os usos exatamente como o desejado, registrando o que foi tirado (para valer também no outro celular).
+const ajusta=(quer={},cur={})=>{const o={...cur},t=k=>Math.max(Date.now(),Math.abs(cur[k]||0)+1);
+  for(const [k,v] of Object.entries(quer))if(v>0&&!(cur[k]>0))o[k]=k in cur?t(k):v;
+  for(const k in cur)if(cur[k]>0&&!(quer[k]>0))o[k]=-t(k);return usos(o)};
+export const diasDeUso=p=>Object.keys(p.usos||{}).filter(k=>p.usos[k]>0).sort();
+export const usadosEm=dia=>all().filter(p=>!p.excluido&&p.usos?.[dia]>0).sort((a,b)=>a.usos[dia]-b.usos[dia]);
+export function usar(id,sim=true,dia=stamp()){
+  const p=get(id);if(!p||(p.usos[dia]>0)===sim)return Promise.resolve();
+  const t=Math.max(Date.now(),Math.abs(p.usos[dia]||0)+1);
+  return write([{...p,usos:usos({...p.usos,[dia]:sim?t:-t})}],'local'); // não muda "alterado": não disputa com edições do outro celular
+}
+
 // ---------- Gravação ----------
 // Sempre maior que a data anterior, mesmo se o relógio do celular estiver atrasado.
 const stampFor=id=>Math.max(Date.now(),(items.get(id)?.alterado||0)+1);
 async function write(recs,origin){
-  await tx(['perfumes'],'readwrite',t=>{const s=t.objectStore('perfumes');recs.forEach(r=>s.put(r))});
-  recs.forEach(r=>items.set(r.id,r));if(recs.length)notify(origin);
+  // Atualiza a memória antes de gravar: toques seguidos partem sempre do valor mais novo. Se a gravação falhar, volta atrás.
+  const antes=recs.map(r=>items.get(r.id));recs.forEach(r=>items.set(r.id,r));
+  try{await tx(['perfumes'],'readwrite',t=>{const s=t.objectStore('perfumes');recs.forEach(r=>s.put(r))})}
+  catch(e){recs.forEach((r,i)=>{if(items.get(r.id)===r)antes[i]?items.set(r.id,antes[i]):items.delete(r.id)});throw e}
+  if(recs.length)notify(origin);
 }
 export async function save(o){
-  const id=o.id||uid(),rec=clean({...o,id,criado:items.get(id)?.criado||o.criado||Date.now(),alterado:stampFor(id)});
+  const id=o.id||uid(),rec=clean({...o,id,usos:ajusta(o.usos,items.get(id)?.usos),criado:items.get(id)?.criado||o.criado||Date.now(),alterado:stampFor(id)});
   if(!rec)throw Error('Informe o nome do perfume.');
   await write([rec],'local');return rec;
 }
 export const remove=id=>write([{id,excluido:true,alterado:stampFor(id)}],'local');
 
 // Várias mudanças de uma vez (juntar repetidos, desfazer): ou tudo é salvo, ou nada.
-export const mudar=(salvar,tirar=[])=>write([...salvar.map(r=>clean({...r,excluido:false,alterado:stampFor(r.id)})),...tirar.map(id=>({id,excluido:true,alterado:stampFor(id)}))],'local');
+export const mudar=(salvar,tirar=[])=>write([...salvar.map(r=>clean({...r,excluido:false,usos:ajusta(r.usos,items.get(r.id)?.usos),alterado:stampFor(r.id)})),...tirar.map(id=>({id,excluido:true,alterado:stampFor(id)}))],'local');
 
 // ---------- Repetidos ----------
 export const chave=p=>{
@@ -92,17 +113,19 @@ export function repetidos(lista){
 }
 export const temNotas=p=>['topo','coracao','fundo'].some(k=>p.notas?.[k]?.length);
 export const juntar=(a,b)=>({...a,unidades:a.unidades+(b.unidades||1),preco:a.preco===null&&b.preco===null?null:Math.round(((a.preco||0)+(b.preco||0))*100)/100,
-  ml:a.ml??b.ml,atual:a.atual??b.atual,foto:a.foto||b.foto,familia:a.familia||b.familia,nota:a.nota||b.nota,notas:temNotas(a)?a.notas:b.notas,obs:a.obs&&b.obs&&a.obs!==b.obs?a.obs+'\n'+b.obs:a.obs||b.obs});
+  ml:a.ml??b.ml,atual:a.atual??b.atual,foto:a.foto||b.foto,familia:a.familia||b.familia,nota:a.nota||b.nota,fixacao:a.fixacao||b.fixacao||0,projecao:a.projecao||b.projecao||0,ocasioes:[...new Set([...(a.ocasioes||[]),...(b.ocasioes||[])])],usos:funde(a.usos,b.usos),notas:temNotas(a)?a.notas:b.notas,obs:a.obs&&b.obs&&a.obs!==b.obs?a.obs+'\n'+b.obs:a.obs||b.obs});
 
 export const newer=(a,b)=>a.alterado!==b.alterado?a.alterado>b.alterado:JSON.stringify(a)>JSON.stringify(b);
 // Junta o que veio do GitHub: em cada perfume, vale a alteração mais recente.
-export const mergeIn=recs=>write(recs.filter(r=>{const cur=items.get(r.id);return !cur||newer(r,cur)}),'sync');
+const junta=(cur,r)=>{if(!cur)return r;const w=newer(r,cur)?r:cur;return cur.excluido||r.excluido?w:{...w,usos:funde(cur.usos,r.usos)}};
+const mudou=(cur,r)=>JSON.stringify(clean(cur))!==JSON.stringify(clean(r));
+export const mergeIn=recs=>write(recs.map(r=>junta(items.get(r.id),r)).filter(r=>!items.get(r.id)||mudou(items.get(r.id),r)),'sync');
 // Junta um arquivo: traz o que falta (mesmo o que foi excluído) e mantém a versão mais recente do que já existe.
-export const joinFile=recs=>write(recs.filter(r=>!r.excluido).filter(r=>{const cur=get(r.id);return !cur||newer(r,cur)}).map(r=>get(r.id)?r:{...r,alterado:stampFor(r.id)}),'local');
+export const joinFile=recs=>write(recs.filter(r=>!r.excluido).map(r=>get(r.id)?junta(get(r.id),r):{...r,alterado:stampFor(r.id)}).filter(r=>!get(r.id)||mudou(get(r.id),r)),'local');
 // Volta a coleção exatamente para o estado do backup.
 export function replaceAll(recs){
   const keep=new Set(recs.filter(r=>!r.excluido).map(r=>r.id));
-  return write([...recs.filter(r=>!r.excluido).map(r=>({...r,alterado:stampFor(r.id)})),
+  return write([...recs.filter(r=>!r.excluido).map(r=>clean({...r,usos:ajusta(r.usos,items.get(r.id)?.usos),alterado:stampFor(r.id)})),
     ...all().filter(p=>!p.excluido&&!keep.has(p.id)).map(p=>({id:p.id,excluido:true,alterado:stampFor(p.id)}))],'local');
 }
 export const liveCopy=()=>structuredClone(all().filter(p=>!p.excluido));

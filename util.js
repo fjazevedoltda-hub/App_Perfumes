@@ -35,6 +35,9 @@ export const splitNotes=t=>String(t||'').split(/[,;\n]+/).map(s=>s.trim()).filte
 
 const pad=n=>String(n).padStart(2,'0');
 export const stamp=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+// Dias entre duas datas AAAA-MM-DD, e data de N dias atrás
+export const daysBetween=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5);
+export const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return stamp(d)};
 export function when(t){
   const d=new Date(t),h=pad(d.getHours())+':'+pad(d.getMinutes()),y=new Date();y.setDate(y.getDate()-1);
   if(stamp(d)===stamp())return 'hoje, às '+h;if(stamp(d)===stamp(y))return 'ontem, às '+h;
@@ -46,19 +49,21 @@ export function fromB64(t){const s=atob(String(t).replace(/\s/g,'')),b=new Uint8
 export const isJpeg=buf=>{const b=new Uint8Array(buf);return b.length>3&&b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF};
 
 // Reduz a foto (lado maior 1200 px, até cerca de 200 KB). Também remove localização e outros dados da foto.
-export async function shrinkPhoto(file){
+// Para a IA vai uma cópia maior (lado maior 2400 px), só durante a identificação: letras pequenas ficam legíveis.
+export const photoForAI=file=>shrinkPhoto(file,2400,.9,3500000);
+export async function shrinkPhoto(file,side=1200,q=.82,max=210000){
   const url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;
     try{await img.decode()}catch{throw Error('Não consegui abrir esta foto. Tente outra ou tire uma nova.')}
-    let side=1200,q=.82,blob=null;
+    let blob=null;
     for(let i=0;i<7;i++){
       const k=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
       c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
       blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));c.width=c.height=0;
       if(!blob)throw Error('Não consegui preparar esta foto. Tente de novo.');
-      if(blob.size<=210000)break;
+      if(blob.size<=max)break;
       if(q>.6)q-=.1;else side=Math.round(side*.8);
     }
     return await blob.arrayBuffer();

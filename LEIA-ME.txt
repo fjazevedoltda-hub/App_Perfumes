@@ -1,5 +1,19 @@
-MEUS PERFUMES V1.2
+MEUS PERFUMES V1.3.1
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.3.1 (23/12/2026)
+- Foto: a IA recebe uma imagem maior e lê primeiro o texto do frasco, da caixa ou do print. O que ela conseguir ler é aproveitado, mesmo sem as notas.
+- Ao escrever nome e marca, a pirâmide é preenchida sozinha.
+- Perfume já salvo sem notas: botão "Preencher com IA" na ficha.
+
+
+NOVIDADES DA V1.3 (23/12/2026)
+- Início: sugere um perfume parado, anota o uso com "Usei hoje" e mostra a semana. Toque em um dia para anotar ou corrigir.
+- Ficha: número de usos, último uso, custo por uso, fixação, projeção e quando usar.
+- Ligar o backup em 3 passos (Ajustes, Ligar o backup), com aviso do que corrigir.
+- Menu novo: Início, Coleção, +, Desejos e Ajustes. O Backup agora fica em Ajustes.
+- Atualize os DOIS celulares: depois da primeira alteração na V1.3, um celular em versão anterior só volta a sincronizar quando for atualizado.
 
 
 NOVIDADES DA V1.2 (23/12/2026)
@@ -40,26 +54,17 @@ Galaxy S25: abra no Chrome, toque nos três pontos e em Adicionar à tela inicia
 Use sempre o app pelo ícone. No iPhone, o ícone e o Safari guardam dados separados: chaves coladas no Safari não aparecem no ícone.
 
 
-PARTE 3. REPOSITÓRIO DO BACKUP (uma vez)
+PARTE 3. LIGAR O BACKUP NO GITHUB (em cada celular)
 
-1. No GitHub, crie outro repositório chamado perfumes-backup, marcado como PRIVATE.
-2. Pode deixar vazio. O app cria os arquivos.
+No app, abra Ajustes e toque em "Ligar o backup". O passo a passo abre o GitHub com quase tudo preenchido:
+1. Criar o repositório PRIVATE chamado perfumes-backup (só uma vez, vale para os dois celulares).
+2. Criar a chave. Em Repository access, marque Only select repositories e escolha perfumes-backup, e não App_Perfumes. Toque em Generate token, copie e cole no app.
+3. O app confere e faz o primeiro envio.
 
-
-PARTE 4. CHAVE DO GITHUB
-
-1. Abra https://github.com/settings/personal-access-tokens/new na conta fjazevedoltda-hub.
-2. Token name: Perfumes. Expiration: escolha a validade. Quando vencer, crie outra e cole no app.
-3. Resource owner: a sua conta.
-4. Repository access: Only select repositories, e escolha só perfumes-backup.
-5. Permissions: adicione Contents e mude para Read and write.
-6. Toque em Generate token e copie. O GitHub só mostra a chave uma vez.
-7. No app: Backup, Conexões do GitHub e da IA. Cole a chave e toque em Testar e salvar.
-
-Faça o mesmo no segundo celular. Pode ser uma chave para cada um, com o mesmo repositório: se perder um celular, você apaga no GitHub só a chave dele.
+A chave vale 366 dias. Pode ser uma para cada celular, com o mesmo repositório: se perder um celular, apague no GitHub só a chave dele.
 
 
-PARTE 5. CHAVE DO GEMINI (cada celular pode ter a sua)
+PARTE 4. CHAVE DO GEMINI (cada celular pode ter a sua)
 
 1. Abra https://aistudio.google.com/apikey com a conta Google desejada.
 2. Toque em Create API key e copie.
@@ -77,8 +82,8 @@ COMO A SINCRONIZAÇÃO FUNCIONA
 - Se o mesmo perfume for alterado nos dois, vale a alteração mais recente. Por isso, deixe a data e a hora dos celulares no automático.
 - Excluir em um celular exclui no outro.
 - Sem internet, tudo fica salvo no celular e é enviado depois.
-- Em Backup, Backups anteriores, dá para voltar a uma data. "Juntar" traz o que falta. "Substituir tudo" deixa como estava, nos dois celulares.
-- Salve também um arquivo de vez em quando (Backup, Salvar arquivo), por exemplo no OneDrive.
+- Em Ajustes, Backups anteriores, dá para voltar a uma data. "Juntar" traz o que falta. "Substituir tudo" deixa como estava, nos dois celulares.
+- Salve também um arquivo de vez em quando (Ajustes, Salvar arquivo), por exemplo no OneDrive.
 
 
 VERSÕES NOVAS

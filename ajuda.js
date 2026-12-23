@@ -1,6 +1,6 @@
 // Passo a passo das chaves, mostrado dentro do app
 export const AJUDA={
-  github:{titulo:'Chave do GitHub',link:'https://github.com/settings/personal-access-tokens/new',botao:'Abrir o GitHub',passos:[
+  github:{titulo:'Chave do GitHub',link:'https://github.com/settings/personal-access-tokens/new?name=Perfumes&contents=write',botao:'Abrir o GitHub',passos:[
     'Antes, crie o repositório: no GitHub, toque em + e em New repository. Nome: perfumes-backup. Marque Private e crie.',
     'Toque no botão abaixo e entre na mesma conta.',
     'Em Token name, escreva Perfumes. Em Expiration, escolha a validade. Quando vencer, será preciso criar outra.',
