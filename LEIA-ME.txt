@@ -1,13 +1,24 @@
-MEUS PERFUMES V1.0
+MEUS PERFUMES V1.1
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.1 (23/12/2026)
+- Adicionar começa pela foto: a IA preenche nome, marca, volume (quando está legível) e pirâmide.
+- Aviso "Falta ligar a IA" quando a chave do Gemini não foi colada.
+- Editar com um toque na Coleção e nos Desejos.
+- Coleção e Desejos em fotos ou em lista, com ordenação.
+- Comprei: passa o perfume dos Desejos para a Coleção com o valor pago.
+- Perfumes repetidos: o app pergunta se você tem mais de uma unidade.
+- A revisão do app aparece no topo das telas.
+- Atualize os DOIS celulares: depois da primeira alteração na V1.1, um celular na V1.0 só volta a sincronizar quando for atualizado.
 
 
 PARTE 1. PUBLICAR O APP (uma vez, conta fjazevedoltda-hub)
 
-1. No GitHub, crie um repositório chamado Perfumes, marcado como Public.
+1. No GitHub, crie um repositório chamado App_Perfumes, marcado como Public.
 2. Envie para ele TODOS os arquivos deste pacote, soltos, sem pasta.
 3. Abra Settings, Pages. Em Source, escolha "Deploy from a branch". Em Branch, escolha main e /(root). Toque em Save.
-4. Espere alguns minutos e abra: https://fjazevedoltda-hub.github.io/Perfumes/
+4. Espere alguns minutos e abra: https://fjazevedoltda-hub.github.io/App_Perfumes/
 
 
 PARTE 2. INSTALAR EM CADA CELULAR (antes de colar as chaves)
@@ -61,7 +72,7 @@ COMO A SINCRONIZAÇÃO FUNCIONA
 
 VERSÕES NOVAS
 
-Substitua os arquivos no repositório Perfumes. O app mostra "Nova versão disponível"; toque em Atualizar. O número da versão fica só em version.js.
+Substitua os arquivos no repositório App_Perfumes. O app mostra "Nova versão disponível"; toque em Atualizar. O número e a data da revisão ficam só em version.js.
 
 
 FONTES: Figtree e Familjen Grotesk, licença em LICENCA-FONTES.txt.

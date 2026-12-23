@@ -1,7 +1,7 @@
 // Dados no celular (IndexedDB): perfumes, fotos e configurações
-import {uid,isJpeg} from './util.js';
+import {uid,isJpeg,norm} from './util.js';
 
-export const SCHEMA=1;
+export const SCHEMA=2; // 2: unidades e distintos (V1.1)
 export const FAMILIAS={
   'Aromático':['#CFE3E6','#3F8C99'],'Amadeirado':['#E6DCCB','#A2662A'],'Floral':['#F3DADF','#D27488'],
   'Âmbar':['#F6E2BC','#D9932B'],'Cítrico':['#F1EFB9','#B9A81F'],'Aquático':['#D2E0F3','#4C7CBF'],
@@ -25,7 +25,7 @@ export async function open(){
   const r=indexedDB.open('meus-perfumes',1);
   r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('perfumes',{keyPath:'id'});d.createObjectStore('fotos');d.createObjectStore('config')};
   db=await req(r);db.onversionchange=()=>db.close();
-  for(const p of await req(db.transaction('perfumes').objectStore('perfumes').getAll()))items.set(p.id,p);
+  for(const p of await req(db.transaction('perfumes').objectStore('perfumes').getAll())){const c=clean(p);if(c)items.set(c.id,c)}
 }
 export const getConf=k=>req(db.transaction('config').objectStore('config').get(k));
 export const setConf=(k,v)=>tx(['config'],'readwrite',t=>{v===undefined?t.objectStore('config').delete(k):t.objectStore('config').put(v,k)});
@@ -48,7 +48,8 @@ export function clean(o){
   return {id:o.id,lista:o.lista==='desejos'?'desejos':'colecao',nome:txt(o.nome,120),marca:txt(o.marca,80),ml:num(o.ml),
     preco:num(o.preco),atual:num(o.atual),familia:FAMILIAS[o.familia]?o.familia:'',nota:[1,2,3,4,5].includes(o.nota)?o.nota:0,
     prioridade:PRIORIDADES.includes(o.prioridade)?o.prioridade:'média',notas:{topo:notas(n.topo),coracao:notas(n.coracao),fundo:notas(n.fundo)},
-    obs:txt(o.obs,1000),foto:ID.test(o.foto||'')?o.foto:'',criado:Number.isFinite(o.criado)?o.criado:o.alterado,alterado:o.alterado};
+    obs:txt(o.obs,1000),unidades:Number.isInteger(o.unidades)&&o.unidades>0&&o.unidades<1000?o.unidades:1,
+    distintos:Array.isArray(o.distintos)?[...new Set(o.distintos.filter(x=>typeof x==='string'&&ID.test(x)))].sort().slice(0,30):[],foto:ID.test(o.foto||'')?o.foto:'',criado:Number.isFinite(o.criado)?o.criado:o.alterado,alterado:o.alterado};
 }
 export function parseCollection(o){
   if(!o||o.app!=='meus-perfumes'||!Array.isArray(o.perfumes))throw Error('Este arquivo não é um backup do Meus Perfumes.');
@@ -73,6 +74,25 @@ export async function save(o){
   await write([rec],'local');return rec;
 }
 export const remove=id=>write([{id,excluido:true,alterado:stampFor(id)}],'local');
+
+// Várias mudanças de uma vez (juntar repetidos, desfazer): ou tudo é salvo, ou nada.
+export const mudar=(salvar,tirar=[])=>write([...salvar.map(r=>clean({...r,excluido:false,alterado:stampFor(r.id)})),...tirar.map(id=>({id,excluido:true,alterado:stampFor(id)}))],'local');
+
+// ---------- Repetidos ----------
+export const chave=p=>{
+  const t=s=>norm(s).replace(/eau de toilette/g,'edt').replace(/eau de parfum/g,'edp').replace(/[^a-z0-9]+/g,' ').trim(),m=t(p.marca);let n=t(p.nome);
+  if(m&&n.startsWith(m+' '))n=n.slice(m.length+1);return n+'|'+m;
+};
+// Mesmo nome e marca, e mesmo volume (ou volume não informado em um deles).
+const parecidos=(a,b)=>(a.ml===b.ml||a.ml===null||b.ml===null)&&!a.distintos?.includes(b.id)&&!b.distintos?.includes(a.id);
+export const igual=(p,lista,menos)=>{const k=chave(p);return list(lista).filter(x=>x.id!==menos&&chave(x)===k&&parecidos(x,p)).sort((a,b)=>a.criado-b.criado)[0]||null};
+export function repetidos(lista){
+  const g=new Map(),out=[];for(const p of list(lista).sort((a,b)=>a.criado-b.criado||(a.id<b.id?-1:1))){const k=chave(p),l=g.get(k)||[],a=l.find(x=>parecidos(x,p));if(a)out.push([a,p]);l.push(p);g.set(k,l)}
+  return out;
+}
+export const temNotas=p=>['topo','coracao','fundo'].some(k=>p.notas?.[k]?.length);
+export const juntar=(a,b)=>({...a,unidades:a.unidades+(b.unidades||1),preco:a.preco===null&&b.preco===null?null:Math.round(((a.preco||0)+(b.preco||0))*100)/100,
+  ml:a.ml??b.ml,atual:a.atual??b.atual,foto:a.foto||b.foto,familia:a.familia||b.familia,nota:a.nota||b.nota,notas:temNotas(a)?a.notas:b.notas,obs:a.obs&&b.obs&&a.obs!==b.obs?a.obs+'\n'+b.obs:a.obs||b.obs});
 
 export const newer=(a,b)=>a.alterado!==b.alterado?a.alterado>b.alterado:JSON.stringify(a)>JSON.stringify(b);
 // Junta o que veio do GitHub: em cada perfume, vale a alteração mais recente.

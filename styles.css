@@ -49,7 +49,7 @@ svg{flex:none}
 .vazio{margin:24px 0;padding:28px 20px;border-radius:18px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .vazio p{color:var(--texto);max-width:34ch}
 
-.btn{min-height:50px;padding:10px 18px;border-radius:14px;background:var(--tinta);color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center}
+.btn{gap:9px;min-height:50px;padding:10px 18px;border-radius:14px;background:var(--tinta);color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center}
 .btn.ambar{background:var(--ambar);color:var(--tinta)}
 .btn.branco{background:#fff;color:var(--tinta)}
 .btn.neutro{background:var(--trilho);color:var(--tinta)}
@@ -68,7 +68,7 @@ svg{flex:none}
 .capa .barra{position:absolute;z-index:1;top:var(--topo);left:12px;right:12px;display:flex;justify-content:space-between}
 .capa .frasco{margin-top:8px}
 .redondo{width:44px;height:44px;padding:0;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center}
-.barra .editar{min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-weight:600}
+.barra .editar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-weight:600}
 .estrelas{display:flex;margin:-8px 0 -8px -10px}.estrelas button{width:44px;height:44px;padding:0;background:none;display:flex;align-items:center;justify-content:center}
 .par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .valor{padding:12px 14px;border-radius:14px;background:#fff;text-align:left;min-width:0}
@@ -83,8 +83,9 @@ svg{flex:none}
 .obs{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--texto)}
 
 .linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fotoform{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px}.fotoform .quadro{min-height:112px;border-radius:14px}
-.fotoform>div:last-child{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.fotoform{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;padding:10px;border-radius:16px;background:#fff}.fotoform .quadro{min-height:92px;border-radius:12px}
+.fotoform>div:last-child{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}.fotoform .link{align-self:flex-start;padding:0;margin:-4px 0 -8px}.fotoform .btn.branco{background:var(--trilho)}
+.sit{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--acento)}.sit.ok{color:#1F6F5C}
 .arq{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .campo{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;line-height:18px;font-weight:600;color:var(--suave)}
 .campo input,.campo select,.campo textarea{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;font-size:16px;font-weight:400;color:var(--tinta);-webkit-appearance:none;appearance:none}
@@ -92,12 +93,18 @@ svg{flex:none}
 .campo textarea{padding:10px 12px;line-height:22px;resize:vertical}
 .campo input[aria-invalid=true]{border:2px solid var(--erro)}
 .campo .erro{color:var(--erro)}
+.par.nm{grid-template-columns:3fr 2fr;gap:10px}
+.volumes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.volumes button{min-height:46px;padding:0;border:1px solid var(--linha);border-radius:10px;background:#fff;color:var(--tinta);font-size:15px;font-weight:600;white-space:nowrap}
+.volumes button[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:#fff}.volumes+input{margin-top:4px}.falta{color:var(--acento)}
+.cena{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;border-radius:22px;background:#F6E2BC;text-align:center}.cena h2{font-size:24px;line-height:28px}.texto{font-size:16px;line-height:22px;color:var(--texto)}
+.quadro.alto{width:100%;height:230px;border-radius:18px}.quadro.alto img{object-fit:contain}
 .secreta{-webkit-text-security:disc}
 .dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--trilho)}
 .dupla button{min-height:44px;border-radius:10px;background:none;font-weight:600}.dupla button[aria-pressed=true]{background:#fff}
 .caixa{padding:16px;border-radius:16px;background:#fff;display:flex;flex-direction:column;gap:12px}
 .caixa.notas{padding:6px 16px 14px;gap:0}
-.nota{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;border-top:1px solid var(--fino);font-weight:700}
+.nota>svg{color:var(--acento)}
+.nota{display:grid;grid-template-columns:72px minmax(0,1fr) 18px;column-gap:4px;align-items:center;border-top:1px solid var(--fino);font-weight:700}
 .nota textarea{width:100%;min-height:48px;padding:14px 0;border:0;outline:0;background:none;resize:none;font-size:16px;line-height:20px;font-weight:400;overflow:hidden}
 .nota:focus-within{box-shadow:inset 0 -2px var(--acento)}
 .dica{padding-top:10px;font-size:14px;line-height:19px;color:var(--suave)}
@@ -106,6 +113,26 @@ details>summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 details>div{display:flex;flex-direction:column;gap:12px}
 .fixo{position:sticky;z-index:2;bottom:0;margin:auto -20px calc(-1*var(--pe));padding:10px 20px var(--pe);background:var(--fundo)}
 .fixo .btn{width:100%;min-height:52px;font-size:17px}
+
+.fixo.dois{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px}
+
+h1.medio{font-size:32px}
+.modo{flex:none;display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--trilho)}.modo button{width:44px;height:44px;padding:0;border-radius:11px;background:none;display:flex;align-items:center;justify-content:center}.modo button[aria-pressed=true]{background:#fff}
+.aviso{min-height:52px;padding:8px 16px;border-radius:14px;background:var(--ambar);display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;text-align:left}
+.ordem{display:flex;align-items:center;justify-content:space-between;margin:-6px 0 -10px;font-size:14px;color:var(--suave)}
+.ordem select{min-height:44px;padding:0 24px 0 12px;border:0;font-size:16px;font-weight:600;color:var(--acento);text-align:right;text-align-last:right;-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238A5410' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right center}
+.tabela{padding:0 12px 0 14px;border-radius:16px;background:#fff}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-height:66px}.reg+.reg{border-top:1px solid var(--fino)}
+.reg>a:first-child{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}.reg .quadro{height:48px;border-radius:10px}
+.reg strong{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.reg .suave{display:block;font-size:13px;line-height:18px}.reg b{font-weight:600;white-space:nowrap}
+.lapis{width:40px;height:48px;display:flex;align-items:center;justify-content:flex-end;color:var(--acento)}
+.feito{width:44px;height:44px;padding:0;border-radius:12px;background:var(--tinta);color:#fff;display:flex;align-items:center;justify-content:center}
+.legenda{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--suave)}
+.celula{position:relative;min-width:0}.celula .redondo{position:absolute;top:6px;right:6px}
+.desejo{padding:12px;border-radius:16px;background:#fff;display:flex;flex-direction:column;gap:12px}.desejo .item{padding:0}.desejo .item .quadro{min-height:92px}.desejo .par{gap:8px}.desejo .btn{min-height:46px;border-radius:12px}
+.lado{min-width:0;padding:12px;border-radius:16px;background:#fff;display:flex;flex-direction:column;gap:2px}.lado small{font-size:13px;line-height:17px;font-weight:600;color:var(--acento)}.lado .quadro{height:112px;margin:6px 0;border-radius:12px}.lado strong{font-size:16px;font-weight:600;overflow-wrap:anywhere}.lado .suave{font-size:13px;line-height:18px}.lado b{font-weight:600}
+.btn.texto{background:none;color:var(--acento);min-height:44px}
+dialog.folha{width:100%;max-width:620px;margin:auto auto 0;padding:24px 20px max(24px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0}dialog.folha h2{font:700 27px/32px var(--titulo);letter-spacing:-.02em}dialog.folha form>p{margin-top:-8px;font-size:16px;line-height:22px}
 
 .estado{padding:20px;border-radius:18px;background:var(--tinta);color:#fff;display:flex;flex-direction:column;gap:16px}
 .estado h2{font-size:24px;line-height:28px;margin-bottom:4px}.estado p{line-height:21px;color:#D3E1DE}
@@ -138,3 +165,4 @@ dialog p,dialog ol{color:var(--texto);line-height:21px;overflow-wrap:anywhere}
 dialog ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 dialog .botoes{display:flex;flex-direction:column;gap:8px}
 @media (prefers-reduced-motion:no-preference){main.entra>*{animation:entra .18s ease-out}@keyframes entra{from{opacity:.3;transform:translateY(6px)}}.girando{animation:pulsa 1.200s ease-in-out infinite}@keyframes pulsa{50%{opacity:.5}}}
+.revisao{font-size:13px;line-height:18px;color:var(--suave);margin-bottom:-12px}.revisao b{font-weight:600}

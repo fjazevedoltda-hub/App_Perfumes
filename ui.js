@@ -30,9 +30,9 @@ export function toast(msg,label,run){
 export const fail=e=>toast(e?.name==='QuotaExceededError'?'O celular está sem espaço. Libere espaço e tente de novo.':e?.message||'Algo deu errado. Tente de novo.');
 
 // ---------- Janelas ----------
-export function ask({title,body=[],buttons}){
+export function ask({title,body=[],buttons,cls=''}){
   return new Promise(done=>{
-    const d=el('dialog',{'aria-label':title}),kids=[].concat(body).map(b=>typeof b==='string'?el('p',{text:b}):b);
+    const d=el('dialog',{'aria-label':title,class:cls}),kids=[].concat(body).map(b=>typeof b==='string'?el('p',{text:b}):b);
     const f=el('form',{method:'dialog'},el('h2',{text:title}),...kids,
       el('div',{class:'botoes'},buttons.map(b=>el('button',{class:'btn '+(b.kind||''),value:b.value,text:b.label,type:b.value===''?'button':'submit',onclick:b.value===''?()=>d.close(''):undefined}))));
     d.append(f);d.addEventListener('close',()=>{done(d.returnValue);d.remove()});
