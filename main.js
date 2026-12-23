@@ -5,6 +5,10 @@ import * as Sync from './sync.js';
 import * as Telas from './telas.js';
 import * as Inicio from './inicio.js';
 import * as Listas from './listas.js';
+import * as Fila from './fila.js';
+import { ficha } from './ficha.js';
+import { varios } from './varios.js';
+import { organizar } from './organizar.js';
 import { sugestoes } from './sugestoes.js';
 import { limpa as limpaMinis } from './minis.js';
 import * as Clima from './clima.js';
@@ -28,7 +32,9 @@ function screen(rota) {
   if (tela === 'colecao') return Listas.colecao();
   if (tela === 'sugestoes') return sugestoes();
   if (tela === 'conexoes') return Telas.conexoes();
-  if (tela === 'ficha') return Telas.ficha(id);
+  if (tela === 'ficha') return ficha(id);
+  if (tela === 'varios') return varios();
+  if (tela === 'organizar') return organizar(id);
   if (tela === 'novo') return Telas.form(rota, '', id);
   if (tela === 'editar') return Telas.form(rota, id);
   return Inicio.inicio();
@@ -50,7 +56,7 @@ function draw() {
   route = rota;
   app.replaceChildren(...[].concat(nova.node).filter(Boolean));
   const base = rota.split('/')[0],
-    telaCheia = /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes)$/.test(base);
+    telaCheia = /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar)$/.test(base);
   $('nav').hidden = telaCheia;
   app.classList.toggle('sem-nav', telaCheia);
   app.classList.remove('entra');
@@ -63,9 +69,11 @@ function draw() {
     );
   scrollTo(
     0,
-    telaCheia && base !== 'sugestoes' && !/^(ficha|novo|editar)/.test(anterior)
+    telaCheia && !/^(sugestoes|organizar)$/.test(base) && !/^(ficha|novo|editar)/.test(anterior)
       ? 0
-      : base === 'ficha' || (base === 'sugestoes' && /^ficha/.test(anterior)) || !telaCheia
+      : base === 'ficha' ||
+          (/^(sugestoes|organizar)$/.test(base) && /^(ficha|editar)/.test(anterior)) ||
+          !telaCheia
         ? scrolls[rota] || 0
         : 0,
   );
@@ -127,6 +135,10 @@ async function start() {
     if (route === 'inicio') view?.refresh?.();
   });
   Clima.atualizar().catch(() => {});
+  Fila.onFila(() => {
+    if (route === 'inicio' || route === 'varios') view?.refresh?.();
+  });
+  Fila.abrir().catch(() => {});
   Dados.cleanPhotos().catch(() => {});
   limpaMinis(new Set(Dados.all().map(p => p.foto))).catch(() => {});
   Dados.protect();

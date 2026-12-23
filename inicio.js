@@ -8,18 +8,9 @@ import { ordena, semClima, SAIDAS } from './regra.js';
 import { quando, noDia, data, DIAS } from './anotar.js';
 import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
 import { parado, diasSemUso, defineFiltros } from './filtros.js';
+import { itens as naFila } from './fila.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
-import {
-  semFamilia,
-  preencheFamilias,
-  btn as botao,
-  run as executar,
-  field as campo,
-  revisao,
-  pref,
-  dataCurta,
-  CERTO,
-} from './telas.js';
+import { btn as botao, run as executar, field as campo, revisao, pref, dataCurta, CERTO } from './telas.js';
 
 // ---------- Início ----------
 const parte = Clima.parte;
@@ -220,19 +211,34 @@ export function inicio() {
       instante = instantes[qual],
       clima = Clima.em(instante.t),
       conf = Clima.estado.conf;
+    const comClima = conf && !conf.off,
+      // Toque na temperatura: busca o clima de novo.
+      atualizaClima = executar(async () => {
+        toast('Atualizando o clima…');
+        await Clima.atualizarAgora();
+        const novo = Clima.em(Date.now());
+        toast(
+          novo ? `Clima atualizado: ${novo.temp}°, ${novo.texto}.` : 'O serviço não tem o clima desta hora.',
+        );
+      });
     const grau = el(
-      'a',
+      'button',
       {
+        type: 'button',
         class: 'grau',
-        href: '#clima',
-        'aria-label': clima ? `${clima.temp} graus. Mudar a cidade` : 'Ligar o clima',
+        'aria-label': clima
+          ? `${clima.temp} graus. Atualizar o clima`
+          : comClima
+            ? 'Atualizar o clima'
+            : 'Ligar o clima',
+        onclick: comClima ? atualizaClima : () => go('clima'),
       },
       clima ? arrow(clima.chuva ? CHUVA : instante.noite ? LUA : SOL, 26) : arrow(PIN, 20),
       el('span', {
         class: clima ? 'num' : '',
         text: clima
           ? clima.temp + '°'
-          : conf && !conf.off
+          : comClima
             ? Clima.estado.busy
               ? 'Buscando'
               : 'Sem clima'
@@ -255,14 +261,16 @@ export function inicio() {
       el(
         'div',
         { class: 'linha sub' },
-        el('span', {
-          class: 'suave',
-          text: clima
-            ? `${conf.nome}, ${clima.texto}`
-            : conf && !conf.off
-              ? conf.nome + (Clima.estado.erro ? ': sem previsão agora' : '')
-              : 'Sugestão pelo horário',
-        }),
+        comClima
+          ? el('a', {
+              class: 'suave cidade-atual',
+              href: '#clima',
+              'aria-label': `${conf.nome}. Mudar a cidade`,
+              text: clima
+                ? `${conf.nome}, ${clima.texto}`
+                : conf.nome + (Clima.estado.erro ? ': sem previsão agora' : ''),
+            })
+          : el('span', { class: 'suave', text: 'Sugestão pelo horário' }),
         sinal(),
       ),
     ];
@@ -473,7 +481,7 @@ export function inicio() {
     // Parados há 3 meses ou mais, do mais antigo para o mais novo.
     const esquecidos = todos.filter(parado).sort((a, b) => diasSemUso(b) - diasSemUso(a));
     const outros = lista.filter(item => item !== sugestao).slice(0, 10),
-      faltam = semFamilia().length;
+      semNotas = todos.filter(perfume => !Dados.fam(perfume)).length;
     // Depois do "Usei hoje", mostra a sugestão do próximo momento
     const proxima = jaUsado
       ? pontua(
@@ -503,6 +511,16 @@ export function inicio() {
     const aprende = (Aprender.ligado && [anda()]) || [];
     root.replaceChildren(
       ...topo,
+      ...(naFila.length
+        ? [
+            el(
+              'button',
+              { type: 'button', class: 'aviso', onclick: () => go('varios') },
+              el('span', { text: plural(naFila.length, 'foto na fila', 'fotos na fila') }),
+              el('u', { text: 'Conferir' }),
+            ),
+          ]
+        : []),
       modo,
       cartao,
       ...(jaUsado ? aprende : [onde]),
@@ -603,13 +621,15 @@ export function inicio() {
           ]
         : []),
       ...(jaUsado ? [] : aprende),
-      ...(faltam
+      ...(semNotas
         ? [
             el(
               'button',
-              { type: 'button', class: 'aviso', onclick: executar(preencheFamilias) },
-              el('span', { text: faltam === 1 ? '1 perfume sem família' : faltam + ' perfumes sem família' }),
-              el('u', { text: 'Preencher com IA' }),
+              { type: 'button', class: 'aviso', onclick: () => go('organizar/notas') },
+              el('span', {
+                text: semNotas === 1 ? '1 perfume sem fragrância' : semNotas + ' perfumes sem fragrância',
+              }),
+              el('u', { text: 'Preencher' }),
             ),
           ]
         : []),

@@ -124,3 +124,48 @@ export function botoesDeMarca(perfumes, tela, aoMudar) {
       }),
   ].filter(Boolean);
 }
+
+// Diferença entre duas palavras: quantas letras mudam, entram ou saem.
+function distancia(a, b) {
+  let linha = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const nova = [i];
+    for (let j = 1; j <= b.length; j++)
+      nova[j] = Math.min(linha[j] + 1, nova[j - 1] + 1, linha[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    linha = nova;
+  }
+  return linha[b.length];
+}
+
+// Diz se dois nomes podem ser a mesma marca: "YSL" e "Yves Saint Laurent", "Dior" e "Christian Dior", "Givenchy" e "Givenchi".
+function mesmaMarca(a, b) {
+  const palavras = nome =>
+      norm(nome)
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .split(' '),
+    [curta, longa] = [palavras(a), palavras(b)].sort((x, y) => x.join('').length - y.join('').length),
+    [c, l] = [curta.join(''), longa.join('')],
+    iniciais = longa
+      .filter(palavra => !['e', 'de', 'and', 'by'].includes(palavra))
+      .map(palavra => palavra[0]);
+  if (!c || !l) return false;
+  return (
+    c === l ||
+    (iniciais.length > 1 && c === iniciais.join('')) ||
+    (c.length > 2 && curta.every(palavra => longa.includes(palavra))) ||
+    (c.length > 5 && distancia(c, l) <= (c.length > 9 ? 2 : 1))
+  );
+}
+
+// Pares de marcas que parecem a mesma, escritas de dois jeitos. diferentes: pares que a pessoa já disse que não são.
+export function marcasParecidas(perfumes, diferentes = []) {
+  const marcas = marcasDe(perfumes).filter(marca => marca.chave),
+    pares = [];
+  marcas.forEach((a, i) =>
+    marcas.slice(i + 1).forEach(b => {
+      if (mesmaMarca(a.nome, b.nome) && !diferentes.includes(a.chave + '|' + b.chave)) pares.push([a, b]);
+    }),
+  );
+  return pares;
+}

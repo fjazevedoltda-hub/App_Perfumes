@@ -215,6 +215,24 @@ function visiveisDa(tela) {
     .sort(ORDENS[ordemDa(tela)][1]);
 }
 
+// Caminho de Anterior e Próximo na ficha: os perfumes visíveis na lista ou, se este não estiver entre eles, a lista toda.
+export function percursoDa(tela, id) {
+  const visiveis = visiveisDa(tela).map(perfume => perfume.id);
+  if (visiveis.includes(id)) {
+    const rotulo = [
+      nomesDosFiltros(Dados.list(tela), tela),
+      buscas[tela].trim() && `"${buscas[tela].trim()}"`,
+    ];
+    return { ids: visiveis, rotulo: rotulo.filter(Boolean).join(', ') };
+  }
+  return {
+    ids: Dados.list(tela)
+      .sort(porNome)
+      .map(perfume => perfume.id),
+    rotulo: '',
+  };
+}
+
 // Mensagem de lista vazia por causa da busca ou dos filtros.
 const nadaAchado = zera =>
   el(
@@ -277,8 +295,11 @@ export function colecao() {
         },
       });
     });
-    atalhos.replaceChildren(...nodes.filter(Boolean));
-    atalhos.hidden = atalhos.children.length < 2;
+    atalhos.replaceChildren(
+      ...nodes.filter(Boolean),
+      el('a', { class: 'atalho', href: '#organizar', text: 'Organizar' }),
+    );
+    atalhos.hidden = !todos.length;
   }
 
   // Quantos perfumes passam por estes filtros.

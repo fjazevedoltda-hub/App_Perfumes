@@ -1,5 +1,13 @@
-MEUS PERFUMES V1.8
+MEUS PERFUMES V1.9
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.9 (23/12/2026)
+- Adicionar vários: escolha até 60 fotos da galeria (uma por perfume). A IA lê uma de cada vez, e você confere só as dúvidas.
+  Se a cota gratuita acabar, a fila fica guardada neste celular e continua depois.
+- Ficha: Anterior e Próximo, dentro da busca e dos filtros ligados, e Parecidos na coleção.
+- Clima: toque na temperatura para atualizar na hora. Para mudar a cidade, toque no nome dela. Sozinho, ele atualiza uma vez por hora.
+- Organizar (Coleção ou Ajustes): repetidos, sem foto, sem marca, sem notas, sem valor e marca escrita de dois jeitos.
 
 
 NOVIDADES DA V1.8 (23/12/2026)

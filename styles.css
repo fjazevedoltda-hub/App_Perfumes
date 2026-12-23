@@ -191,7 +191,8 @@ svg {
 .chips::-webkit-scrollbar {
   display: none;
 }
-.chips button {
+.chips button,
+.chips .atalho {
   flex: none;
   height: 44px;
   padding: 0 16px;
@@ -1480,7 +1481,17 @@ dialog .botoes {
 }
 
 /* ========== INÍCIO: clima e janela Por que este? ========== */
+.cidade-atual {
+  min-height: 44px;
+  margin: -6px 0;
+  display: flex;
+  align-items: center;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
 .grau {
+  padding: 0;
+  background: none;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -2109,4 +2120,145 @@ dialog h3 {
 .lista .chips,
 .lista .sugeridos {
   margin-right: -14px;
+}
+
+/* ========== ADICIONAR VÁRIOS E ORGANIZAR ========== */
+.chips .atalho {
+  display: flex;
+  align-items: center;
+  background: none;
+  color: var(--acento);
+}
+.andamento {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--tinta);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.andamento p {
+  color: #d3e1de;
+  font-size: 14px;
+  line-height: 19px;
+}
+.andamento .progresso {
+  background: #2a4a48;
+}
+.andamento .progresso i {
+  background: var(--ambar);
+}
+.opcao small.pronto {
+  color: #1f6f5c;
+  font-weight: 700;
+}
+.opcao small.conferir {
+  color: var(--acento);
+  font-weight: 700;
+}
+.fixo.bloco {
+  gap: 8px;
+}
+div.conferir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conferir .quadro.alto {
+  height: 170px;
+}
+.rola {
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+.pendencia {
+  width: 100%;
+  min-height: 66px;
+  padding: 6px 0;
+  background: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 20px;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.pendencia + .pendencia {
+  border-top: 1px solid var(--fino);
+}
+.pendencia b,
+.quem b {
+  display: block;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pendencia .suave,
+.quem .suave {
+  display: block;
+  font-size: 14px;
+  line-height: 18px;
+}
+.pendencia strong {
+  font: 600 20px/24px var(--titulo);
+}
+.completar {
+  min-height: 66px;
+  padding: 6px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.completar + .completar {
+  border-top: 1px solid var(--fino);
+}
+.completar.marca,
+.completar.valor {
+  grid-template-columns: minmax(0, 1fr) 128px;
+}
+.completar input {
+  width: 100%;
+  height: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+}
+.completar input[aria-invalid='true'] {
+  border: 2px solid var(--erro);
+}
+.quem {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.quem .quadro {
+  height: 52px;
+  border-radius: 10px;
+}
+
+/* ========== FICHA: anterior e próximo ========== */
+.passa {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.passa .suave {
+  font-size: 14px;
+  line-height: 19px;
+}
+
+/* Em Adicionar vários há dois botões fixos: o aviso sobe para não cobrir nenhum. */
+main:has(.fixo.bloco) ~ .toast {
+  bottom: calc(150px + env(safe-area-inset-bottom));
 }

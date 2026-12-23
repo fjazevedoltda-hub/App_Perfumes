@@ -102,10 +102,10 @@ let correndo = null,
   espera = 0;
 
 // Busca a previsão, no máximo uma vez por hora.
-export function atualizar(forca = false) {
+export function atualizar(forca = false, mesmoRecente = false) {
   const conf = estado.conf;
   if (!conf || conf.off) return Promise.resolve();
-  if (estado.dados && Math.abs(Date.now() - estado.dados.t) < HORA) return Promise.resolve();
+  if (!mesmoRecente && estado.dados && Math.abs(Date.now() - estado.dados.t) < HORA) return Promise.resolve();
   if (correndo?.conf === conf) return correndo.busca;
   if (!forca && Date.now() < espera) return Promise.resolve();
   const esta = { conf: conf };
@@ -152,6 +152,10 @@ export function atualizar(forca = false) {
 
 // Período do dia a partir da hora (0 a 23).
 export const parte = h => (h < 5 ? 'noite' : h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite');
+
+// Atualização pedida pela pessoa, sem esperar completar uma hora. Toques seguidos em 10 segundos usam a mesma busca.
+export const atualizarAgora = () =>
+  estado.dados && Date.now() - estado.dados.t < 10000 ? Promise.resolve() : atualizar(true, true);
 
 // Clima na hora pedida, ou null se não houver previsão para ela
 export function em(quando) {

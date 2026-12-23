@@ -344,5 +344,10 @@ async function pergunta(conf, prompt, foto, aoEsperar, limite = ESPERA.total) {
       await pausa(2500);
     }
   }
-  throw Object.assign(Error(motivo(falhas)), { status: 0 });
+  // cota e chave dizem por que falhou, para as filas saberem se vale a pena esperar
+  throw Object.assign(Error(motivo(falhas)), {
+    status: 0,
+    cota: todas(falhas, 429),
+    chave: todas(falhas, 401, 403),
+  });
 }

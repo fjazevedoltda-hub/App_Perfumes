@@ -1,0 +1,422 @@
+// Tela com os dados de um perfume: anterior e próximo, parecidos, pirâmide, uso e valores
+import { el, norm, money, stamp } from './util.js';
+import * as Dados from './dados.js';
+import { contexto } from './aprender.js';
+import { percursoDa } from './listas.js';
+import { cartaoDeFoto, opcaoDeLista } from './sugestoes.js';
+import { go, back, ask, fail, frame, arrow } from './ui.js';
+import {
+  sub as resumo,
+  btn as botao,
+  run as executar,
+  completa,
+  comprei,
+  dataCurta,
+  NIVEIS,
+  CERTO,
+} from './telas.js';
+
+const PEN = 'M4 20l1-4L16 5l3 3L8 19z';
+
+// Perfumes por onde Anterior e Próximo passam: {ids, rotulo}. Fica o mesmo enquanto a pessoa usa as setas,
+// para que marcar um uso, por exemplo, não tire o perfume do caminho.
+let percurso = null,
+  pelaSeta = false;
+
+// Perfumes da coleção parecidos com este: mesma família e notas em comum. Do mais parecido para o menos.
+function parecidos(perfume) {
+  const notasDe = item =>
+      new Set(
+        [...item.notas.topo, ...item.notas.coracao, ...item.notas.fundo].map(nota =>
+          norm(nota).replace(/s$/, ''),
+        ),
+      ),
+    minhas = notasDe(perfume),
+    familia = Dados.fam(perfume);
+  return Dados.list('colecao')
+    .filter(item => item.id !== perfume.id)
+    .map(item => {
+      const comuns = [...notasDe(item)].filter(nota => minhas.has(nota)).length,
+        igual = familia && Dados.fam(item) === familia;
+      return { item, comuns, pontos: (igual ? 2.5 : 0) + comuns };
+    })
+    .filter(({ pontos }) => pontos >= 2)
+    .sort((a, b) => b.pontos - a.pontos || a.item.nome.localeCompare(b.item.nome, 'pt-BR'))
+    .slice(0, 30);
+}
+
+// Tela com os dados de um perfume.
+export function ficha(id) {
+  const inicial = Dados.get(id);
+  if (!inicial) return null;
+  if (!pelaSeta || !percurso?.ids.includes(id)) percurso = percursoDa(inicial.lista, id);
+  pelaSeta = false;
+  const { ids, rotulo } = percurso,
+    posicao = ids.indexOf(id);
+
+  // Abre outro perfume do percurso, sem criar um passo novo no Voltar.
+  const vai = passo => {
+    // Pula os que foram excluídos ou mudaram de lista enquanto isso.
+    let destino = posicao + passo;
+    while (ids[destino] && !Dados.get(ids[destino])) destino += passo;
+    if (!ids[destino]) return;
+    pelaSeta = true;
+    go('ficha/' + ids[destino], { replace: true });
+    scrollTo(0, 0);
+  };
+  let aberto = '';
+  const box = el('div', { style: 'display:contents' });
+
+  // Redesenha a ficha com os dados atuais.
+  function refresh() {
+    const perfume = Dados.get(id);
+    if (!perfume) {
+      go('colecao', { replace: true });
+      return;
+    }
+
+    // Abre a edição.
+    const edit = () => go('editar/' + id),
+      temPiramide = NIVEIS.some(n => perfume.notas[n[0]].length);
+
+    // Caixa de valor. Sem valor, vira botão para informar.
+    const valor = (titulo, valor, vago) =>
+      valor !== null
+        ? el(
+            'div',
+            { class: 'valor' },
+            el('small', { text: titulo }),
+            el('span', { class: 'num', text: valor }),
+          )
+        : el(
+            'button',
+            { type: 'button', class: 'valor', onclick: edit },
+            el('small', { text: titulo }),
+            el('span', { class: 'num vago', text: vago }),
+          );
+    const capa = frame(perfume, 172, 'capa'),
+      col = perfume.lista === 'colecao',
+      dias = Dados.diasDeUso(perfume),
+      hoje = perfume.usos[stamp()] > 0;
+    capa.append(
+      el(
+        'div',
+        { class: 'barra' },
+        el(
+          'button',
+          { type: 'button', class: 'redondo', 'aria-label': 'Voltar', onclick: () => back(perfume.lista) },
+          arrow('M15 5l-7 7 7 7'),
+        ),
+        el(
+          'button',
+          { type: 'button', class: 'redondo', 'aria-label': 'Editar', onclick: edit },
+          arrow(PEN, 20),
+        ),
+      ),
+    );
+
+    // Ação que altera o perfume. mudanca recebe o perfume atual e devolve os campos novos.
+    const muda = mudanca =>
+      executar(async () => {
+        const atual = Dados.get(id);
+        if (atual) await Dados.save({ ...atual, ...mudanca(atual) });
+      });
+
+    // Número com legenda (usos, último uso, por uso).
+    const dado = (valor, titulo) =>
+      el('div', {}, el('span', { class: 'num', text: valor }), el('small', { text: titulo }));
+
+    // Linha de 5 níveis (fixação, projeção).
+    const medida = (k, titulo, nomes) =>
+      el(
+        'div',
+        { class: 'medida' },
+        el('b', { text: titulo }),
+        el(
+          'span',
+          { class: 'niveis', role: 'group', 'aria-label': titulo },
+          nomes.map((n, i) =>
+            el(
+              'button',
+              {
+                type: 'button',
+                'aria-label': n,
+                'aria-pressed': String(i < perfume[k]),
+                onclick: muda(atual => ({ [k]: atual[k] === i + 1 ? 0 : i + 1 })),
+              },
+              el('i'),
+            ),
+          ),
+        ),
+        el('span', { class: 'suave', text: perfume[k] ? nomes[perfume[k] - 1] : 'Toque para avaliar' }),
+      );
+    const custo =
+      perfume.preco !== null && dias.length
+        ? money(Math.round((perfume.preco / dias.length) * 100) / 100)
+        : 'Sem dado';
+    const iguais = parecidos(perfume),
+      emComum = ({ item, comuns }) =>
+        comuns ? comuns + (comuns > 1 ? ' notas em comum' : ' nota em comum') : item.marca;
+    box.replaceChildren(
+      capa,
+      el(
+        'div',
+        { class: 'corpof' },
+        ids.length > 1 &&
+          el(
+            'div',
+            { class: 'passa' },
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'redondo',
+                'aria-label': 'Anterior',
+                disabled: posicao === 0,
+                onclick: () => vai(-1),
+              },
+              arrow('M15 5l-7 7 7 7', 20),
+            ),
+            el('span', {
+              class: 'suave',
+              text: `${posicao + 1} de ${ids.length}${rotulo ? ', em ' + rotulo : ''}`,
+            }),
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'redondo',
+                'aria-label': 'Próximo',
+                disabled: posicao === ids.length - 1,
+                onclick: () => vai(1),
+              },
+              arrow('M9 5l7 7-7 7', 20),
+            ),
+          ),
+        el(
+          'div',
+          {},
+          el('h1', { style: 'font-size:28px;line-height:33px', text: perfume.nome }),
+          el('span', {
+            class: 'suave',
+            text: [resumo(perfume), Dados.fam(perfume).toLowerCase()].filter(Boolean).join(', '),
+          }),
+        ),
+        col &&
+          el(
+            'div',
+            { class: 'estrelas', role: 'group', 'aria-label': 'Minha nota' },
+            [1, 2, 3, 4, 5].map(i =>
+              el(
+                'button',
+                {
+                  type: 'button',
+                  'aria-label': `Nota ${i} de 5`,
+                  'aria-pressed': String(i <= perfume.nota),
+                  onclick: muda(atual => ({ nota: atual.nota === i ? 0 : i })),
+                },
+                el(
+                  'svg',
+                  {
+                    viewBox: '0 0 24 24',
+                    width: 26,
+                    height: 26,
+                    'aria-hidden': 'true',
+                    stroke: '#8A5410',
+                    'stroke-width': 1.6,
+                    'stroke-linejoin': 'round',
+                    fill: i <= perfume.nota ? '#F0C062' : 'none',
+                  },
+                  el('path', {
+                    d: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z',
+                  }),
+                ),
+              ),
+            ),
+          ),
+        col &&
+          el(
+            'div',
+            { class: 'dados' },
+            dado(dias.length, dias.length === 1 ? 'uso' : 'usos'),
+            dado(dias.length ? dataCurta(dias.at(-1)) : 'Nunca', 'último uso'),
+            dado(custo, 'por uso'),
+          ),
+        el(
+          'section',
+          { class: 'caixa junto' },
+          el('h2', { text: 'Pirâmide olfativa' }),
+          temPiramide
+            ? el(
+                'div',
+                { class: 'piramide' },
+                NIVEIS.map(([k, nome, expl, cor]) =>
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      'aria-pressed': String(aberto === k),
+                      onclick: () => {
+                        aberto = aberto === k ? '' : k;
+                        refresh();
+                      },
+                    },
+                    el('i', { style: 'background:' + cor }),
+                    el('b', { text: nome }),
+                    el('span', { text: aberto === k ? expl : perfume.notas[k].join(', ') || 'Sem notas' }),
+                  ),
+                ),
+              )
+            : el(
+                'div',
+                { style: 'display:grid;gap:12px;padding-top:8px' },
+                el('p', { class: 'suave', text: 'As notas deste perfume ainda não foram preenchidas.' }),
+                botao(
+                  '',
+                  '',
+                  'Preencher com IA',
+                  executar(() => completa(id)),
+                ),
+                botao('neutro', '', 'Digitar as notas', edit),
+              ),
+        ),
+        iguais.length > 0 &&
+          el(
+            'section',
+            { class: 'bloco' },
+            el(
+              'div',
+              { class: 'linha' },
+              el('h2', { text: col ? 'Parecidos na coleção' : 'Parecidos que você já tem' }),
+              iguais.length > 3 &&
+                el('button', {
+                  type: 'button',
+                  class: 'link',
+                  text: 'Ver ' + iguais.length,
+                  'aria-label': 'Ver todos os parecidos',
+                  onclick: () => verParecidos(iguais, emComum).catch(fail),
+                }),
+            ),
+            el(
+              'div',
+              { class: 'sugeridos' },
+              iguais
+                .slice(0, 10)
+                .map(parecido =>
+                  cartaoDeFoto(parecido.item, emComum(parecido), () => go('ficha/' + parecido.item.id)),
+                ),
+            ),
+          ),
+        col &&
+          el(
+            'section',
+            { class: 'caixa junto' },
+            el('h2', { text: 'Na sua pele' }),
+            medida('fixacao', 'Fixação', [
+              'Até 2 horas',
+              '2 a 4 horas',
+              '4 a 6 horas',
+              '6 a 8 horas',
+              'Mais de 8 horas',
+            ]),
+            medida('projecao', 'Projeção', ['Muito suave', 'Suave', 'Moderada', 'Forte', 'Muito forte']),
+          ),
+        col &&
+          el(
+            'section',
+            {},
+            el('h2', { text: 'Quando usar', style: 'margin-bottom:10px' }),
+            el(
+              'div',
+              { class: 'ocasioes' },
+              Dados.OCASIOES.map(ocasiao =>
+                el('button', {
+                  type: 'button',
+                  'aria-pressed': String(perfume.ocasioes.includes(ocasiao)),
+                  text: ocasiao,
+                  onclick: muda(atual => ({
+                    ocasioes: atual.ocasioes.includes(ocasiao)
+                      ? atual.ocasioes.filter(x => x !== ocasiao)
+                      : [...atual.ocasioes, ocasiao],
+                  })),
+                }),
+              ),
+            ),
+          ),
+        col
+          ? el(
+              'div',
+              { class: 'par' },
+              valor(
+                perfume.unidades > 1 ? 'Valor pago (total)' : 'Valor pago',
+                perfume.preco === null ? null : money(perfume.preco),
+                'Informar',
+              ),
+              valor(
+                perfume.unidades > 1 ? 'Valor atual (cada)' : 'Valor atual',
+                perfume.atual === null ? null : money(perfume.atual),
+                'Informar',
+              ),
+            )
+          : el(
+              'div',
+              { class: 'par' },
+              valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar'),
+              valor('Prioridade', perfume.prioridade[0].toUpperCase() + perfume.prioridade.slice(1)),
+            ),
+        perfume.obs &&
+          el(
+            'section',
+            {},
+            el('h2', { text: 'Observações', style: 'margin-bottom:6px' }),
+            el('p', { class: 'obs', text: perfume.obs }),
+          ),
+      ),
+      el(
+        'div',
+        { class: 'fixo' },
+        col
+          ? botao(
+              hoje ? 'neutro' : '',
+              CERTO,
+              hoje ? 'Usado hoje. Desmarcar' : 'Usei hoje',
+              executar(() => Dados.usar(id, !hoje, stamp(), contexto())),
+            )
+          : botao(
+              '',
+              CERTO,
+              'Comprei',
+              executar(() => comprei(perfume)),
+            ),
+      ),
+    );
+    [...box.childNodes].forEach(n => {
+      if (n.nodeType === 3) n.remove();
+    });
+  }
+  refresh();
+  return { node: [box], refresh };
+}
+
+// Janela com todos os parecidos.
+async function verParecidos(iguais, emComum) {
+  let escolhido = '';
+  await ask({
+    cls: 'folha',
+    title: 'Parecidos',
+    body: [
+      el(
+        'div',
+        { class: 'opcoes rola' },
+        iguais.map(parecido =>
+          opcaoDeLista(parecido.item, emComum(parecido), evento => {
+            escolhido = parecido.item.id;
+            evento.currentTarget.closest('dialog').close('');
+          }),
+        ),
+      ),
+    ],
+    buttons: [{ label: 'Fechar', value: '', kind: 'neutro' }],
+  });
+  if (escolhido) go('ficha/' + escolhido);
+}

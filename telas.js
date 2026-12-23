@@ -1,4 +1,4 @@
-// Telas Ficha, Adicionar/Editar, Ajustes e Conexões, e peças comuns das telas. Cada função devolve {node, refresh}: refresh atualiza sem perder o que está sendo digitado.
+// Telas Adicionar/Editar, Ajustes e Conexões, e peças comuns das telas. Cada função devolve {node, refresh}: refresh atualiza sem perder o que está sendo digitado.
 import {
   el,
   norm,
@@ -18,7 +18,6 @@ import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
 import * as Atualiza from './atualiza.js';
 import { AJUDA } from './ajuda.js';
-import { contexto } from './aprender.js';
 import { go, back, leaveTo, toast, fail, ask, confirmBox, frame, arrow, fechaFora } from './ui.js';
 
 // Ordem alfabética pelo nome.
@@ -133,7 +132,7 @@ function pergunta({ a, b, urlB = '', onde, conferindo = false }) {
   });
 }
 
-// Mostra o primeiro par repetido e faz o que a pessoa escolher.
+// Mostra o primeiro par repetido e faz o que a pessoa escolher. Devolve true se resolveu.
 async function conferir(qualLista) {
   const par = Dados.repetidos(qualLista)[0];
   if (!par) return;
@@ -141,7 +140,10 @@ async function conferir(qualLista) {
   if (!escolha) return;
   // Relê os dois: podem ter mudado no outro celular enquanto a janela estava aberta.
   const [a, b] = par.map(perfume => structuredClone(Dados.get(perfume.id)));
-  if (!a || !b) return toast('Este perfume mudou no outro celular. Confira de novo.');
+  if (!a || !b) {
+    toast('Este perfume mudou no outro celular. Confira de novo.');
+    return false;
+  }
   const unido = Dados.juntar(a, b);
   if (escolha === 'juntar') await Dados.mudar([unido], [b.id]);
   else if (escolha === 'engano')
@@ -163,6 +165,7 @@ async function conferir(qualLista) {
     'Desfazer',
     () => Dados.mudar([a, b], [], escolha === 'separar' ? undefined : unido),
   );
+  return true;
 }
 
 // Faixa "2 perfumes parecem repetidos", ou null.
@@ -180,7 +183,7 @@ const avisoRepetidos = qualLista => {
     : null;
 };
 
-// ---------- 2. Ficha ----------
+// ---------- Pirâmide ----------
 const NIVEIS = [
   ['topo', 'Topo', 'O primeiro cheiro, logo ao aplicar', '#F0C062', 'M63 0 84 84H42z'],
   ['coracao', 'Coração', 'Aparece quando o topo evapora', '#5FA3AE', 'M41 0h44l21 84H20z'],
@@ -193,282 +196,6 @@ const dataCurta = dia =>
   '/' +
   dia.slice(5, 7) +
   (dia.slice(0, 4) !== stamp().slice(0, 4) ? '/' + dia.slice(2, 4) : '');
-
-// Tela com os dados de um perfume.
-export function ficha(id) {
-  if (!Dados.get(id)) return null;
-  let aberto = '';
-  const box = el('div', { style: 'display:contents' });
-
-  // Redesenha a ficha com os dados atuais.
-  function refresh() {
-    const perfume = Dados.get(id);
-    if (!perfume) {
-      go('colecao', { replace: true });
-      return;
-    }
-
-    // Abre a edição.
-    const edit = () => go('editar/' + id),
-      temPiramide = NIVEIS.some(n => perfume.notas[n[0]].length);
-
-    // Caixa de valor. Sem valor, vira botão para informar.
-    const valor = (titulo, valor, vago) =>
-      valor !== null
-        ? el(
-            'div',
-            { class: 'valor' },
-            el('small', { text: titulo }),
-            el('span', { class: 'num', text: valor }),
-          )
-        : el(
-            'button',
-            { type: 'button', class: 'valor', onclick: edit },
-            el('small', { text: titulo }),
-            el('span', { class: 'num vago', text: vago }),
-          );
-    const capa = frame(perfume, 172, 'capa'),
-      col = perfume.lista === 'colecao',
-      dias = Dados.diasDeUso(perfume),
-      hoje = perfume.usos[stamp()] > 0;
-    capa.append(
-      el(
-        'div',
-        { class: 'barra' },
-        el(
-          'button',
-          { type: 'button', class: 'redondo', 'aria-label': 'Voltar', onclick: () => back(perfume.lista) },
-          arrow('M15 5l-7 7 7 7'),
-        ),
-        el(
-          'button',
-          { type: 'button', class: 'redondo', 'aria-label': 'Editar', onclick: edit },
-          arrow(PEN, 20),
-        ),
-      ),
-    );
-
-    // Ação que altera o perfume. mudanca recebe o perfume atual e devolve os campos novos.
-    const muda = mudanca =>
-      executar(async () => {
-        const atual = Dados.get(id);
-        if (atual) await Dados.save({ ...atual, ...mudanca(atual) });
-      });
-
-    // Número com legenda (usos, último uso, por uso).
-    const dado = (valor, titulo) =>
-      el('div', {}, el('span', { class: 'num', text: valor }), el('small', { text: titulo }));
-
-    // Linha de 5 níveis (fixação, projeção).
-    const medida = (k, titulo, nomes) =>
-      el(
-        'div',
-        { class: 'medida' },
-        el('b', { text: titulo }),
-        el(
-          'span',
-          { class: 'niveis', role: 'group', 'aria-label': titulo },
-          nomes.map((n, i) =>
-            el(
-              'button',
-              {
-                type: 'button',
-                'aria-label': n,
-                'aria-pressed': String(i < perfume[k]),
-                onclick: muda(atual => ({ [k]: atual[k] === i + 1 ? 0 : i + 1 })),
-              },
-              el('i'),
-            ),
-          ),
-        ),
-        el('span', { class: 'suave', text: perfume[k] ? nomes[perfume[k] - 1] : 'Toque para avaliar' }),
-      );
-    const custo =
-      perfume.preco !== null && dias.length
-        ? money(Math.round((perfume.preco / dias.length) * 100) / 100)
-        : 'Sem dado';
-    box.replaceChildren(
-      capa,
-      el(
-        'div',
-        { class: 'corpof' },
-        el(
-          'div',
-          {},
-          el('h1', { style: 'font-size:28px;line-height:33px', text: perfume.nome }),
-          el('span', {
-            class: 'suave',
-            text: [resumo(perfume), Dados.fam(perfume).toLowerCase()].filter(Boolean).join(', '),
-          }),
-        ),
-        col &&
-          el(
-            'div',
-            { class: 'estrelas', role: 'group', 'aria-label': 'Minha nota' },
-            [1, 2, 3, 4, 5].map(i =>
-              el(
-                'button',
-                {
-                  type: 'button',
-                  'aria-label': `Nota ${i} de 5`,
-                  'aria-pressed': String(i <= perfume.nota),
-                  onclick: muda(atual => ({ nota: atual.nota === i ? 0 : i })),
-                },
-                el(
-                  'svg',
-                  {
-                    viewBox: '0 0 24 24',
-                    width: 26,
-                    height: 26,
-                    'aria-hidden': 'true',
-                    stroke: '#8A5410',
-                    'stroke-width': 1.6,
-                    'stroke-linejoin': 'round',
-                    fill: i <= perfume.nota ? '#F0C062' : 'none',
-                  },
-                  el('path', {
-                    d: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z',
-                  }),
-                ),
-              ),
-            ),
-          ),
-        col &&
-          el(
-            'div',
-            { class: 'dados' },
-            dado(dias.length, dias.length === 1 ? 'uso' : 'usos'),
-            dado(dias.length ? dataCurta(dias.at(-1)) : 'Nunca', 'último uso'),
-            dado(custo, 'por uso'),
-          ),
-        el(
-          'section',
-          { class: 'caixa junto' },
-          el('h2', { text: 'Pirâmide olfativa' }),
-          temPiramide
-            ? el(
-                'div',
-                { class: 'piramide' },
-                NIVEIS.map(([k, nome, expl, cor]) =>
-                  el(
-                    'button',
-                    {
-                      type: 'button',
-                      'aria-pressed': String(aberto === k),
-                      onclick: () => {
-                        aberto = aberto === k ? '' : k;
-                        refresh();
-                      },
-                    },
-                    el('i', { style: 'background:' + cor }),
-                    el('b', { text: nome }),
-                    el('span', { text: aberto === k ? expl : perfume.notas[k].join(', ') || 'Sem notas' }),
-                  ),
-                ),
-              )
-            : el(
-                'div',
-                { style: 'display:grid;gap:12px;padding-top:8px' },
-                el('p', { class: 'suave', text: 'As notas deste perfume ainda não foram preenchidas.' }),
-                botao(
-                  '',
-                  '',
-                  'Preencher com IA',
-                  executar(() => completa(id)),
-                ),
-                botao('neutro', '', 'Digitar as notas', edit),
-              ),
-        ),
-        col &&
-          el(
-            'section',
-            { class: 'caixa junto' },
-            el('h2', { text: 'Na sua pele' }),
-            medida('fixacao', 'Fixação', [
-              'Até 2 horas',
-              '2 a 4 horas',
-              '4 a 6 horas',
-              '6 a 8 horas',
-              'Mais de 8 horas',
-            ]),
-            medida('projecao', 'Projeção', ['Muito suave', 'Suave', 'Moderada', 'Forte', 'Muito forte']),
-          ),
-        col &&
-          el(
-            'section',
-            {},
-            el('h2', { text: 'Quando usar', style: 'margin-bottom:10px' }),
-            el(
-              'div',
-              { class: 'ocasioes' },
-              Dados.OCASIOES.map(ocasiao =>
-                el('button', {
-                  type: 'button',
-                  'aria-pressed': String(perfume.ocasioes.includes(ocasiao)),
-                  text: ocasiao,
-                  onclick: muda(atual => ({
-                    ocasioes: atual.ocasioes.includes(ocasiao)
-                      ? atual.ocasioes.filter(x => x !== ocasiao)
-                      : [...atual.ocasioes, ocasiao],
-                  })),
-                }),
-              ),
-            ),
-          ),
-        col
-          ? el(
-              'div',
-              { class: 'par' },
-              valor(
-                perfume.unidades > 1 ? 'Valor pago (total)' : 'Valor pago',
-                perfume.preco === null ? null : money(perfume.preco),
-                'Informar',
-              ),
-              valor(
-                perfume.unidades > 1 ? 'Valor atual (cada)' : 'Valor atual',
-                perfume.atual === null ? null : money(perfume.atual),
-                'Informar',
-              ),
-            )
-          : el(
-              'div',
-              { class: 'par' },
-              valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar'),
-              valor('Prioridade', perfume.prioridade[0].toUpperCase() + perfume.prioridade.slice(1)),
-            ),
-        perfume.obs &&
-          el(
-            'section',
-            {},
-            el('h2', { text: 'Observações', style: 'margin-bottom:6px' }),
-            el('p', { class: 'obs', text: perfume.obs }),
-          ),
-      ),
-      el(
-        'div',
-        { class: 'fixo' },
-        col
-          ? botao(
-              hoje ? 'neutro' : '',
-              CERTO,
-              hoje ? 'Usado hoje. Desmarcar' : 'Usei hoje',
-              executar(() => Dados.usar(id, !hoje, stamp(), contexto())),
-            )
-          : botao(
-              '',
-              CERTO,
-              'Comprei',
-              executar(() => comprei(perfume)),
-            ),
-      ),
-    );
-    [...box.childNodes].forEach(n => {
-      if (n.nodeType === 3) n.remove();
-    });
-  }
-  refresh();
-  return { node: [box], refresh };
-}
 
 // Procura as notas de um perfume já salvo. Nunca troca notas que já existem.
 async function completa(id, avisa = true) {
@@ -495,54 +222,6 @@ async function completa(id, avisa = true) {
   } catch (erro) {
     if (avisa) throw erro;
   }
-}
-
-// Preenche a família (e as notas que faltarem) dos perfumes da coleção, um de cada vez.
-// Perfumes da coleção sem família escolhida nem calculada.
-const semFamilia = () => Dados.list('colecao').filter(perfume => !Dados.fam(perfume));
-
-// Vai até 10 por vez e para no primeiro erro, dizendo quantos preencheu.
-async function preencheFamilias() {
-  if (!(await IA.hasKey())) {
-    go('conexoes');
-    return toast('Cole a chave do Gemini para preencher com a IA.');
-  }
-  const todos = semFamilia(),
-    lista = todos.slice(0, 10);
-  let feitos = 0,
-    falha = '';
-  for (const [i, perfume] of lista.entries()) {
-    toast(`Preenchendo ${i + 1} de ${lista.length}: ${perfume.nome}`);
-    try {
-      const achado = await IA.identify({ nome: perfume.nome, marca: perfume.marca }),
-        atual = Dados.get(perfume.id);
-      if (!atual || atual.familia || !achado.familia) continue;
-      await Dados.save({
-        ...atual,
-        familia: achado.familia,
-        notas: Dados.temNotas(atual)
-          ? atual.notas
-          : { topo: achado.topo, coracao: achado.coracao, fundo: achado.fundo },
-      });
-      feitos++;
-    } catch (erro) {
-      falha = erro.message;
-      break;
-    } // sem internet, sem cota ou chave inválida: os próximos falhariam também
-  }
-  const resto = semFamilia().length;
-  toast(
-    (feitos
-      ? `Família preenchida em ${plural(feitos, 'perfume', 'perfumes')}.`
-      : falha
-        ? ''
-        : 'A IA não encontrou a família. Preencha em Editar.') +
-      (falha
-        ? ' ' + falha
-        : feitos && resto
-          ? ` ${resto === 1 ? 'Falta 1' : 'Faltam ' + resto}. Toque de novo para continuar.`
-          : ''),
-  );
 }
 
 // ---------- 3. Adicionar e editar ----------
@@ -1202,7 +881,10 @@ export function form(rota, id, lista) {
           : valores.lista === 'colecao'
             ? 'Perfume salvo na coleção.'
             : 'Perfume salvo nos desejos.',
-        id && history.state?.from === 'ficha/' + id ? 'ficha/' + id : valores.lista,
+        // Volta para a ficha ou para a lista de Organizar de onde a edição foi aberta.
+        id && (history.state?.from === 'ficha/' + id || /^organizar/.test(history.state?.from))
+          ? history.state.from
+          : valores.lista,
       );
     }),
   );
@@ -1364,12 +1046,25 @@ export function form(rota, id, lista) {
               botao('', CAM, 'Tirar foto', () => camera.click()),
               botao('branco', GAL, 'Escolher da galeria', () => galeria.click()),
             ]),
-        el('button', {
-          type: 'button',
-          class: 'link',
-          text: lendo ? 'Digitar eu mesmo' : 'Digitar sem foto',
-          onclick: digitar,
-        }),
+        el(
+          'div',
+          { class: 'linha', style: 'justify-content:space-evenly' },
+          el('button', {
+            type: 'button',
+            class: 'link',
+            text: lendo ? 'Digitar eu mesmo' : 'Digitar sem foto',
+            onclick: digitar,
+          }),
+          !lendo &&
+            !id &&
+            valores.lista === 'colecao' &&
+            el('button', {
+              type: 'button',
+              class: 'link',
+              text: 'Adicionar vários',
+              onclick: () => go('varios'),
+            }),
+        ),
       );
       root.replaceChildren(topo, camera, galeria, cena);
     }
@@ -1723,6 +1418,7 @@ export function backup() {
         'Conexões do GitHub e da IA',
         arrow('M9 5l7 7-7 7', 20),
       ),
+      el('a', { class: 'ir linha', href: '#organizar' }, 'Organizar a coleção', arrow('M9 5l7 7-7 7', 20)),
       el('a', { class: 'ir linha', href: '#aprendi' }, 'O que aprendi', arrow('M9 5l7 7-7 7', 20)),
       el('a', { class: 'ir linha', href: '#clima' }, 'Clima e cidade', arrow('M9 5l7 7-7 7', 20)),
       el(
@@ -1929,8 +1625,10 @@ export {
   somaPrecos,
   avisoRepetidos,
   comprei,
-  semFamilia,
-  preencheFamilias,
+  pergunta,
+  completa,
+  conferir,
+  NIVEIS,
   resumo as sub,
   botao as btn,
   executar as run,
