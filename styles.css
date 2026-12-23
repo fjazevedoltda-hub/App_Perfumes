@@ -55,7 +55,6 @@ svg{flex:none}
 .btn.neutro{background:var(--trilho);color:var(--tinta)}
 .btn.perigo{background:#fff;color:var(--erro)}
 .link{min-height:44px;padding:0 4px;background:none;color:var(--acento);font-weight:600}
-.pilula{min-height:44px;padding:0 16px;border-radius:22px;background:var(--tinta);color:#fff;font-weight:600}
 
 .item{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:12px;border-radius:16px;background:#fff}
 .item .quadro{min-height:116px;border-radius:12px}
@@ -69,7 +68,6 @@ svg{flex:none}
 .capa .frasco{margin-top:-14px}
 .corpof{position:relative;z-index:1;margin:-36px -20px 0;padding:20px 20px 0;border-radius:24px 24px 0 0;background:var(--fundo);display:flex;flex-direction:column;gap:14px}
 .redondo{width:44px;height:44px;padding:0;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center}
-.barra .editar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-weight:600}
 .estrelas{display:flex;margin:-8px 0 -8px -10px}.estrelas button{width:44px;height:44px;padding:0;background:none;display:flex;align-items:center;justify-content:center}
 .par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .valor{padding:12px 14px;border-radius:14px;background:#fff;text-align:left;min-width:0}
@@ -178,3 +176,14 @@ dialog .botoes{display:flex;flex-direction:column;gap:8px}
 .passos{display:flex;flex-direction:column;gap:14px;margin:0;padding:16px;border-radius:18px;background:#fff;list-style:none}.passos li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}.passos i{width:34px;height:34px;border-radius:17px;background:#CFDAD7;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}.passos .feito1 i{background:#1F6F5C;color:#fff}.passos [aria-current] i{background:var(--tinta);color:#fff}.passos b{display:block;padding-top:6px;font-size:17px;line-height:22px;font-weight:600}.passos .suave{display:block;line-height:20px}
 .problema{padding:16px;border-radius:18px;background:#F6E2BC;display:flex;flex-direction:column;gap:8px}.problema p{line-height:21px;color:var(--texto)}
 .instrucoes{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;line-height:21px;color:var(--texto)}.instrucoes b{color:var(--tinta)}
+.grau{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--acento);font-weight:600}.grau .num{font-size:25px;color:var(--tinta)}
+.linha.sub{margin-top:-14px}.linha.sub .sinal{flex:none;margin:-6px 0}
+.motivos{padding:4px 16px;border-radius:18px;background:#fff}.motivos>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;min-height:60px;padding:6px 0}.motivos>div+div{border-top:1px solid var(--fino)}.motivos i{width:40px;height:40px;border-radius:12px;background:var(--fundo);color:#1F6F5C;display:flex;align-items:center;justify-content:center}.motivos b{display:block;font-size:16px;line-height:21px;font-weight:600}.motivos .suave{display:block;font-size:14px;line-height:19px}
+.cidade{min-height:58px;padding:8px 14px;border:1px solid var(--linha);border-radius:14px;background:#fff;display:grid;grid-template-columns:24px minmax(0,1fr) 24px;gap:12px;align-items:center;text-align:left;font-size:16px;font-weight:600}.cidade[aria-pressed=true]{border:2px solid var(--tinta)}.cidade small{display:block;font-size:14px;font-weight:400;color:var(--suave)}
+.hoje .momento{margin:-8px 0 -6px;gap:12px}.hoje .momento p{margin:0;font-size:14px;line-height:19px}.hoje .momento .link{flex:none}.link.claro{color:#F2BE6B}.link.claro:disabled{opacity:.5}
+.progresso{display:block;height:8px;border-radius:4px;background:#D5E0DD;overflow:hidden}.progresso i{display:block;height:8px;border-radius:4px;background:#1F6F5C}
+.anda{gap:10px;color:inherit;text-decoration:none}.anda b{font-size:18px;line-height:24px}
+.prox{padding:10px;border-radius:16px;background:#fff;display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;text-align:left}.prox .quadro{height:66px;border-radius:12px}.prox strong{display:block;font-size:16px;line-height:21px;font-weight:600;overflow-wrap:anywhere}.prox .suave{display:block;font-size:14px;line-height:19px}
+.motivos.habito{background:#F6E2BC}.habito i{background:#fff;color:#8A5410}.habito .suave{color:#2F4C4A}
+.motivos.aprendi{padding:4px 6px 12px 16px}.aprendi>div{grid-template-columns:40px minmax(0,1fr) 44px}.aprendi b{overflow-wrap:anywhere}.aprendi button{width:44px;height:44px;background:none;color:var(--suave);display:flex;align-items:center;justify-content:center}.aprendi>p{padding-top:12px;border-top:1px solid var(--fino)}
+.usos .quadro{width:40px;height:48px;border-radius:10px}

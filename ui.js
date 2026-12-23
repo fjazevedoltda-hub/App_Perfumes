@@ -1,6 +1,6 @@
 // Peças comuns: navegação, aviso com Desfazer, janelas e desenho do frasco
 import {$,el} from './util.js';
-import {photoUrl,FAMILIAS} from './dados.js';
+import {photoUrl,FAMILIAS,fam} from './dados.js';
 
 // ---------- Navegação (o botão Voltar do Android funciona) ----------
 export const TABS=['inicio','colecao','desejos','ajustes'];
@@ -30,13 +30,15 @@ export function toast(msg,label,run){
 export const fail=e=>toast(e?.name==='QuotaExceededError'?'O celular está sem espaço. Libere espaço e tente de novo.':e?.message||'Algo deu errado. Tente de novo.');
 
 // ---------- Janelas ----------
+// Fecha ao tocar fora da janela. Tocar na borda interna não fecha.
+export const fechaFora=d=>d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close('')});
 export function ask({title,body=[],buttons,cls=''}){
   return new Promise(done=>{
     const d=el('dialog',{'aria-label':title,class:cls}),kids=[].concat(body).map(b=>typeof b==='string'?el('p',{text:b}):b);
     const f=el('form',{method:'dialog'},el('h2',{text:title}),...kids,
       el('div',{class:'botoes'},buttons.map(b=>el('button',{class:'btn '+(b.kind||''),value:b.value,text:b.label,type:b.value===''?'button':'submit',onclick:b.value===''?()=>d.close(''):undefined}))));
     d.append(f);d.addEventListener('close',()=>{done(d.returnValue);d.remove()});
-    d.addEventListener('click',e=>{if(e.target===d)d.close('')});
+    fechaFora(d);
     document.body.append(d);d.showModal();
   });
 }
@@ -51,11 +53,11 @@ function bottle(p,h){
   const f=FORMAS[[...(p.id||p.nome||'a')].reduce((s,c)=>s+c.charCodeAt(0),0)%3];
   return el('svg',{class:'frasco',viewBox:'0 0 100 124',width:h*100/124,height:h,'aria-hidden':'true'},
     el('rect',{x:38,y:4,width:24,height:24,rx:3,fill:'#10312F'}),el('rect',{x:43,y:28,width:14,height:8,fill:'#9DB3AF'}),
-    el('path',{d:f[0],fill:'#fff'}),el('path',{d:f[1],fill:FAMILIAS[p.familia]?.[1]||'#7F9793'}));
+    el('path',{d:f[0],fill:'#fff'}),el('path',{d:f[1],fill:FAMILIAS[fam(p)]?.[1]||'#7F9793'}));
 }
 const seen='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);e.target.load?.()}}),{rootMargin:'400px'}):null;
 export function frame(p,h,cls='',src=''){
-  const n=el('div',{class:'quadro '+cls,style:'--q:'+(FAMILIAS[p.familia]?.[0]||'#D9E3E0')},bottle(p,h));
+  const n=el('div',{class:'quadro '+cls,style:'--q:'+(FAMILIAS[fam(p)]?.[0]||'#D9E3E0')},bottle(p,h));
   const put=u=>{if(u)n.append(el('img',{src:u,alt:'Foto de '+(p.nome||'perfume')}))};
   if(src)put(src);else if(p.foto){n.load=()=>photoUrl(p.foto).then(put).catch(()=>{});seen?seen.observe(n):n.load()}
   return n;

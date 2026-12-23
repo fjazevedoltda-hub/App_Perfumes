@@ -3,7 +3,7 @@ importScripts('./version.js');
 const VERSION=new URL(self.location).searchParams.get('v')||self.APP_VERSION;
 const PREFIX='meus-perfumes-',CACHE=PREFIX+VERSION;
 const FILES=['./','./index.html','./styles.css','./version.js','./manifest.webmanifest',
-  './main.js','./telas.js','./inicio.js','./ui.js','./util.js','./dados.js','./sync.js','./ia.js','./arquivo.js','./ajuda.js',
+  './main.js','./telas.js','./inicio.js','./clima.js','./regra.js','./familia.js','./aprender.js','./ui.js','./util.js','./dados.js','./sync.js','./ia.js','./arquivo.js','./ajuda.js',
   './figtree-400.woff2','./figtree-600.woff2','./figtree-700.woff2','./familjen.woff2',
   './icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const fill=async list=>{const c=await caches.open(CACHE);await c.addAll(list.map(f=>new Request(f,{cache:'reload'})))};
@@ -24,7 +24,7 @@ async function repair(){
   for(const f of FILES)if(!await c.match(f))missing.push(f);
   if(!missing.length)return;
   const txt=await (await fetch('./version.js?check='+Date.now(),{cache:'no-store'})).text();
-  if(txt.includes(`'${VERSION}'`))await fill(missing);
+  if(txt.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1]===VERSION)await fill(missing);
 }
 self.addEventListener('message',e=>{
   if(e.data==='skipWaiting')self.skipWaiting();

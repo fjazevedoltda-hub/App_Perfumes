@@ -20,11 +20,12 @@ export function el(tag,props={},...kids){
   return n;
 }
 
-// "1.090,50", "1090.5" e "1.090" viram número; vazio vira null; texto inválido vira NaN.
+// "1.090,50", "1090.5", "1.090" e "1,090.50" viram número; vazio vira null; texto inválido vira NaN.
 export function parseMoney(t){
   let s=String(t??'').replace(/[R$\s\u00a0]/g,'');if(!s)return null;
   if(!/^[\d.,]+$/.test(s))return NaN;
-  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  if(/^\d{1,3}(,\d{3})+\.\d+$/.test(s))s=s.replace(/,/g,''); // formato dos Estados Unidos
+  else if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
   else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
   const n=Number(s);return Number.isFinite(n)?Math.round(n*100)/100:NaN;
 }

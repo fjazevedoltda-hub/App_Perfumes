@@ -1,5 +1,35 @@
-MEUS PERFUMES V1.3.2
+MEUS PERFUMES V1.5.1
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.5.1 (23/12/2026)
+Só correções, a partir de uma auditoria do código. As telas são as mesmas.
+- Ficha: os botões Voltar e Editar apareciam cortados na V1.5.
+- Dois celulares: um uso que chega com uma janela aberta não se perde mais.
+- Backup feito por uma versão mais nova do app nunca é sobrescrito por um celular desatualizado.
+- Foto danificada no GitHub não trava mais a sincronização. O aviso aparece em Ajustes.
+- Trocar de cidade rápido, família pelas notas ("Macadâmia" não é maçã), mensagens da IA, custo por uso com centavos.
+- "Corrigir uso" grava tudo de uma vez e tem Desfazer.
+- Aprendizado: usar sem responder pesa menos que "Combinou", e usos antigos perdem peso aos poucos.
+- Ícones mais leves, com o mesmo desenho.
+
+
+NOVIDADES DA V1.5 (23/12/2026)
+- O app aprende com você: "Usei hoje" guarda também o clima, o período e a ocasião do momento do toque.
+- "Combinou" faz o perfume subir em dias parecidos; "Nem tanto" faz descer. Responder é opcional.
+- O hábito ganha peso aos poucos e chega ao total com 20 usos. O que você marcou em "Quando usar" vale mais.
+- Esqueceu de anotar? Toque no dia em "Sua semana". Errou? Toque em Corrigir: dá para mudar perfume, dia, horário e ocasião.
+- "O que aprendi" (Início ou Ajustes): veja, apague uma frase, desligue ou recomece.
+- Atualize os dois celulares no mesmo dia: a V1.4 não lê o backup da V1.5.
+
+
+NOVIDADES DA V1.4 (23/12/2026)
+- Início sugere o perfume pelo clima, horário, ocasião, sua nota e tempo parado. "Por que este?" explica a escolha.
+- Ligue o clima em cada celular: Início, Ligar clima (ou Ajustes, Clima e cidade). Dá para usar sem clima.
+- "Não combina com este clima" muda o "Quando usar" do perfume. O que você marca vale mais que a regra da família.
+- A família é definida pelas notas da pirâmide quando você não escolhe uma. A sua escolha vale mais.
+- Sem notas nem família, "Preencher com IA" completa.
+- Clima: Open-Meteo.com (CC BY 4.0). Só a posição aproximada da cidade é enviada.
 
 
 NOVIDADES DA V1.3.2 (23/12/2026)

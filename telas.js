@@ -5,7 +5,8 @@ import * as S from './sync.js';
 import * as IA from './ia.js';
 import * as F from './arquivo.js';
 import {AJUDA} from './ajuda.js';
-import {go,back,leaveTo,toast,fail,ask,confirmBox,frame,arrow} from './ui.js';
+import {contexto} from './aprender.js';
+import {go,back,leaveTo,toast,fail,ask,confirmBox,frame,arrow,fechaFora} from './ui.js';
 
 const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'});
 const sub=p=>[p.marca,p.ml?p.ml.toLocaleString('pt-BR')+' ml':'',p.unidades>1?p.unidades+' unidades':''].filter(Boolean).join(', ');
@@ -49,13 +50,14 @@ function pergunta({a,b,urlB='',onde,conferindo=false}){
     buttons:[{label:`Sim, ${des?'quero':'tenho'} ${n} unidades`,value:'juntar'},{label:conferindo?'Não, manter só um':'Não, foi engano',value:'engano',kind:'neutro'},{label:'São diferentes, '+(conferindo?'manter os dois':'salvar separado'),value:'separar',kind:'texto'}]});
 }
 async function conferir(l){
-  const r=D.repetidos(l)[0];if(!r)return;const [a,b]=r.map(p=>structuredClone(p)),q=await pergunta({a,b,onde:l,conferindo:true});if(!q)return;
-  if(!D.get(a.id)||!D.get(b.id))return toast('Este perfume mudou no outro celular. Confira de novo.');
+  const r=D.repetidos(l)[0];if(!r)return;const q=await pergunta({a:r[0],b:r[1],onde:l,conferindo:true});if(!q)return;
+  // Relê os dois: podem ter mudado no outro celular enquanto a janela estava aberta.
+  const [a,b]=r.map(p=>structuredClone(D.get(p.id)));if(!a||!b)return toast('Este perfume mudou no outro celular. Confira de novo.');
   const j=D.juntar(a,b);
   if(q==='juntar')await D.mudar([j],[b.id]);
   else if(q==='engano')await D.mudar([{...j,unidades:a.unidades,preco:a.preco??b.preco,obs:a.obs||b.obs}],[b.id]);
   else await D.mudar([{...a,distintos:[...a.distintos,b.id]},{...b,distintos:[...b.distintos,a.id]}]);
-  toast(q==='juntar'?`${a.nome}: ${j.unidades} unidades em um só cadastro.`:q==='engano'?'Ficou só um cadastro.':'Os dois cadastros continuam separados.','Desfazer',()=>D.mudar([a,b]));
+  toast(q==='juntar'?`${a.nome}: ${j.unidades} unidades em um só cadastro.`:q==='engano'?'Ficou só um cadastro.':'Os dois cadastros continuam separados.','Desfazer',()=>D.mudar([a,b],[],q==='separar'?undefined:j));
 }
 const avisoRepetidos=l=>{const n=D.repetidos(l).length;return n?el('button',{type:'button',class:'aviso',onclick:run(()=>conferir(l))},el('span',{text:n===1?'1 perfume parece repetido':n+' perfumes parecem repetidos'}),el('u',{text:'Conferir'})):null};
 
@@ -68,7 +70,7 @@ export function colecao(){
   const caixa=el('label',{class:'busca'},el('svg',{class:'traco',viewBox:'0 0 24 24',width:20,height:20,'aria-hidden':'true'},el('circle',{cx:11,cy:11,r:7}),el('path',{d:'M16.5 16.5 21 21'})),busca);
   function cards(){
     const all=D.list('colecao'),words=norm(filtro.texto).split(/\s+/).filter(Boolean);
-    const show=m.ordena(all.filter(p=>(!filtro.familia||p.familia===filtro.familia)&&words.every(w=>norm([p.nome,p.marca,p.familia,...p.notas.topo,...p.notas.coracao,...p.notas.fundo].join(' ')).includes(w))));
+    const show=m.ordena(all.filter(p=>(!filtro.familia||D.fam(p)===filtro.familia)&&words.every(w=>norm([p.nome,p.marca,D.fam(p),...p.notas.topo,...p.notas.coracao,...p.notas.fundo].join(' ')).includes(w))));
     const lapis=(p,cls)=>el('a',{class:cls,href:'#editar/'+p.id,'aria-label':'Editar '+p.nome},arrow(PEN,20));
     if(!all.length)corpo.replaceChildren(el('div',{class:'vazio'},frame({familia:'Âmbar',id:'b'},96),el('h2',{text:'Sua coleção começa aqui'}),el('p',{text:'Tire a foto de um frasco e o app preenche os dados.'}),el('a',{class:'btn',href:'#novo',text:'Adicionar perfume'}),
       ...(S.state.conf?[]:[el('a',{class:'link',href:'#guiado',style:'display:flex;align-items:center',text:'Já uso em outro celular'})])));
@@ -77,7 +79,7 @@ export function colecao(){
     else corpo.replaceChildren(el('div',{class:'grade'},show.map(p=>el('div',{class:'celula'},el('a',{class:'cartao',href:'#ficha/'+p.id},frame(p,124),el('div',{},el('strong',{text:p.nome}),el('span',{class:'suave',text:sub(p)}),p.preco!==null&&el('b',{text:money(p.preco)}))),lapis(p,'redondo')))));
   }
   function refresh(){
-    const all=D.list('colecao'),fams=Object.keys(D.FAMILIAS).filter(f=>all.some(p=>p.familia===f)),sem=all.filter(p=>p.preco===null).length,un=all.reduce((s,p)=>s+p.unidades,0);
+    const all=D.list('colecao'),fams=Object.keys(D.FAMILIAS).filter(f=>all.some(p=>D.fam(p)===f)),sem=all.filter(p=>p.preco===null).length,un=all.reduce((s,p)=>s+p.unidades,0);
     if(!fams.includes(filtro.familia))filtro.familia='';
     total.hidden=caixa.hidden=m.topo.lastChild.hidden=!all.length;chips.hidden=!fams.length;
     total.replaceChildren(el('div',{},el('small',{text:sem?`Total pago (${sem} sem valor)`:'Total pago'}),el('span',{class:'num',text:money(sum(all))})),el('b',{},plural(all.length,'perfume','perfumes'),un>all.length&&el('br'),un>all.length&&un+' unidades'));
@@ -102,9 +104,9 @@ export function ficha(id){
     const muda=f=>run(async()=>{const c=D.get(id);if(c)await D.save({...c,...f(c)})});
     const dado=(v,t)=>el('div',{},el('span',{class:'num',text:v}),el('small',{text:t}));
     const medida=(k,t,nomes)=>el('div',{class:'medida'},el('b',{text:t}),el('span',{class:'niveis',role:'group','aria-label':t},nomes.map((n,i)=>el('button',{type:'button','aria-label':n,'aria-pressed':String(i<p[k]),onclick:muda(c=>({[k]:c[k]===i+1?0:i+1}))},el('i')))),el('span',{class:'suave',text:p[k]?nomes[p[k]-1]:'Toque para avaliar'}));
-    const custo=p.preco!==null&&dias.length?money(Math.round(p.preco/dias.length)):'Sem dado';
+    const custo=p.preco!==null&&dias.length?money(Math.round(p.preco/dias.length*100)/100):'Sem dado';
     box.replaceChildren(capa,el('div',{class:'corpof'},
-      el('div',{},el('h1',{style:'font-size:28px;line-height:33px',text:p.nome}),el('span',{class:'suave',text:[sub(p),p.familia.toLowerCase()].filter(Boolean).join(', ')})),
+      el('div',{},el('h1',{style:'font-size:28px;line-height:33px',text:p.nome}),el('span',{class:'suave',text:[sub(p),D.fam(p).toLowerCase()].filter(Boolean).join(', ')})),
       col&&el('div',{class:'estrelas',role:'group','aria-label':'Minha nota'},[1,2,3,4,5].map(i=>el('button',{type:'button','aria-label':`Nota ${i} de 5`,'aria-pressed':String(i<=p.nota),onclick:muda(c=>({nota:c.nota===i?0:i}))},
         el('svg',{viewBox:'0 0 24 24',width:26,height:26,'aria-hidden':'true',stroke:'#8A5410','stroke-width':1.6,'stroke-linejoin':'round',fill:i<=p.nota?'#F0C062':'none'},el('path',{d:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z'}))))),
       col&&el('div',{class:'dados'},dado(dias.length,dias.length===1?'uso':'usos'),dado(dias.length?dataCurta(dias.at(-1)):'Nunca','último uso'),dado(custo,'por uso')),
@@ -116,7 +118,7 @@ export function ficha(id){
       col?el('div',{class:'par'},valor(p.unidades>1?'Valor pago (total)':'Valor pago',p.preco===null?null:money(p.preco),'Informar'),valor(p.unidades>1?'Valor atual (cada)':'Valor atual',p.atual===null?null:money(p.atual),'Informar')):
         el('div',{class:'par'},valor('Preço',p.preco===null?null:money(p.preco),'Informar'),valor('Prioridade',p.prioridade[0].toUpperCase()+p.prioridade.slice(1))),
       p.obs&&el('section',{},el('h2',{text:'Observações',style:'margin-bottom:6px'}),el('p',{class:'obs',text:p.obs}))),
-      el('div',{class:'fixo'},col?btn(hoje?'neutro':'',CERTO,hoje?'Usado hoje. Desmarcar':'Usei hoje',run(()=>D.usar(id,!hoje))):btn('',CERTO,'Comprei',()=>comprei(p))));
+      el('div',{class:'fixo'},col?btn(hoje?'neutro':'',CERTO,hoje?'Usado hoje. Desmarcar':'Usei hoje',run(()=>D.usar(id,!hoje,stamp(),contexto()))):btn('',CERTO,'Comprei',run(()=>comprei(p)))));
     [...box.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});
   }
   refresh();return {node:[box],refresh};
@@ -134,9 +136,25 @@ async function completa(id,avisa=true){
   }catch(e){if(avisa)throw e}
 }
 
+// Preenche a família (e as notas que faltarem) dos perfumes da coleção, um de cada vez.
+const semFamilia=()=>D.list('colecao').filter(p=>!D.fam(p));
+async function preencheFamilias(){
+  if(!await IA.hasKey()){go('conexoes');return toast('Cole a chave do Gemini para preencher com a IA.')}
+  const todos=semFamilia(),lista=todos.slice(0,10);let feitos=0,erro='';
+  for(const [i,p] of lista.entries()){
+    toast(`Preenchendo ${i+1} de ${lista.length}: ${p.nome}`);
+    try{const r=await IA.identify({nome:p.nome,marca:p.marca}),c=D.get(p.id);
+      if(!c||c.familia||!r.familia)continue;
+      await D.save({...c,familia:r.familia,notas:D.temNotas(c)?c.notas:{topo:r.topo,coracao:r.coracao,fundo:r.fundo}});feitos++;
+    }catch(e){erro=e.message;break} // sem internet, sem cota ou chave inválida: os próximos falhariam também
+  }
+  const resto=semFamilia().length;
+  toast((feitos?`Família preenchida em ${plural(feitos,'perfume','perfumes')}.`:erro?'':'A IA não encontrou a família. Preencha em Editar.')+(erro?' '+erro:feitos&&resto?` ${resto===1?'Falta 1':'Faltam '+resto}. Toque de novo para continuar.`:''));
+}
+
 // ---------- 3. Adicionar e editar ----------
 let draft=null; // rascunho em memória: o botão Voltar por engano não perde o que foi digitado
-const VAZIO={lista:'colecao',nome:'',marca:'',ml:null,preco:null,atual:null,familia:'',nota:0,prioridade:'média',notas:{topo:[],coracao:[],fundo:[]},obs:'',foto:'',unidades:1,distintos:[],fixacao:0,projecao:0,ocasioes:[],usos:{}};
+const VAZIO={lista:'colecao',nome:'',marca:'',ml:null,preco:null,atual:null,familia:'',nota:0,prioridade:'média',notas:{topo:[],coracao:[],fundo:[]},obs:'',foto:'',unidades:1,distintos:[],fixacao:0,projecao:0,ocasioes:[],usos:{},diario:{}};
 const VOLUMES=['30','50','75','100'];
 export const leavingForm=to=>{const d=draft;if(!d||!d.sujo||d.volta||d.rota===to)return;toast('Perfume não salvo.','Continuar',()=>{d.volta=true;draft=d;go(d.rota)})};
 const esperaIA=()=>!!draft?.volta&&draft.etapa==='semchave'&&history.state?.from===draft.rota;
@@ -151,13 +169,17 @@ export function form(rota,id,lista){
   const I={nome:inp('nome',{maxlength:120,autocapitalize:'words'}),marca:inp('marca',{maxlength:80,autocapitalize:'words'}),ml:inp('ml',{inputmode:'decimal',placeholder:'Volume em ml','aria-label':'Outro volume, em ml'}),preco:inp('preco',{inputmode:'decimal',placeholder:'0,00'}),atual:inp('atual',{inputmode:'decimal',placeholder:'0,00'}),unidades:inp('unidades',{inputmode:'numeric'}),
     familia:sel('familia',[['','Escolher'],...Object.keys(D.FAMILIAS).map(f=>[f,f])]),prioridade:sel('prioridade',D.PRIORIDADES.map(x=>[x,x[0].toUpperCase()+x.slice(1)])),obs:bind('obs',el('textarea',{rows:3,maxlength:1000}))};
   const N={};for(const [k] of NIVEIS)N[k]=bind(k,el('textarea',{rows:1,placeholder:'Separe por vírgulas',maxlength:600,autocapitalize:'sentences'}));
-  const set=(k,t)=>{v[k]=t;(I[k]||N[k]).value=t};
+  // Família vazia: o app define pelas notas e mostra qual é
+  const pelasNotas=()=>({topo:splitNotes(v.topo),coracao:splitNotes(v.coracao),fundo:splitNotes(v.fundo)});
+  const autoFam=()=>{const f=D.fam({notas:pelasNotas()});I.familia.options[0].textContent=f?`Pelas notas: ${f}`:'Escolher'};
+  for(const n of Object.values(N))n.addEventListener('input',autoFam);autoFam();
+  const set=(k,t)=>{v[k]=t;(I[k]||N[k]).value=t;if(N[k])autoFam()};
 
   // Foto
-  const temFoto=()=>!!d.buf||(d.buf===undefined&&!!p.foto),quadro=(h,cls='')=>frame({id:id||'novo',nome:v.nome,familia:v.familia||(id?'':'Âmbar'),foto:d.buf===undefined?p.foto:''},h,cls,d.url);
+  const temFoto=()=>!!d.buf||(d.buf===undefined&&!!p.foto),quadro=(h,cls='')=>frame({id:id||'novo',nome:v.nome,familia:v.familia||D.fam({notas:pelasNotas()})||(id?'':'Âmbar'),foto:d.buf===undefined?p.foto:''},h,cls,d.url);
   const pega=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
     try{
-      const buf=await shrinkPhoto(f);if(d.url)URL.revokeObjectURL(d.url);d.buf=buf;d.grande=await photoForAI(f).catch(()=>null);d.url=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}));d.sujo=true;d.status='';
+      const buf=await shrinkPhoto(f),grande=await photoForAI(f).catch(()=>null);if(d.url)URL.revokeObjectURL(d.url);d.buf=buf;d.grande=grande;d.url=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}));d.sujo=true;d.status='';
       // Foto de outro perfume: limpa o que a IA tinha preenchido e você não mudou.
       if(!id){for(const [k,t] of Object.entries(d.auto))if(v[k]===t)set(k,'');d.auto={};d.dica='';d.alerta=d.faltaMl=false;outro=!!v.ml&&!VOLUMES.includes(v.ml)}
       if(!vivo)return;
@@ -170,8 +192,8 @@ export function form(rota,id,lista){
   const trocaFoto=()=>{
     const w=el('dialog',{class:'folha','aria-label':'Foto do perfume'}),f=g=>()=>{g();w.close()};
     w.append(el('div',{class:'corpo'},el('h2',{text:'Foto do perfume'}),el('div',{class:'botoes'},btn('',CAM,'Tirar foto',f(()=>camera.click())),btn('branco',GAL,'Escolher da galeria',f(()=>galeria.click())),
-      temFoto()&&btn('perigo','','Remover foto',f(()=>{d.buf=null;d.grande=null;d.url='';d.status='';d.sujo=true;desenha()})),btn('neutro','','Cancelar',()=>w.close()))));
-    w.addEventListener('close',()=>w.remove());w.addEventListener('click',e=>{if(e.target===w)w.close()});document.body.append(w);w.showModal()};
+      temFoto()&&btn('perigo','','Remover foto',f(()=>{if(d.url)URL.revokeObjectURL(d.url);d.buf=null;d.grande=null;d.url='';d.status='';d.sujo=true;desenha()})),btn('neutro','','Cancelar',()=>w.close()))));
+    w.addEventListener('close',()=>w.remove());fechaFora(w);document.body.append(w);w.showModal()};
 
   // Volume
   const volumes=el('div',{class:'volumes',role:'group','aria-label':'Volume'}),faltaMl=el('span',{class:'falta',text:'Não aparece na foto. Escolha o volume.'});
@@ -224,13 +246,13 @@ export function form(rota,id,lista){
   const rot=()=>{rotPreco.textContent=Number(v.unidades)>1?'Valor total (R$)':'Valor (R$)'};I.unidades.addEventListener('input',rot);
   const erro=(k,msg)=>{const n=I[k];n.setAttribute('aria-invalid','true');if(!n.parentNode.querySelector('.erro'))n.parentNode.append(el('span',{class:'erro',text:msg}));if(n.closest('details'))n.closest('details').open=true;n.focus()};
   const guarda=async()=>d.buf===null?'':d.buf?D.putPhoto(d.buf):undefined;
-  const fim=(msg,para)=>{pedido++;draft=null;toast(msg);leaveTo(para)};
+  const fim=(msg,para)=>{pedido++;draft=null;toast(msg);leaveTo(para);if(d.url)URL.revokeObjectURL(d.url)};
   salvar.addEventListener('click',run(async()=>{
     if(!v.nome.trim())return erro('nome','Escreva o nome');
     const num={};for(const k of ['atual','preco','ml']){num[k]=parseMoney(v[k]);if(Number.isNaN(num[k]))return erro(k,'Use só números')}
     if(num.ml===0)num.ml=null;
     const un=Number(v.unidades.trim()||1);if(!Number.isInteger(un)||un<1||un>999)return erro('unidades','Use um número inteiro');
-    const base=id?D.get(id)||p:p,novo={...base,id,lista:v.lista,nome:v.nome.trim(),marca:v.marca.trim(),...num,unidades:un,familia:v.familia,prioridade:v.prioridade,obs:v.obs,notas:{topo:splitNotes(v.topo),coracao:splitNotes(v.coracao),fundo:splitNotes(v.fundo)}};
+    const base=id?D.get(id)||p:p,campos={id,lista:v.lista,nome:v.nome.trim(),marca:v.marca.trim(),...num,unidades:un,familia:v.familia,prioridade:v.prioridade,obs:v.obs,notas:{topo:splitNotes(v.topo),coracao:splitNotes(v.coracao),fundo:splitNotes(v.fundo)}},novo={...base,...campos};
     if(d.buf!==undefined)novo.foto='';
     const mudou=!id||D.chave(base)!==D.chave(novo)||base.lista!==novo.lista||base.ml!==novo.ml,rep=mudou?D.igual(novo,novo.lista,id):null,tenho=mudou&&!rep&&novo.lista==='desejos'?D.igual(novo,'colecao',id):null;
     if(tenho){const r=await ask({cls:'folha',title:'Você já tem este perfume',body:[`${tenho.nome} está na sua coleção${tenho.unidades>1?`, com ${tenho.unidades} unidades`:''}. Quer comprar outro?`],buttons:[{label:'Sim, quero mais um',value:'ok'},{label:'Não, foi engano',value:'engano',kind:'neutro'}]});
@@ -239,11 +261,13 @@ export function form(rota,id,lista){
       const r=await pergunta({a:rep,b:novo,urlB:d.url,onde:novo.lista});if(!r)return;
       if(r==='engano'){if(!id)leaveTo(novo.lista);return}
       if(r==='juntar'){const alvo=D.get(rep.id);if(!alvo)throw Error('Este perfume mudou no outro celular. Tente de novo.');
-        const f=await guarda();if(f!==undefined)novo.foto=f;const j=D.juntar(alvo,novo);await D.mudar([j],id?[id]:[]);return fim(`${j.nome}: agora são ${j.unidades} unidades.`,id?j.lista:novo.lista)}
+        const f=await guarda();if(f!==undefined)novo.foto=f;const j=D.juntar(D.get(alvo.id)||alvo,{...novo,usos:D.get(id)?.usos||novo.usos,diario:D.get(id)?.diario||novo.diario});await D.mudar([j],id?[id]:[]);return fim(`${j.nome}: agora são ${j.unidades} unidades.`,id?j.lista:novo.lista)}
       novo.distintos=[...(base.distintos||[]),rep.id];
     }
-    const f=await guarda();if(f!==undefined)novo.foto=f;
-    const salvo=await D.save(novo);if(!D.temNotas(salvo)&&!d.limpou&&(ocupado||d.busca!==quem()))completa(salvo.id,false);fim(id?'Alterações salvas.':v.lista==='colecao'?'Perfume salvo na coleção.':'Perfume salvo nos desejos.',id&&history.state?.from==='ficha/'+id?'ficha/'+id:v.lista);
+    const f=await guarda();
+    // O que não está no formulário (nota, ocasiões, usos) vale como está agora, e não como estava ao abrir a janela.
+    const final={...novo,...(D.get(id)||{}),...campos,foto:f!==undefined?f:(D.get(id)||novo).foto,distintos:novo.distintos};
+    const salvo=await D.save(final);if(!D.temNotas(salvo)&&!d.limpou&&(ocupado||d.busca!==quem()))completa(salvo.id,false);fim(id?'Alterações salvas.':v.lista==='colecao'?'Perfume salvo na coleção.':'Perfume salvo nos desejos.',id&&history.state?.from==='ficha/'+id?'ficha/'+id:v.lista);
   }));
   const excluir=btn('perigo','','Excluir',run(async()=>{
     const cur=D.get(id);if(!cur||!await confirmBox('Excluir perfume?',`${cur.nome} sai dos dois celulares.`,'Excluir','perigo'))return;
@@ -287,12 +311,14 @@ async function comprei(p){
   const r=await ask({cls:'folha',title:'Você comprou!',body:['Confira os dados para salvar na coleção.',el('div',{class:'item'},frame(p,76),el('div',{class:'info',style:'justify-content:center;gap:0'},el('strong',{text:p.nome}),el('span',{class:'suave',text:sub(p)}),p.preco!==null&&el('span',{class:'suave',text:'Preço nos desejos: '+money(p.preco)}))),field('Quanto você pagou? (R$)',pago)],
     buttons:[{label:'Salvar na coleção',value:'ok'},{label:'Ainda não comprei',value:'',kind:'neutro'}]});
   if(r!=='ok')return;
-  const v=parseMoney(pago.value),cur=structuredClone(D.get(p.id));if(!cur)return;if(Number.isNaN(v))return toast('Use só números no valor.');
-  const novo={...cur,lista:'colecao',preco:v},rep=D.igual(novo,'colecao',p.id);
+  const v=parseMoney(pago.value);let cur=structuredClone(D.get(p.id));if(!cur)return;if(Number.isNaN(v))return toast('Use só números no valor.');
+  let novo={...cur,lista:'colecao',preco:v};const rep=D.igual(novo,'colecao',p.id);
   try{
     if(rep){
       const a=structuredClone(rep),q=await pergunta({a,b:novo,onde:'colecao'});if(!q||q==='engano')return;
-      if(q==='juntar'){const j=D.juntar(D.get(a.id)||a,novo);await D.mudar([j],[cur.id]);return toast(`${j.nome}: agora são ${j.unidades} unidades.`,'Desfazer',()=>D.mudar([a,cur]))}
+      // Relê: pode ter mudado no outro celular enquanto a janela estava aberta.
+      cur=structuredClone(D.get(p.id));const alvo=structuredClone(D.get(a.id));if(!cur||!alvo)return toast('Este perfume mudou no outro celular. Tente de novo.');novo={...cur,lista:'colecao',preco:v};
+      if(q==='juntar'){const j=D.juntar(alvo,novo);await D.mudar([j],[cur.id]);return toast(`${j.nome}: agora são ${j.unidades} unidades.`,'Desfazer',()=>D.mudar([alvo,cur],[],j))}
       novo.distintos=[...cur.distintos,a.id];
     }
     await D.save(novo);toast(p.nome+' foi para a coleção.','Desfazer',()=>D.save(cur));
@@ -306,9 +332,9 @@ export function desejos(){
     total.replaceChildren(el('div',{},el('small',{text:sem?`Para comprar todos (${sem} sem preço)`:'Para comprar todos'}),el('span',{class:'num',text:money(sum(all))})),el('b',{text:plural(all.length,'perfume','perfumes')}));
     aviso.replaceChildren(...[avisoRepetidos('desejos')].filter(Boolean));
     if(!all.length)corpo.replaceChildren(el('div',{class:'vazio'},el('h2',{text:'Nenhum desejo ainda'}),el('p',{text:'Guarde aqui os perfumes que quer comprar, com preço e prioridade.'}),el('a',{class:'btn',href:'#novo/desejos',text:'Adicionar desejo'})));
-    else if(m.lista)corpo.replaceChildren(m.ordem,el('div',{class:'tabela'},all.map(p=>linha(p,p.prioridade,el('button',{type:'button',class:'feito','aria-label':'Comprei '+p.nome,onclick:()=>comprei(p)},arrow(CERTO))))),el('p',{class:'legenda'},arrow(CERTO,18),'Comprei: passa para a coleção'));
+    else if(m.lista)corpo.replaceChildren(m.ordem,el('div',{class:'tabela'},all.map(p=>linha(p,p.prioridade,el('button',{type:'button',class:'feito','aria-label':'Comprei '+p.nome,onclick:run(()=>comprei(p))},arrow(CERTO))))),el('p',{class:'legenda'},arrow(CERTO,18),'Comprei: passa para a coleção'));
     else corpo.replaceChildren(...all.map(p=>el('div',{class:'desejo'},el('a',{class:'item',href:'#ficha/'+p.id},frame(p,78),el('div',{class:'info',style:'justify-content:center;gap:1px'},el('strong',{text:p.nome}),el('span',{class:'suave',text:sub(p)}),el('span',{class:'suave',text:'Prioridade '+p.prioridade}),el('span',{class:'num',text:p.preco===null?'Sem preço':money(p.preco)}))),
-      el('div',{class:'par'},el('a',{class:'btn neutro',href:'#editar/'+p.id},arrow(PEN,18),'Editar'),btn('',CERTO,'Comprei',()=>comprei(p))))));
+      el('div',{class:'par'},el('a',{class:'btn neutro',href:'#editar/'+p.id},arrow(PEN,18),'Editar'),btn('',CERTO,'Comprei',run(()=>comprei(p)))))));
   }
   refresh();return {node:[revisao(),m.topo,total,aviso,corpo],refresh};
 }
@@ -319,9 +345,9 @@ async function restaura(src,origem){
     'Juntar traz o que falta e mantém o que você já tem. Substituir deixa a coleção exatamente como no backup, nos dois celulares.'],
     buttons:[{label:'Juntar',value:'juntar'},{label:'Substituir tudo',value:'trocar',kind:'branco'},{label:'Cancelar',value:'',kind:'neutro'}]});
   if(!v)return;toast('Restaurando…');
-  const antes=D.liveCopy();await src.photos();S.allowOverwrite();
+  const antes=D.liveCopy(),ruins=await src.photos()||0;S.allowOverwrite();
   await (v==='trocar'?D.replaceAll(src.perfumes):D.joinFile(src.perfumes));
-  toast('Backup restaurado.','Desfazer',()=>D.replaceAll(antes));
+  toast('Backup restaurado.'+(ruins?` ${plural(ruins,'foto estava danificada e ficou','fotos estavam danificadas e ficaram')} de fora.`:''),'Desfazer',()=>D.replaceAll(antes));
 }
 export function backup(){
   const estado=el('section',{class:'estado','aria-live':'polite'}),auto=el('button',{type:'button',class:'chave',role:'switch','aria-label':'Sincronização automática',onclick:()=>S.setAuto(!S.state.auto)},el('i')),autoBox=el('div',{class:'caixa'},el('div',{class:'linha'},el('div',{},el('b',{text:'Sincronização automática'}),el('p',{class:'suave pequeno',text:'Pelo repositório particular, a cada alteração'})),auto));
@@ -339,7 +365,7 @@ export function backup(){
     else if(s.kind==='key'){t='Precisa de atenção';x=s.error;b='Corrigir passo a passo';act=()=>go('guiado')}
     else if(s.error){t=s.dirty?'Falta enviar':'Não sincronizado';x=s.error;b='Tentar de novo'}
     else if(s.dirty){t='Falta enviar';x='Há alterações salvas só neste celular.'}
-    else{t='Tudo salvo';x=`Sincronizado ${when(s.last)}. ${plural(n.length,'perfume','perfumes')} e ${plural(f,'foto','fotos')}.`}
+    else{t='Tudo salvo';x=`Sincronizado ${when(s.last)}. ${plural(n.length,'perfume','perfumes')} e ${plural(f,'foto','fotos')}.`+(s.ruins?` ${plural(s.ruins,'foto está danificada','fotos estão danificadas')} no GitHub: coloque a foto de novo em Editar.`:'')}
     estado.replaceChildren(el('div',{},el('h2',{text:t}),el('p',{text:x})),el('button',{type:'button',class:'btn ambar',text:b,disabled:s.busy,onclick:act}));
     autoBox.hidden=hist.hidden=!s.conf;auto.setAttribute('aria-checked',String(s.auto));lista();
   }
@@ -349,14 +375,14 @@ export function backup(){
     const r=await new Promise(done=>{const ok=el('button',{type:'button',class:'btn',text:'Salvar arquivo'});let feito='';
       ok.addEventListener('click',()=>{F.deliver(b.file).then(m=>{feito=m;d.close()}).catch(e=>{fail(e);d.close()})});
       const d=el('dialog',{'aria-label':'Arquivo pronto'},el('div',{class:'corpo'},el('h2',{text:'Arquivo pronto'}),el('p',{text:`${plural(b.perfumes,'perfume','perfumes')} e ${plural(b.fotos,'foto','fotos')}, ${mb} MB. Guarde em Arquivos, no OneDrive ou onde preferir.`}),el('div',{class:'botoes'},ok,el('button',{type:'button',class:'btn neutro',text:'Cancelar',onclick:()=>d.close()}))));
-      d.addEventListener('close',()=>{d.remove();done(feito)});document.body.append(d);d.showModal()});
+      d.addEventListener('close',()=>{d.remove();done(feito)});fechaFora(d);document.body.append(d);d.showModal()});
     if(r)toast(r);
   });
   refresh();
   return {node:[revisao(),el('h1',{text:'Ajustes'}),el('h2',{text:'Backup'}),estado,autoBox,
     el('div',{class:'par'},el('button',{type:'button',class:'acao',onclick:salvar},el('b',{text:'Salvar arquivo'}),el('span',{class:'suave pequeno',text:'Guarda dados e fotos no celular ou na nuvem'})),
       el('button',{type:'button',class:'acao',onclick:()=>arq.click()},el('b',{text:'Restaurar'}),el('span',{class:'suave pequeno',text:'Recupera tudo de um arquivo salvo'}))),arq,
-    el('a',{class:'ir linha',href:'#conexoes'},'Conexões do GitHub e da IA',arrow('M9 5l7 7-7 7',20)),hist,el('p',{class:'versao',text:`Meus Perfumes, revisão ${self.APP_VERSION} de ${self.APP_DATE}`})],refresh};
+    el('a',{class:'ir linha',href:'#conexoes'},'Conexões do GitHub e da IA',arrow('M9 5l7 7-7 7',20)),el('a',{class:'ir linha',href:'#aprendi'},'O que aprendi',arrow('M9 5l7 7-7 7',20)),el('a',{class:'ir linha',href:'#clima'},'Clima e cidade',arrow('M9 5l7 7-7 7',20)),hist,el('p',{class:'versao',text:`Meus Perfumes, revisão ${self.APP_VERSION} de ${self.APP_DATE}`})],refresh};
 }
 
 // ---------- 6. Conexões ----------
@@ -385,4 +411,4 @@ export function conexoes(){
     el('section',{class:'caixa'},el('div',{class:'linha'},el('h2',{text:'Backup no GitHub'}),sg),field('Repositório particular',repo),field('Chave do GitHub',token),val,eg,bg,pe('github',rg)),
     el('section',{class:'caixa'},el('div',{class:'linha'},el('h2',{text:'IA da pirâmide'}),si),field('Chave do Gemini',chave),ei,bi,pe('gemini',ri))],refresh};
 }
-export {sub,btn,run,field,revisao,pref,dataCurta,CERTO};
+export {semFamilia,preencheFamilias,sub,btn,run,field,revisao,pref,dataCurta,CERTO};
