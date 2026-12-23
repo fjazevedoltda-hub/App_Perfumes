@@ -57,7 +57,7 @@ manifest.webmanifest  Nome, cores e ícones do app instalado.
 IndexedDB "meus-perfumes", com três partes:
 - perfumes: um registro por perfume. A lista oficial de campos está em clean(), em dados.js.
 - fotos: JPEG pelo id.
-- config: só deste celular, nunca vai para o backup. Chaves (github, gemini), cidade (clima, climaDados),
+- config: só deste celular, nunca vai para o backup. Chaves (github, gemini), cidade (clima, climaDados, cidades),
   aprender, auto, pendente, ultima e head.
 
 Campos que merecem atenção:
@@ -101,7 +101,7 @@ Cores                                       styles.css, :root (e FAMILIAS, em da
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.4'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.5'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.

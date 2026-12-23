@@ -100,11 +100,28 @@ export function comEstado({ nome, local }) {
 export async function abrir() {
   estado.conf = (await getConf('clima')) || null;
   estado.dados = (await getConf('climaDados')) || null;
+  const guardadas = await getConf('cidades');
+  recentes = Array.isArray(guardadas) ? guardadas.slice(0, RECENTES) : [];
+  // Quem já usava o app antes da V2.4 começa com a cidade atual.
+  if (!recentes.length && estado.conf) await lembra(estado.conf);
+}
+
+// Últimas cidades usadas neste celular, da mais recente para a mais antiga.
+const RECENTES = 5;
+export let recentes = [];
+
+// Coloca a cidade no começo da lista, sem repetir.
+async function lembra(cidade) {
+  if (cidade.off || cidade.nome === PERTO) return;
+  const outras = recentes.filter(c => c.nome !== cidade.nome || c.local !== cidade.local);
+  recentes = [cidade, ...outras].slice(0, RECENTES);
+  await setConf('cidades', recentes);
 }
 
 // Troca a cidade ({off: true} desliga o clima) e já busca a previsão. Sem espera, a busca continua em segundo plano.
 export async function salvar(novaConf, esperar = true) {
   await setConf('clima', novaConf);
+  await lembra(novaConf);
   await setConf('climaDados', undefined);
   estado.conf = novaConf;
   estado.dados = null;

@@ -828,11 +828,12 @@ export function aprendi() {
 // Tela Clima: escolher a cidade.
 export function clima() {
   const conf = Clima.estado.conf,
-    atual = conf && !conf.off && conf.nome !== Clima.PERTO ? conf : null;
-  let achados = atual ? [atual] : [],
+    ehAtual = cidade => !!conf && !conf.off && cidade.nome === conf.nome && cidade.local === conf.local;
+  let achados = Clima.recentes,
     vez = 0,
     relogio;
-  const busca = el('input', {
+  const titulo = el('h3', { text: 'Últimas cidades' }),
+    busca = el('input', {
       type: 'search',
       autocomplete: 'off',
       autocapitalize: 'words',
@@ -862,21 +863,29 @@ export function clima() {
               {
                 type: 'button',
                 class: 'cidade',
-                'aria-pressed': String(cidade === atual),
+                'aria-pressed': String(ehAtual(cidade)),
                 onclick: escolhe(cidade),
               },
               arrow(PIN, 24),
               el('span', {}, cidade.nome, cidade.local && el('small', { text: cidade.local })),
-              cidade === atual ? arrow(CERTO) : el('span'),
+              ehAtual(cidade) ? arrow(CERTO) : el('span'),
             ),
           )),
     );
+
+  // Com a busca vazia, mostra as últimas cidades usadas.
+  function mostraRecentes() {
+    achados = Clima.recentes;
+    titulo.hidden = !achados.length;
+    mostra(achados.length ? '' : 'Escreva o nome e toque na sua cidade.');
+  }
 
   // Busca a cidade digitada. Respostas de buscas antigas são ignoradas.
   async function procura() {
     const texto = busca.value.trim(),
       pedido = ++vez;
-    if (texto.length < 3) return;
+    if (texto.length < 3) return mostraRecentes();
+    titulo.hidden = true;
     mostra('Buscando…');
     try {
       const cidades = await Clima.buscarCidade(texto);
@@ -898,7 +907,7 @@ export function clima() {
       busca.blur();
     }
   });
-  mostra(atual ? '' : 'Escreva o nome e toque na sua cidade.');
+  mostraRecentes();
   return {
     node: [
       el(
@@ -917,6 +926,7 @@ export function clima() {
         { class: 'caixa' },
         el('h2', { text: 'Sua cidade' }),
         campo('Buscar cidade', busca),
+        titulo,
         lista,
       ),
       el(

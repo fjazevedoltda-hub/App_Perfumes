@@ -2584,3 +2584,9 @@ main:has(.fixo.bloco) ~ .toast {
   justify-items: center;
   min-height: 1px;
 }
+
+/* ========== CLIMA ========== */
+.caixa h3 {
+  margin: 0;
+  font: 600 15px/20px var(--titulo);
+}

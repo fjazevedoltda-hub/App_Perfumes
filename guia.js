@@ -164,7 +164,7 @@ export const temas = () => [
         l: [
           'O app busca o clima sozinho, uma vez por hora, enquanto está aberto.',
           'Toque na temperatura para atualizar agora.',
-          'Toque no nome da cidade, no alto, para trocar.',
+          'Toque no nome da cidade, no alto, para trocar. As 5 últimas ficam na lista.',
         ],
         v: ['Abrir Clima', 'clima'],
       },
@@ -566,6 +566,7 @@ export const DICAS = () => ({
     'Como usar o Clima',
     [
       ['Escolher a cidade', 'Escreva o nome e toque na cidade. Ela é salva na hora.'],
+      ['Voltar a uma cidade', 'As 5 últimas que você usou aparecem ao abrir a tela.'],
       ['Atualizar', 'No Início, toque na temperatura. Sozinho, é uma vez por hora.'],
       ['Sem clima', 'Você pode desligar. A sugestão usa os outros sinais.'],
     ],

@@ -1,5 +1,9 @@
-MEUS PERFUMES V2.3.1
+MEUS PERFUMES V2.4
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.4 (23/12/2026)
+- Clima: as 5 últimas cidades usadas aparecem ao abrir a tela. Um toque troca. A lista é de cada celular.
 
 
 NOVIDADES DA V2.3.1 (23/12/2026)
