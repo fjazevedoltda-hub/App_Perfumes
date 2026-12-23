@@ -251,10 +251,11 @@ export const temas = () => [
       {
         t: 'Vários de uma vez',
         l: [
+          'No alto, escolha Já tenho (coleção) ou Quero comprar (desejos). Vale para todas as fotos da fila.',
           `Escolha até ${LIMITE} fotos, uma por perfume.`,
           'Deixe o app aberto enquanto a IA lê uma foto de cada vez.',
           'Se a cota gratuita acabar, a fila fica guardada neste celular e continua depois.',
-          'Confira só os que têm dúvida.',
+          'Confira só os que têm dúvida. Ali dá para mudar a lista de um perfume só.',
         ],
         v: ['Adicionar vários', 'varios'],
       },
@@ -289,6 +290,13 @@ export const temas = () => [
         t: 'Montar a lista',
         x: ['Em Desejos, toque no +. Preencha o preço e a prioridade: alta, média ou baixa.'],
         v: ['Adicionar desejo', 'novo/desejos'],
+      },
+      {
+        t: 'Vários de uma vez',
+        x: [
+          'Na loja, fotografe os frascos e adicione todos como desejo. Preço e prioridade ficam na conferência de cada um.',
+        ],
+        v: ['Adicionar vários', 'varios/desejos'],
       },
       {
         t: 'Totais',
@@ -530,6 +538,7 @@ export const DICAS = () => ({
   varios: [
     'Como adicionar vários',
     [
+      ['Já tenho ou Quero comprar', 'Escolha no alto se as fotos vão para a coleção ou para os desejos.'],
       ['Escolher', `Até ${LIMITE} fotos da galeria, uma por perfume.`],
       ['Esperar', 'Deixe o app aberto. A IA lê uma foto de cada vez.'],
       ['Conferir', 'Toque nos que têm dúvida e corrija.'],

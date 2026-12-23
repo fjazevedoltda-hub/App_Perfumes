@@ -7,7 +7,8 @@ export const TEMPO = { entre: 4000, cota: 60000, cotas: 3 }; // espera entre fot
 const FECHADO = 'Parou porque o app ficou fechado.';
 export const LIMITE = 60; // fotos na fila ao mesmo tempo
 
-// Cada item: {id, ordem, foto, grande, estado, tentativas, dados, aviso}
+// Cada item: {id, ordem, lista, foto, grande, estado, tentativas, dados, aviso}
+// lista: onde será salvo, 'colecao' ou 'desejos' (itens de antes da V2.1 não têm: valem 'colecao').
 // foto: a que será salva. grande: a que vai para a IA, apagada depois de lida.
 // estado: 'espera', 'lendo' ou 'lido'. dados: o que a IA leu (null se não reconheceu). aviso: por que falhou.
 export const itens = [];
@@ -49,14 +50,18 @@ export async function abrir() {
   if (itens.length) avisa();
 }
 
-// Coloca fotos na fila e começa a identificar. Devolve quantas não puderam ser abertas.
-export async function adiciona(arquivos) {
+// Lista em que o item será salvo.
+export const listaDe = item => (item.lista === 'desejos' ? 'desejos' : 'colecao');
+
+// Coloca fotos na fila, para a lista escolhida, e começa a identificar. Devolve quantas não puderam ser abertas.
+export async function adiciona(arquivos, lista = 'colecao') {
   let ruins = 0;
   for (const arquivo of [...arquivos].slice(0, LIMITE - itens.length)) {
     try {
       const item = {
         id: uid(),
         ordem: Date.now() + Math.random(),
+        lista,
         foto: await shrinkPhoto(arquivo),
         grande: await photoForAI(arquivo).catch(() => null),
         estado: 'espera',
@@ -90,6 +95,17 @@ export async function corrige(id, dados) {
   if (!item) return;
   item.dados = { ...item.dados, ...dados };
   await guarda(item);
+  avisa();
+}
+
+// Muda a lista de alguns itens. trocas: pares [id, lista].
+export async function destina(trocas) {
+  for (const [id, lista] of trocas) {
+    const item = itens.find(item => item.id === id);
+    if (!item) continue;
+    item.lista = lista;
+    await guarda(item);
+  }
   avisa();
 }
 
@@ -183,31 +199,44 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', () => itens.length && continua());
 
-// Situação de um item: {estado: 'pronto' | 'conferir' | 'lendo' | 'espera', texto, repetido}.
-// Pronto é o que pode ser salvo sem conferir. repetido é o perfume igual que já está na coleção, se houver.
+// Situação de um item: {estado: 'pronto' | 'conferir' | 'lendo' | 'espera', texto, repetido, tenho}.
+// Pronto é o que pode ser salvo sem conferir. repetido é o perfume igual que já está na mesma lista, se houver.
+// tenho, só para desejos, é o perfume igual que já está na coleção.
 export function situacao(item) {
   if (item.estado !== 'lido')
     return { estado: item.estado, texto: item.estado === 'lendo' ? 'Lendo a foto' : 'Esperando a vez' };
   const dados = item.dados;
   if (!dados?.nome)
     return { estado: 'conferir', texto: item.aviso ? 'A IA não respondeu' : 'Escreva o nome' };
-  const igual = Dados.igual({ distintos: [], ...dados }, 'colecao'),
+  const lista = listaDe(item),
+    igual = Dados.igual({ distintos: [], ...dados }, lista),
+    tenho = lista === 'desejos' && !igual ? Dados.igual({ distintos: [], ...dados }, 'colecao') : null,
     chave = Dados.chave(dados),
     antes = itens
       .slice(0, itens.indexOf(item))
-      .some(outro => outro.dados?.nome && outro.dados.ml === dados.ml && Dados.chave(outro.dados) === chave);
+      .some(
+        outro =>
+          listaDe(outro) === lista &&
+          outro.dados?.nome &&
+          outro.dados.ml === dados.ml &&
+          Dados.chave(outro.dados) === chave,
+      );
   const texto = igual
-    ? 'já está na coleção'
-    : antes
-      ? 'repetido nesta fila'
-      : !dados.marca
-        ? 'falta a marca'
-        : !dados.ml
-          ? 'falta o volume'
-          : !dados.temNotas
-            ? 'faltam as notas'
-            : dados.certeza !== 'alta' && !dados.conferido
-              ? 'a IA não tem certeza'
-              : '';
-  return { estado: texto ? 'conferir' : 'pronto', texto, repetido: igual };
+    ? lista === 'desejos'
+      ? 'já está nos desejos'
+      : 'já está na coleção'
+    : tenho
+      ? 'você já tem na coleção'
+      : antes
+        ? 'repetido nesta fila'
+        : !dados.marca
+          ? 'falta a marca'
+          : !dados.ml
+            ? 'falta o volume'
+            : !dados.temNotas
+              ? 'faltam as notas'
+              : dados.certeza !== 'alta' && !dados.conferido
+                ? 'a IA não tem certeza'
+                : '';
+  return { estado: texto ? 'conferir' : 'pronto', texto, repetido: igual, tenho };
 }

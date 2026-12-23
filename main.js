@@ -34,7 +34,7 @@ function screen(rota) {
   if (tela === 'sugestoes') return sugestoes();
   if (tela === 'conexoes') return Telas.conexoes();
   if (tela === 'ficha') return ficha(id);
-  if (tela === 'varios') return varios();
+  if (tela === 'varios') return varios(id);
   if (tela === 'organizar') return organizar(id);
   if (tela === 'ajuda') return ajuda(id, parte);
   if (tela === 'passos') return primeirosPassos();
@@ -146,7 +146,7 @@ async function start() {
   });
   Clima.atualizar().catch(() => {});
   Fila.onFila(() => {
-    if (route === 'inicio' || route === 'varios') view?.refresh?.();
+    if (route === 'inicio' || route.startsWith('varios')) view?.refresh?.();
   });
   Fila.abrir().catch(() => {});
   Dados.cleanPhotos().catch(() => {});

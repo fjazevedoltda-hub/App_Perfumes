@@ -1,5 +1,12 @@
-MEUS PERFUMES V2.0
+MEUS PERFUMES V2.1
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V2.1 (23/12/2026)
+- Adicionar vários também salva em Desejos: escolha Já tenho ou Quero comprar no alto da tela.
+  Na conferência, dá para mudar a lista de um perfume só e informar preço e prioridade.
+- Avisa quando o desejo já está na sua coleção.
+- O Voltar de Adicionar vários leva direto para a lista.
 
 
 NOVIDADES DA V2.0 (23/12/2026)

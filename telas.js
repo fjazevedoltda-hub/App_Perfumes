@@ -133,6 +133,20 @@ function pergunta({ a, b, urlB = '', onde, conferindo = false }) {
   });
 }
 
+// Aviso ao guardar nos desejos um perfume que já está na coleção. Devolve 'ok', 'engano' ou '' (fechou sem escolher).
+const jaTenho = tenho =>
+  ask({
+    cls: 'folha',
+    title: 'Você já tem este perfume',
+    body: [
+      `${tenho.nome} está na sua coleção${tenho.unidades > 1 ? `, com ${tenho.unidades} unidades` : ''}. Quer comprar outro?`,
+    ],
+    buttons: [
+      { label: 'Sim, quero mais um', value: 'ok' },
+      { label: 'Não, foi engano', value: 'engano', kind: 'neutro' },
+    ],
+  });
+
 // Mostra o primeiro par repetido e faz o que a pessoa escolher. Devolve true se resolveu.
 async function conferir(qualLista) {
   const par = Dados.repetidos(qualLista)[0];
@@ -825,17 +839,7 @@ export function form(rota, id, lista) {
         repetido = mudou ? Dados.igual(novo, novo.lista, id) : null,
         tenho = mudou && !repetido && novo.lista === 'desejos' ? Dados.igual(novo, 'colecao', id) : null;
       if (tenho) {
-        const escolha = await ask({
-          cls: 'folha',
-          title: 'Você já tem este perfume',
-          body: [
-            `${tenho.nome} está na sua coleção${tenho.unidades > 1 ? `, com ${tenho.unidades} unidades` : ''}. Quer comprar outro?`,
-          ],
-          buttons: [
-            { label: 'Sim, quero mais um', value: 'ok' },
-            { label: 'Não, foi engano', value: 'engano', kind: 'neutro' },
-          ],
-        });
+        const escolha = await jaTenho(tenho);
         if (!escolha) return;
         if (escolha === 'engano') {
           if (!id) leaveTo('desejos');
@@ -1059,12 +1063,15 @@ export function form(rota, id, lista) {
           }),
           !lendo &&
             !id &&
-            valores.lista === 'colecao' &&
             el('button', {
               type: 'button',
               class: 'link',
               text: 'Adicionar vários',
-              onclick: () => go('varios'),
+              // Troca de tela no lugar desta: o Voltar leva para a lista, e não para o cadastro de um perfume.
+              onclick: () => {
+                if (!entradas.nome.value.trim()) rascunho.sujo = false;
+                go(valores.lista === 'desejos' ? 'varios/desejos' : 'varios', { replace: true });
+              },
             }),
         ),
       );
@@ -1638,6 +1645,7 @@ export {
   executar as run,
   campo as field,
   revisao,
+  jaTenho,
   pref,
   dataCurta,
   CERTO,
