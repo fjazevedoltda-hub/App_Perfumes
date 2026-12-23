@@ -8,7 +8,7 @@
 [hidden]{display:none!important}
 html{background:var(--fundo);-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 body{margin:0;background:var(--fundo);color:var(--tinta);font:400 15px/20px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:620px;min-height:100dvh;margin:0 auto;padding:var(--topo) 20px calc(100px + var(--pe));display:flex;flex-direction:column;gap:14px;outline:0}
+main{max-width:620px;min-height:100dvh;margin:0 auto;padding:var(--topo) 20px calc(118px + var(--pe));display:flex;flex-direction:column;gap:14px;outline:0}
 main.sem-nav{padding-bottom:var(--pe)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,a{touch-action:manipulation}
@@ -150,11 +150,12 @@ dialog.folha{width:100%;max-width:620px;margin:auto auto 0;padding:24px 20px max
 .versao{text-align:center;font-size:13px;color:var(--suave)}
 
 .nav{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:6px max(12px,calc(50vw - 300px)) max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--fino);font-size:13px;font-weight:600}
-.nav a{position:relative;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:16px;color:var(--suave)}
-.nav a[aria-current]{color:var(--acento)}
-.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav a{position:relative;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:3px;line-height:16px;color:var(--suave)}
+.nav a[aria-current]{color:var(--tinta)}.nav a[aria-current] .corpo{fill:currentColor}.nav a[aria-current] .detalhe{stroke:var(--ambar)}
+.nav .mais{width:62px;height:62px;margin-top:-34px;border:5px solid #fff;border-radius:50%;background:var(--ambar);color:var(--tinta);display:flex;align-items:center;justify-content:center;box-shadow:0 -1px 0 var(--fino)}.nav .mais svg{width:28px;height:28px;stroke-width:2.400}
+.nav svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
 .nav i{position:absolute;top:5px;left:calc(50% + 10px);width:10px;height:10px;border-radius:5px;background:#C2410C;border:2px solid #fff;box-sizing:content-box}
-.toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:588px;margin:auto;min-height:50px;padding:6px 16px;border-radius:14px;background:var(--tinta);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 6px 24px rgba(16,49,47,.28)}
+.toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(108px + env(safe-area-inset-bottom));max-width:588px;margin:auto;min-height:50px;padding:6px 16px;border-radius:14px;background:var(--tinta);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 6px 24px rgba(16,49,47,.28)}
 .toast span{overflow-wrap:anywhere;padding:6px 0}.toast button{flex:none;min-height:44px;padding:0 6px;background:none;color:var(--ambar);font-weight:700}
 .update{position:sticky;z-index:4;top:0;padding:calc(env(safe-area-inset-top) + 6px) 20px 6px;display:flex;align-items:center;justify-content:space-between;background:var(--ambar);font-weight:600}
 .update button{min-height:44px;padding:0 16px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:600}

@@ -1,5 +1,16 @@
-MEUS PERFUMES V1.1
+MEUS PERFUMES V1.2
 Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+
+
+NOVIDADES DA V1.2 (23/12/2026)
+- Ícone novo do app e do menu, com o botão Adicionar em destaque.
+
+Para o ícone novo aparecer no iPhone, sem risco de perder dados:
+1. Atualize o app e confira em Backup se aparece "Tudo salvo". Salve também um arquivo.
+2. No Safari, abra o endereço do app e use Adicionar à Tela de Início. Fica um segundo ícone. NÃO apague o antigo ainda.
+3. Abra pelo ícone novo e cole as chaves em Conexões (ou, sem GitHub, use Backup, Restaurar com o arquivo). Espere a coleção aparecer completa, com as fotos.
+4. Só então apague o ícone antigo.
+No Galaxy, o ícone costuma mudar sozinho, mas pode levar alguns dias.
 
 
 NOVIDADES DA V1.1 (23/12/2026)
