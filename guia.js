@@ -200,7 +200,7 @@ export const temas = () => [
       {
         t: 'Filtrar e ordenar',
         x: [
-          'O botão ao lado da busca junta tudo: como mostrar, a ordem, marca, fragrância, quando usar, uso e estrelas. O total no alto passa a contar só o que aparece.',
+          'O botão ao lado da busca junta tudo. Toque em um filtro, como Marca, para ver as opções: como mostrar, a ordem, marca, fragrância, quando usar, uso e estrelas. O total no alto passa a contar só o que aparece.',
         ],
         fim: 'Toque em Limpar para voltar a ver tudo.',
       },
@@ -211,6 +211,13 @@ export const temas = () => [
           'Em fotos, escolha 3 ou 2 por linha em Filtrar e ordenar.',
           'Em lista, arraste a linha: à direita edita, à esquerda exclui. Arraste pouco para ver o botão, ou até passar da metade para fazer direto.',
           'Em lista aparece o valor. Toque nele para mudar, ou em Pôr valor para completar.',
+        ],
+      },
+      {
+        t: 'Esconder valores',
+        x: [
+          'Toque no olho ao lado do total, na Coleção ou em Desejos. Todo valor some do app neste celular, até você tocar de novo. Serve para mostrar a coleção a alguém.',
+          'Os valores continuam salvos e no backup. Não é uma senha: quem tocar no olho volta a ver.',
         ],
       },
       {
@@ -242,7 +249,9 @@ export const temas = () => [
       },
       {
         t: 'Excluir um perfume',
-        x: ['Na ficha, toque no lápis. Excluir fica no rodapé da edição. O perfume sai dos dois celulares.'],
+        x: [
+          'Na Coleção em lista, arraste à esquerda. Ou, na ficha, toque no lápis. Excluir fica no rodapé da edição. O perfume sai dos dois celulares.',
+        ],
       },
     ],
   },
@@ -386,7 +395,7 @@ export const temas = () => [
       {
         t: 'Voltar a uma data anterior',
         p: [
-          'Em Ajustes, veja Backups anteriores e toque no dia.',
+          'Em Ajustes > Backup e arquivos, veja Backups anteriores e toque no dia.',
           'Escolha o horário. Cada um diz o que mudou.',
           'Escolha Juntar ou Substituir.',
         ],
@@ -396,7 +405,7 @@ export const temas = () => [
       {
         t: 'Backup em arquivo',
         x: [
-          'Salvar arquivo guarda dados e fotos em Arquivos, no OneDrive ou onde preferir. Restaurar recupera tudo.',
+          'Em Ajustes > Backup e arquivos, Salvar arquivo guarda dados e fotos em Arquivos, no OneDrive ou onde preferir. Restaurar recupera tudo.',
         ],
       },
       {
@@ -476,7 +485,7 @@ export const temas = () => [
       },
       {
         t: 'Aparece Falta enviar',
-        x: ['Há alterações só neste celular. Confira a internet e toque em Sincronizar agora, em Ajustes.'],
+        x: ['Há alterações só neste celular. Confira a internet e toque em Sincronizar, em Ajustes.'],
         v: ['Abrir Ajustes', 'ajustes'],
       },
       {
@@ -537,6 +546,7 @@ export const DICAS = () => ({
     [
       ['Achar', 'Digite nome, marca ou nota. Com 60 ou mais, há letras na lateral.'],
       ['Fotos ou lista', 'Use os botões ao lado do total. Na lista, toque no valor para mudar.'],
+      ['Esconder valores', 'Toque no olho. Some em todo o app, até você tocar de novo.'],
       ['Arrastar na lista', 'À direita, editar. À esquerda, excluir.'],
       ['Filtrar e ordenar', 'O botão ao lado da busca. Ali também fica 2 ou 3 fotos por linha.'],
       ['Completar', 'Aparece quando falta valor, foto ou nota. Leva ao que falta.'],
@@ -557,9 +567,9 @@ export const DICAS = () => ({
     'Como usar Ajustes',
     [
       ['Backup', 'Tudo salvo quer dizer que a coleção está no GitHub.'],
-      ['Arquivo', 'Salvar arquivo guarda uma cópia. Restaurar recupera.'],
+      ['Backup e arquivos', 'Sincronização automática, cópia em arquivo e backups anteriores.'],
       ['Conexões', 'Onde ficam as chaves do GitHub e da IA.'],
-      ['Aparência', 'Claro, escuro ou automático. Vale só para este celular.'],
+      ['Aparência', 'Automático segue o celular. A escolha vale só para este.'],
       ['Versão nova', 'Toque em Procurar atualização.'],
     ],
   ],
@@ -596,10 +606,11 @@ export const DICAS = () => ({
   organizar: [
     'Como organizar',
     [
-      ['Ver o que falta', 'Cada linha mostra quantos perfumes estão sem aquele dado.'],
+      ['Ver o que falta', 'Só aparece o que tem algo a resolver. O resto fica em Em dia.'],
       ['Completar', 'Toque na linha e preencha ali mesmo, um depois do outro.'],
       ['Pausar', 'Pare a IA quando quiser. O que já foi preenchido fica salvo.'],
       ['Repetidos', 'Confira cada par: junte os iguais ou mantenha separados.'],
+      ['Ocasiões', 'Toque em uma para marcar vários perfumes de uma vez.'],
       ['Marcas', 'Se a mesma marca tem dois nomes, escolha o certo.'],
     ],
   ],
@@ -621,6 +632,15 @@ export const DICAS = () => ({
       ['Desligar', 'O botão vale só para este celular.'],
     ],
   ],
+  copias: [
+    'Backup e arquivos',
+    [
+      ['Automático', 'Cada alteração vai sozinha para o seu repositório.'],
+      ['Salvar arquivo', 'Guarda dados e fotos em Arquivos ou onde preferir.'],
+      ['Restaurar', 'Recupera tudo de um arquivo salvo.'],
+      ['Backups anteriores', 'Toque em um dia para voltar a ele.'],
+    ],
+  ],
   backups: [
     'Como usar os backups',
     [
@@ -634,6 +654,7 @@ export const DICAS = () => ({
     'Como usar Conexões',
     [
       ['Criar a chave', 'Toque em Como criar esta chave e siga os passos.'],
+      ['Mudar', 'Uma conexão pronta fica em uma linha. Toque em Mudar para trocar a chave ou remover.'],
       ['Colar', 'Cole uma vez em cada celular e toque em Testar e salvar.'],
       ['Proteger', 'A chave fica só neste celular. Não mande a ninguém, nem em print.'],
     ],

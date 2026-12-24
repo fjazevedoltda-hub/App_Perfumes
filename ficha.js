@@ -6,7 +6,7 @@ import { percursoDa } from './listas.js';
 import { cartaoDeFoto, opcaoDeLista } from './sugestoes.js';
 import { duvida } from './telaguia.js';
 import { quandoUsou, verNota } from './historico.js';
-import { mudaValor } from './valor.js';
+import { mudaValor, semValores } from './valor.js';
 import { ajusta } from './recorte.js';
 import { go, back, ask, toast, fail, frame, arrow } from './ui.js';
 import {
@@ -117,7 +117,7 @@ export function ficha(id) {
             el('small', { text: titulo }),
             el('span', { class: 'num vago', text: vago }),
           );
-    const capa = frame(perfume, 172, 'capa'),
+    const capa = frame(perfume, 124, 'capa'),
       col = perfume.lista === 'colecao',
       dias = Dados.diasDeUso(perfume),
       hoje = perfume.usos[stamp()] > 0;
@@ -139,8 +139,14 @@ export function ficha(id) {
           }),
         }),
       );
-    capa.append(
-      el(
+    // Alto da tela: Voltar, Anterior e Próximo, ajuda e Editar.
+    const seta = (nome, desenho, passo, fim) =>
+        el(
+          'button',
+          { type: 'button', class: 'redondo', 'aria-label': nome, disabled: fim, onclick: () => vai(passo) },
+          arrow(desenho, 20),
+        ),
+      barra = el(
         'div',
         { class: 'barra' },
         el(
@@ -148,6 +154,20 @@ export function ficha(id) {
           { type: 'button', class: 'redondo', 'aria-label': 'Voltar', onclick: () => back(perfume.lista) },
           arrow('M15 5l-7 7 7 7'),
         ),
+        ids.length > 1
+          ? el(
+              'div',
+              { class: 'passa' },
+              seta('Anterior', 'M15 5l-7 7 7 7', -1, posicao === 0),
+              el(
+                'span',
+                { class: 'suave' },
+                `${posicao + 1} de ${ids.length}`,
+                rotulo && el('small', { text: 'em ' + rotulo }),
+              ),
+              seta('Próximo', 'M9 5l7 7-7 7', 1, posicao === ids.length - 1),
+            )
+          : el('span'),
         el(
           'span',
           { class: 'linha' },
@@ -158,8 +178,7 @@ export function ficha(id) {
             arrow(PEN, 20),
           ),
         ),
-      ),
-    );
+      );
 
     // Ação que altera o perfume. mudanca recebe o perfume atual e devolve os campos novos.
     const muda = mudanca =>
@@ -194,7 +213,7 @@ export function ficha(id) {
             ),
           ),
         ),
-        el('span', { class: 'suave', text: perfume[k] ? nomes[perfume[k] - 1] : 'Toque para avaliar' }),
+        el('span', { class: 'suave', text: perfume[k] ? nomes[perfume[k] - 1] : 'Avaliar' }),
       );
     const custo =
       perfume.preco !== null && dias.length
@@ -238,50 +257,48 @@ export function ficha(id) {
             ),
         ),
       );
+    // Quando usar é o que mais pesa na sugestão: fica logo depois da pirâmide.
+    const quandoUsar =
+      col &&
+      el(
+        'section',
+        {},
+        el('h2', { text: 'Quando usar', style: 'margin-bottom:10px' }),
+        el(
+          'div',
+          { class: 'ocasioes' },
+          Dados.OCASIOES.map(ocasiao =>
+            el('button', {
+              type: 'button',
+              'aria-pressed': String(perfume.ocasioes.includes(ocasiao)),
+              text: ocasiao,
+              onclick: muda(atual => ({
+                ocasioes: atual.ocasioes.includes(ocasiao)
+                  ? atual.ocasioes.filter(x => x !== ocasiao)
+                  : [...atual.ocasioes, ocasiao],
+              })),
+            }),
+          ),
+        ),
+      );
     box.replaceChildren(
-      capa,
+      barra,
       el(
         'div',
         { class: 'corpof' },
-        ids.length > 1 &&
-          el(
-            'div',
-            { class: 'passa' },
-            el(
-              'button',
-              {
-                type: 'button',
-                class: 'redondo',
-                'aria-label': 'Anterior',
-                disabled: posicao === 0,
-                onclick: () => vai(-1),
-              },
-              arrow('M15 5l-7 7 7 7', 20),
-            ),
-            el('span', {
-              class: 'suave',
-              text: `${posicao + 1} de ${ids.length}${rotulo ? ', em ' + rotulo : ''}`,
-            }),
-            el(
-              'button',
-              {
-                type: 'button',
-                class: 'redondo',
-                'aria-label': 'Próximo',
-                disabled: posicao === ids.length - 1,
-                onclick: () => vai(1),
-              },
-              arrow('M9 5l7 7-7 7', 20),
-            ),
-          ),
         el(
           'div',
-          {},
-          el('h1', { style: 'font-size:28px;line-height:33px', text: perfume.nome }),
-          el('span', {
-            class: 'suave',
-            text: [resumo(perfume), Dados.fam(perfume).toLowerCase()].filter(Boolean).join(', '),
-          }),
+          { class: 'cabeca-ficha' },
+          capa,
+          el(
+            'div',
+            {},
+            el('h1', { text: perfume.nome }),
+            el('span', {
+              class: 'suave',
+              text: [resumo(perfume), Dados.fam(perfume).toLowerCase()].filter(Boolean).join(', '),
+            }),
+          ),
         ),
         col &&
           el(
@@ -318,10 +335,10 @@ export function ficha(id) {
         col &&
           el(
             'div',
-            { class: 'dados' },
+            { class: 'dados' + (semValores() ? ' dois' : '') },
             dado(dias.length, dias.length === 1 ? 'uso' : 'usos'),
             dado(dias.length ? dataCurta(dias.at(-1)) : 'Nunca', 'último uso'),
-            dado(custo, 'por uso'),
+            !semValores() && dado(custo, 'por uso'),
           ),
         el(
           'section',
@@ -380,6 +397,7 @@ export function ficha(id) {
                 botao('neutro', '', 'Digitar as notas', edit),
               ),
         ),
+        quandoUsar,
         col && quandoUsou(perfume),
         grupoDeParecidos(col ? 'Parecidos na coleção' : 'Parecidos que você já tem', comNotas),
         grupoDeParecidos(col ? 'Mesma fragrância' : 'Mesma fragrância, na coleção', soFamilia),
@@ -397,50 +415,30 @@ export function ficha(id) {
             ]),
             medida('projecao', 'Projeção', ['Muito suave', 'Suave', 'Moderada', 'Forte', 'Muito forte']),
           ),
-        col &&
-          el(
-            'section',
-            {},
-            el('h2', { text: 'Quando usar', style: 'margin-bottom:10px' }),
-            el(
-              'div',
-              { class: 'ocasioes' },
-              Dados.OCASIOES.map(ocasiao =>
-                el('button', {
-                  type: 'button',
-                  'aria-pressed': String(perfume.ocasioes.includes(ocasiao)),
-                  text: ocasiao,
-                  onclick: muda(atual => ({
-                    ocasioes: atual.ocasioes.includes(ocasiao)
-                      ? atual.ocasioes.filter(x => x !== ocasiao)
-                      : [...atual.ocasioes, ocasiao],
-                  })),
-                }),
-              ),
-            ),
-          ),
         col
-          ? el(
-              'div',
-              { class: 'par' },
-              valor(
-                perfume.unidades > 1 ? 'Valor pago (total)' : 'Valor pago',
-                perfume.preco === null ? null : money(perfume.preco),
-                'Informar',
-                () => mudaValor(id).catch(fail),
-              ),
-              valor(
-                perfume.unidades > 1 ? 'Valor atual (cada)' : 'Valor atual',
-                perfume.atual === null ? null : money(perfume.atual),
-                'Informar',
-              ),
-            )
+          ? !semValores() &&
+              el(
+                'div',
+                { class: 'par' },
+                valor(
+                  perfume.unidades > 1 ? 'Valor pago (total)' : 'Valor pago',
+                  perfume.preco === null ? null : money(perfume.preco),
+                  'Informar',
+                  () => mudaValor(id).catch(fail),
+                ),
+                valor(
+                  perfume.unidades > 1 ? 'Valor atual (cada)' : 'Valor atual',
+                  perfume.atual === null ? null : money(perfume.atual),
+                  'Informar',
+                ),
+              )
           : el(
               'div',
               { class: 'par' },
-              valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar', () =>
-                mudaValor(id).catch(fail),
-              ),
+              !semValores() &&
+                valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar', () =>
+                  mudaValor(id).catch(fail),
+                ),
               valor('Prioridade', perfume.prioridade[0].toUpperCase() + perfume.prioridade.slice(1)),
             ),
         perfume.obs &&

@@ -184,7 +184,7 @@ export function inicio() {
   // Janela "Por que este?".
   async function porque(sugestao, instante, clima) {
     const resposta = await ask({
-      cls: 'folha',
+      cls: 'folha' + (instante.amanha ? '' : ' par-no-alto'),
       title: `Por que ${sugestao.p.nome}?`,
       body: [
         ...sugestao.linhas

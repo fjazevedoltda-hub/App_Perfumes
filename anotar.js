@@ -15,9 +15,10 @@ export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'
 export const data = dia => new Date(dia + 'T12:00');
 
 const PERIODOS = [
-    ['manha', 'De manhã'],
-    ['tarde', 'À tarde'],
-    ['noite', 'À noite'],
+    ['manha', 'Manhã'],
+    ['tarde', 'Tarde'],
+    ['noite', 'Noite'],
+    ['', 'Horário'], // sem horário anotado
   ],
   QUANTIDADES = [5, 10, 15, 20], // opções de quantas sugestões mostrar
   LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21',
@@ -26,28 +27,15 @@ const PERIODOS = [
 // Quantas sugestões mostrar (10, se a pessoa não mudou). A escolha fica guardada neste celular.
 const quantidade = () => (QUANTIDADES.includes(Number(pref('sugestoes'))) ? Number(pref('sugestoes')) : 10);
 
-// Grupo de botões em que só um fica marcado. muda recebe o valor escolhido, ou '' se desmarcou.
-// Com fixo, sempre há um marcado.
-function escolhe(rotulo, opcoes, atual, muda, fixo = false) {
-  const grupo = el(
-    'div',
-    { class: 'ocasioes', role: 'group', 'aria-label': rotulo },
-    opcoes.map(([valor, texto]) =>
-      el('button', {
-        type: 'button',
-        'aria-pressed': String(valor === atual),
-        text: texto,
-        onclick: evento => {
-          atual = atual === valor && !fixo ? '' : valor;
-          [...grupo.children].forEach(botao =>
-            botao.setAttribute('aria-pressed', String(botao === evento.currentTarget && !!atual)),
-          );
-          muda(atual);
-        },
-      }),
-    ),
+// Escolha em uma linha só, como no Início. opcoes: [valor, texto]. muda recebe o valor escolhido.
+function escolhe(rotulo, opcoes, atual, muda) {
+  const campo = el(
+    'select',
+    { class: 'onde', 'aria-label': rotulo, onchange: () => muda(campo.value) },
+    opcoes.map(([valor, texto]) => el('option', { value: valor, text: texto })),
   );
-  return grupo;
+  campo.value = atual;
+  return campo;
 }
 
 // Pontua a coleção para um dia, período e ocasião. Devolve {lista, texto, momento, perfumes}:
@@ -123,11 +111,10 @@ export async function quando({ dia, p: perfume, ocasiao: ocasiaoInicial = '' }) 
   quantas.value = String(quantidade());
   const corpo = el(
     'div',
-    { class: 'anotar' },
+    { class: 'anotar', tabindex: -1, autofocus: true }, // o foco não vai para o primeiro campo ao abrir
     el(
       'div',
-      { class: 'campo' },
-      'Quando?',
+      { class: 'quando' },
       escolhe(
         'Dia',
         [
@@ -141,21 +128,14 @@ export async function quando({ dia, p: perfume, ocasiao: ocasiaoInicial = '' }) 
           novoDia = valor === 'outro' ? campoDia.value : valor;
           desenha();
         },
-        true,
       ),
-      campoDia,
       escolhe('Horário', PERIODOS, periodo, valor => {
         periodo = valor;
         desenha();
       }),
-    ),
-    el(
-      'div',
-      { class: 'campo' },
-      'Para onde você foi?',
       escolhe(
-        'Para onde você foi?',
-        SAIDAS.map(opcao => [opcao, opcao]),
+        'Para onde você foi',
+        [...SAIDAS.map(opcao => [opcao, opcao]), ['', 'Ocasião']],
         ocasiao,
         valor => {
           ocasiao = valor;
@@ -163,6 +143,7 @@ export async function quando({ dia, p: perfume, ocasiao: ocasiaoInicial = '' }) 
         },
       ),
     ),
+    campoDia,
     el(
       'section',
       {},

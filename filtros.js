@@ -2,10 +2,10 @@
 import { el, plural, stamp, daysBetween } from './util.js';
 import * as Dados from './dados.js';
 import { marcasDe, chaveDaMarca } from './marcas.js';
-import { ask } from './ui.js';
+import { ask, arrow } from './ui.js';
 
 export const PARADO = 90; // dias sem uso para um perfume ser considerado parado
-const VISIVEIS = 3; // opções mostradas antes de "Mais"
+const VISIVEIS = 11; // opções mostradas antes de "Mais"
 
 // Dias desde o último uso, ou desde o cadastro se nunca foi usado.
 export function diasSemUso(perfume, hoje = stamp()) {
@@ -137,7 +137,8 @@ export async function escolheFiltros(perfumes, tela, escolhas = []) {
   const escolhidos = Object.fromEntries(
       Object.entries(ligados[tela]).map(([grupo, valores]) => [grupo, new Set(valores)]),
     ),
-    abertos = new Set(); // grupos em que a pessoa tocou em "Mais"
+    abertos = new Set(), // grupos em que a pessoa tocou em "Mais"
+    estendidos = new Set(); // grupos abertos: fechados, mostram só o que está marcado
   const corpo = el('div', { class: 'filtros' });
 
   // Redesenha os botões e a quantidade no botão principal.
@@ -172,36 +173,55 @@ export async function escolheFiltros(perfumes, tela, escolhas = []) {
             ? opcoes
             : opcoes.filter(([valor], i) => i < VISIVEIS || escolhidos[grupo].has(valor)),
           faltam = opcoes.length - mostradas.length;
+        const aberto = estendidos.has(grupo),
+          marcados = opcoes.filter(([valor]) => escolhidos[grupo].has(valor)).map(([, texto]) => texto);
         return el(
           'section',
-          {},
-          el('h3', { text: GRUPOS[grupo].titulo }),
+          { class: 'grupo-filtro' },
           el(
-            'div',
-            { class: 'ocasioes', role: 'group', 'aria-label': GRUPOS[grupo].titulo },
-            mostradas.map(([valor, texto]) =>
-              el('button', {
-                type: 'button',
-                'aria-pressed': String(escolhidos[grupo].has(valor)),
-                text: texto,
-                onclick: () => {
-                  if (!escolhidos[grupo].delete(valor)) escolhidos[grupo].add(valor);
-                  desenha();
-                },
-              }),
-            ),
-            faltam > 0 &&
-              el('button', {
-                type: 'button',
-                class: 'mais',
-                'aria-label': `Mais ${faltam} em ${GRUPOS[grupo].titulo}`,
-                text: 'Mais ' + faltam,
-                onclick: () => {
-                  abertos.add(grupo);
-                  desenha();
-                },
-              }),
+            'button',
+            {
+              type: 'button',
+              'aria-expanded': String(aberto),
+              onclick: () => {
+                if (!estendidos.delete(grupo)) estendidos.add(grupo);
+                desenha();
+              },
+            },
+            el('b', { text: GRUPOS[grupo].titulo }),
+            el('span', {
+              class: marcados.length ? 'marcados' : 'suave',
+              text: marcados.join(', ') || 'Todos',
+            }),
+            arrow('M6 9l6 6 6-6', 20),
           ),
+          aberto &&
+            el(
+              'div',
+              { class: 'ocasioes', role: 'group', 'aria-label': GRUPOS[grupo].titulo },
+              mostradas.map(([valor, texto]) =>
+                el('button', {
+                  type: 'button',
+                  'aria-pressed': String(escolhidos[grupo].has(valor)),
+                  text: texto,
+                  onclick: () => {
+                    if (!escolhidos[grupo].delete(valor)) escolhidos[grupo].add(valor);
+                    desenha();
+                  },
+                }),
+              ),
+              faltam > 0 &&
+                el('button', {
+                  type: 'button',
+                  class: 'mais',
+                  'aria-label': `Mais ${faltam} em ${GRUPOS[grupo].titulo}`,
+                  text: 'Mais ' + faltam,
+                  onclick: () => {
+                    abertos.add(grupo);
+                    desenha();
+                  },
+                }),
+            ),
         );
       }),
     );

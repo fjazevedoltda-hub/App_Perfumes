@@ -14,7 +14,7 @@ import {
 } from './filtros.js';
 import { duvida } from './telaguia.js';
 import { semDado } from './organizar.js';
-import { mudaValor } from './valor.js';
+import { mudaValor, semValores, olho } from './valor.js';
 import { arrasta } from './gesto.js';
 import { frame, arrow, fail, indice, toast, confirmBox, go } from './ui.js';
 import {
@@ -90,7 +90,7 @@ const abreFiltros = tela =>
             opcoes: [
               ['tres', '3 por linha'],
               ['duas', '2 por linha'],
-              ['lista', 'Lista com valor'],
+              ['lista', semValores() ? 'Lista' : 'Lista com valor'],
             ],
             valor: vista(),
             guarda: mudaVista,
@@ -99,7 +99,10 @@ const abreFiltros = tela =>
       : []),
     {
       titulo: 'Ordem',
-      opcoes: DA_TELA[tela].map(ordem => [ordem, ORDENS[ordem][0]]),
+      // Com os valores escondidos, a ordem por valor sai, a menos que já seja a escolhida.
+      opcoes: DA_TELA[tela]
+        .filter(ordem => ordem !== 'valor' || !semValores() || ordemDa(tela) === 'valor')
+        .map(ordem => [ordem, ORDENS[ordem][0]]),
       valor: ordemDa(tela),
       guarda: ordem => pref('ordem-' + tela, ordem),
     },
@@ -179,7 +182,12 @@ function cabecalho(tela, titulo, aoMudar) {
     'div',
     { class: 'cabeca' },
     el('div', { class: 'linha' }, el('h1', { class: 'medio', text: titulo }), duvida(tela)),
-    el('div', { class: 'linha' }, total, tela === 'colecao' && troca),
+    el(
+      'div',
+      { class: 'linha' },
+      el('div', { class: 'total' }, total, olho(aoMudar)),
+      tela === 'colecao' && troca,
+    ),
   );
 
   // Atualiza o total e os filtros ligados. atalho: um botão da tela já mostra o filtro ligado.
@@ -192,7 +200,7 @@ function cabecalho(tela, titulo, aoMudar) {
         ? `${visiveis.length} de ${todos.length} perfumes`
         : plural(todos.length, 'perfume', 'perfumes'),
       unidades > visiveis.length ? unidades + ' unidades' : '',
-      money(somaPrecos(visiveis)),
+      !semValores() && money(somaPrecos(visiveis)),
     ]
       .filter(Boolean)
       .join(', ');
@@ -279,13 +287,14 @@ const linhaDe = (perfume, acao) =>
       ),
     ),
     // Tocar no valor muda só ele, sem abrir a edição.
-    el('button', {
-      type: 'button',
-      class: 'valor-linha' + (perfume.preco === null ? ' falta-valor' : ''),
-      'aria-label': `Mudar o valor de ${perfume.nome}`,
-      text: perfume.preco === null ? 'Pôr valor' : money(perfume.preco),
-      onclick: () => mudaValor(perfume.id).catch(fail),
-    }),
+    !semValores() &&
+      el('button', {
+        type: 'button',
+        class: 'valor-linha' + (perfume.preco === null ? ' falta-valor' : ''),
+        'aria-label': `Mudar o valor de ${perfume.nome}`,
+        text: perfume.preco === null ? 'Pôr valor' : money(perfume.preco),
+        onclick: () => mudaValor(perfume.id).catch(fail),
+      }),
     acao,
   );
 
@@ -358,7 +367,7 @@ export function colecao() {
       faltam = Object.keys(nomes)
         .map(chave => [chave, semDado(chave).length])
         .filter(par => par[1]);
-    faltas.hidden = !inteira || !faltam.length;
+    faltas.hidden = !inteira || !faltam.length || semValores(); // escondido: a coleção está sendo mostrada a alguém
     faltas.href = '#organizar' + (faltam.length === 1 ? '/' + faltam[0][0] : '');
     faltas.replaceChildren(
       el('span', {
@@ -446,7 +455,7 @@ export function colecao() {
     const todos = Dados.list('colecao'),
       visiveis = visiveisDa('colecao'),
       emLista = vista() === 'lista';
-    dica.hidden = !emLista || !visiveis.length || pref('sabe-arrastar') === '1';
+    dica.hidden = semValores() || !emLista || !visiveis.length || pref('sabe-arrastar') === '1';
     if (!soBusca) atalhoLigado = desenhaAtalhos(todos);
     topo.atualiza(todos, visiveis, atalhoLigado);
     desenhaFaltas(visiveis.length === todos.length);
@@ -617,7 +626,7 @@ export function desejos() {
               el('b', { text: NOMES[prioridade] }),
               el('span', { class: 'suave', text: plural(perfumes.length, 'perfume', 'perfumes') }),
             ),
-            el('strong', { text: money(somaPrecos(perfumes)) }),
+            el('strong', { text: semValores() ? '' : money(somaPrecos(perfumes)) }),
             arrow(DESCE, 20),
           ),
           aberto && tabela(perfumes),

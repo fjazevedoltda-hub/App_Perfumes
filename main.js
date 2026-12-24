@@ -28,6 +28,7 @@ function screen(rota) {
   const [tela, id, parte] = rota.split('/');
   if (tela === 'desejos') return Listas.desejos();
   if (tela === 'ajustes' || tela === 'backup') return Telas.backup();
+  if (tela === 'copias') return Telas.copias();
   if (tela === 'backups') return backups(id);
   if (tela === 'guiado') return Inicio.guiado();
   if (tela === 'clima') return Inicio.clima();
@@ -62,7 +63,7 @@ function draw() {
   app.replaceChildren(...[].concat(nova.node).filter(Boolean));
   const base = rota.split('/')[0],
     telaCheia =
-      /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar|ajuda|passos|backups)$/.test(
+      /^(ficha|novo|editar|conexoes|guiado|clima|aprendi|sugestoes|varios|organizar|ajuda|passos|copias|backups)$/.test(
         base,
       );
   $('nav').hidden = telaCheia;

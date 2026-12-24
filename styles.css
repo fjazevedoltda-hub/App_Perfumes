@@ -429,39 +429,35 @@ svg {
 }
 
 /* ========== FICHA DO PERFUME: capa, estrelas, valores e pirâmide ========== */
-.capa {
-  position: relative;
-  flex: none;
-  height: calc(206px + var(--topo));
-  margin: calc(-1 * var(--topo)) -20px 0;
-  padding: var(--topo) 12px 0;
-  border-radius: 0;
-}
-.capa .barra {
-  position: absolute;
-  z-index: 1;
-  top: var(--topo);
-  left: 12px;
-  right: 12px;
+.barra {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 4px;
 }
-/* Contorno para os botões aparecerem também sobre foto de fundo branco. */
-.capa .redondo {
-  box-shadow:
-    0 0 0 1px rgba(16, 49, 47, 0.12),
-    0 2px 8px rgba(16, 49, 47, 0.24);
+.barra .linha {
+  gap: 0;
 }
-.capa .frasco {
-  margin-top: -14px;
+.cabeca-ficha {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.cabeca-ficha h1 {
+  font-size: 22px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+.capa {
+  position: relative;
+  height: 148px;
+  border-radius: 18px;
+}
+.capa img {
+  object-fit: contain; /* a foto aparece inteira */
 }
 .corpof {
-  position: relative;
-  z-index: 1;
-  margin: -36px -20px 0;
-  padding: 20px 20px 0;
-  border-radius: 24px 24px 0 0;
-  background: var(--fundo);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -926,7 +922,7 @@ dialog.folha form > p {
 
 /* ========== AJUSTES E CONEXÕES ========== */
 .estado {
-  padding: 20px;
+  padding: 16px;
   border-radius: 18px;
   background: var(--destaque);
   color: #fff;
@@ -1010,11 +1006,6 @@ dialog.folha form > p {
 .erro {
   color: var(--erro);
   font-weight: 600;
-}
-.versao {
-  text-align: center;
-  font-size: 13px;
-  color: var(--suave);
 }
 
 /* ========== MENU, AVISO NO PÉ DA TELA E FAIXA DE VERSÃO NOVA ========== */
@@ -1248,7 +1239,7 @@ dialog .botoes {
 }
 .medida {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) 104px;
+  grid-template-columns: 74px minmax(0, 1fr) 96px;
   gap: 10px;
   align-items: center;
   min-height: 46px;
@@ -2243,6 +2234,7 @@ div.conferir {
 .completar.marca,
 .completar.valor {
   grid-template-columns: minmax(0, 1fr) 128px;
+  border-radius: 0;
 }
 .completar input {
   width: 100%;
@@ -2279,15 +2271,28 @@ div.conferir {
 
 /* ========== FICHA: anterior e próximo ========== */
 .passa {
+  min-width: 0;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 8px;
   align-items: center;
   text-align: center;
 }
+.passa .redondo {
+  background: none;
+}
 .passa .suave {
+  min-width: 48px;
   font-size: 14px;
-  line-height: 19px;
+  line-height: 17px;
+}
+.passa small {
+  display: block;
+  max-width: 96px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Em Adicionar vários há dois botões fixos: o aviso sobe para não cobrir nenhum. */
@@ -2302,19 +2307,18 @@ main:has(.fixo.bloco) ~ .toast {
 .alto-tela .revisao {
   margin-bottom: 0;
 }
+/* Igual em todas as telas: discreto, sem fundo. */
 .duvida {
   flex: none;
   margin-left: auto;
-  color: var(--tinta);
+  background: none;
+  color: var(--suave);
 }
 .duvida b {
   font: 700 20px/24px var(--titulo);
 }
 .alto-tela .duvida {
   margin-block: -10px -8px;
-}
-.capa .duvida + .redondo {
-  margin-left: 0;
 }
 .dicas {
   margin: 0;
@@ -2651,10 +2655,12 @@ main:has(.fixo.bloco) ~ .toast {
   font-size: 16px;
   line-height: 21px;
 }
+.cabeca .duvida,
+.alto-tela .duvida {
+  margin-right: -12px;
+}
 .cabeca .duvida {
-  margin: -4px -12px -4px auto;
-  background: none;
-  color: var(--suave);
+  margin-block: -4px;
 }
 .troca-vista {
   flex: none;
@@ -2814,14 +2820,15 @@ main:has(.fixo.bloco) ~ .toast {
   line-height: 21px;
 }
 .nivel {
-  padding: 8px;
+  padding: 3px 8px;
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 4px 6px;
   align-items: start;
 }
 .nome-nivel {
-  min-height: 44px;
+  position: relative;
+  min-height: 36px;
   padding: 0;
   background: none;
   display: grid;
@@ -2838,18 +2845,19 @@ main:has(.fixo.bloco) ~ .toast {
   font-weight: 700;
 }
 .notas-nivel {
-  min-height: 44px;
+  min-height: 36px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 .notas-nivel button {
-  min-height: 44px;
-  padding: 6px 14px;
+  position: relative;
+  min-height: 34px;
+  padding: 4px 11px;
   border-radius: 22px;
   background: var(--fundo);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -2965,11 +2973,6 @@ dialog.ajusta > .palco {
   inset: -6px 0;
 }
 
-.aparencia {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .tema {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -3133,4 +3136,207 @@ dialog.marca-ocasiao > .lista {
   font: inherit;
   font-size: 16px; /* menos que isso, o iPhone aproxima a tela ao tocar */
   font-weight: 600;
+}
+
+/* ========== V3.0: valores escondidos, listas de Ajustes, Organizar, Anotar uso e filtros ========== */
+.notas-nivel button::after,
+.nome-nivel::after {
+  content: ''; /* área de toque maior que o desenho */
+  position: absolute;
+  inset: -5px 0;
+}
+.total {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.olho {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -2px 0;
+  padding: 0;
+  background: none;
+  color: var(--suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dados.dois {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.valor-fechado {
+  padding-block: 4px;
+  flex-direction: row;
+}
+.capa:has(img):not(.ajustada) {
+  background: var(--cartao);
+}
+.anotar > input[type='date'] {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--cartao);
+  font-size: 16px;
+}
+.anotar:focus {
+  outline: 0;
+}
+.estado.curto {
+  padding: 12px 12px 12px 16px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.estado.curto h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 23px;
+}
+.estado.curto p {
+  font-size: 14px;
+  line-height: 18px;
+}
+.estado.curto .btn {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+.itens {
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--cartao);
+}
+.itens > * {
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tinta);
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr) 16px;
+  gap: 12px;
+  align-items: center;
+}
+.itens > * + * {
+  border-top: 1px solid var(--fino);
+}
+.itens b {
+  font-weight: 600;
+}
+.itens .suave {
+  overflow: hidden;
+  font-size: 14px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itens svg {
+  color: var(--suave);
+}
+.em-dia {
+  padding: 0 4px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+}
+.conta-ocasiao {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.conta-ocasiao button {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--cartao);
+  text-align: left;
+}
+.conta-ocasiao strong {
+  display: block;
+  font: 600 22px/26px var(--titulo);
+}
+.conta-ocasiao span {
+  font-size: 14px;
+  line-height: 18px;
+}
+.campos-conexao:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.quando {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px;
+}
+.quando .onde {
+  width: 100%;
+  min-width: 0;
+  padding: 0 26px 0 11px;
+  background-position: right 8px center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 345px) {
+  .quando {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quando .onde:last-child {
+    grid-column: 1 / -1;
+  }
+}
+.par-no-alto .botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.par-no-alto .botoes .btn:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.grupo-filtro {
+  border-radius: 16px;
+  background: var(--cartao);
+}
+.grupo-filtro > button {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  background: none;
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+}
+.grupo-filtro > button b {
+  font-weight: 600;
+}
+.grupo-filtro > button span {
+  overflow: hidden;
+  font-size: 14px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grupo-filtro .marcados {
+  color: var(--acento);
+  font-weight: 600;
+}
+.grupo-filtro > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.grupo-filtro .ocasioes {
+  padding: 0 12px 12px;
+}
+.grupo-filtro .ocasioes button:not([aria-pressed='true'], .mais) {
+  background: var(--fundo);
 }

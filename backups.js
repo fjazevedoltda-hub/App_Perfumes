@@ -1,4 +1,4 @@
-// Backups anteriores: um resumo por dia em Ajustes e a tela com todos os dias e horários
+// Backups anteriores: um resumo por dia em Backup e arquivos e a tela com todos os dias e horários
 import { el, plural, stamp, daysAgo } from './util.js';
 import * as Sync from './sync.js';
 import { duvida } from './telaguia.js';
@@ -6,7 +6,7 @@ import { back, go, toast, arrow } from './ui.js';
 import { run as executar, btn as botao, restaura } from './telas.js';
 
 const SETA = 'M9 5l7 7-7 7',
-  RESUMO = 3, // dias mostrados em Ajustes
+  RESUMO = 3, // dias mostrados em Backup e arquivos
   PAGINAS = 3; // no máximo, quantas buscas fazer para achar esses dias
 // O que já foi buscado no GitHub, do mais novo para o mais antigo.
 let itens = [],
@@ -99,8 +99,8 @@ const quantos = item => (item.total === null ? 'Backup' : plural(item.total, 'pe
 const resumoDoDia = lista =>
   `Último às ${hora(lista[0])}` + (lista.length > 1 ? `, ${lista.length} backups` : '');
 
-// ---------- Ajustes ----------
-// Seção de Ajustes com os últimos dias. Devolve {node, refresh}.
+// ---------- Backup e arquivos ----------
+// Seção com os últimos dias. Devolve {node, refresh}.
 export function resumo() {
   const lista = el('div', { class: 'dias-backup' }),
     node = el('section', { class: 'bloco' }, el('h2', { text: 'Backups anteriores' }), lista);

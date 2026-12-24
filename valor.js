@@ -1,8 +1,35 @@
 // Janela para mudar só o valor de um perfume, sem abrir a edição. Nos desejos, compara com o preço anterior.
 import { el, money, moneyInput, parseMoney, stamp } from './util.js';
 import * as Dados from './dados.js';
-import { ask, toast, frame } from './ui.js';
-import { sub as resumo, field as campo } from './telas.js';
+import { ask, toast, frame, arrow } from './ui.js';
+import { sub as resumo, field as campo, pref } from './telas.js';
+
+// ---------- Esconder valores ----------
+const OLHO = 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
+
+// A pessoa escondeu os valores neste celular? Toda tela que mostra dinheiro pergunta aqui.
+// Os valores continuam salvos e no backup. Não é uma proteção: o olho mostra tudo de novo.
+export const semValores = () => pref('esconde-valores') === '1';
+
+// Botão do olho, ao lado do total. aoMudar redesenha a tela.
+export function olho(aoMudar) {
+  const botao = el('button', {
+      type: 'button',
+      class: 'olho',
+      onclick: () => {
+        pref('esconde-valores', semValores() ? '' : '1');
+        desenha();
+        aoMudar();
+        toast(semValores() ? 'Valores escondidos em todo o app.' : 'Valores à vista.');
+      },
+    }),
+    desenha = () => {
+      botao.setAttribute('aria-label', semValores() ? 'Mostrar valores' : 'Esconder valores');
+      botao.replaceChildren(arrow(OLHO + (semValores() ? 'M4 20L20 4' : ''), 22));
+    };
+  desenha();
+  return botao;
+}
 
 // Data curta de "2026-12-02": "02/12". De outro ano, com o ano.
 const dataDe = dia => {

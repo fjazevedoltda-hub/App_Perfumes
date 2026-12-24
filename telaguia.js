@@ -115,7 +115,9 @@ function passos() {
     [
       marcados >= MARCADOS || (colecao.length > 0 && marcados === colecao.length),
       'Marcar Quando usar',
-      `${marcados} de ${Math.min(MARCADOS, colecao.length || MARCADOS)} perfumes, na ficha`,
+      marcados >= MARCADOS
+        ? plural(marcados, 'perfume marcado', 'perfumes marcados')
+        : `${marcados} de ${Math.min(MARCADOS, colecao.length || MARCADOS)} perfumes, na ficha`,
       'Marcar',
       marca,
     ],

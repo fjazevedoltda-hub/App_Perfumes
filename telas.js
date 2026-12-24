@@ -12,8 +12,12 @@ import {
   photoForAI,
   stamp,
 } from './util.js';
+import { semValores } from './valor.js';
 import * as Dados from './dados.js';
 import * as Sync from './sync.js';
+import * as Clima from './clima.js';
+import * as Aprender from './aprender.js';
+import { semDado } from './organizar.js';
 import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
 import { ajusta as ajustaFoto, corta } from './recorte.js';
@@ -101,7 +105,7 @@ function pergunta({ a, b, urlB = '', onde, conferindo = false }) {
       frame(perfume, 92, '', endereco),
       el('strong', { text: perfume.nome }),
       el('span', { class: 'suave', text: resumo(perfume) }),
-      el('b', { text: perfume.preco === null ? 'Sem valor' : money(perfume.preco) }),
+      !semValores() && el('b', { text: perfume.preco === null ? 'Sem valor' : money(perfume.preco) }),
     );
 
   // Texto "Cadastrado hoje".
@@ -769,7 +773,27 @@ export function form(rota, id, lista) {
     fAtual = campo('Valor atual (R$)', entradas.atual),
     fPrior = campo('Prioridade', entradas.prioridade),
     fUn = campo('Unidades', entradas.unidades),
-    rotPreco = el('span', {});
+    rotPreco = el('span', {}),
+    fPreco = campo(rotPreco, entradas.preco),
+    // Com os valores escondidos, os campos só aparecem se a pessoa pedir.
+    fechado =
+      semValores() &&
+      el(
+        'div',
+        { class: 'caixa linha valor-fechado' },
+        el('span', { text: 'Valor escondido' }),
+        el('button', {
+          type: 'button',
+          class: 'link',
+          text: 'Mostrar',
+          onclick: () => {
+            fechado.hidden = true;
+            fPreco.hidden = false;
+            fAtual.hidden = valores.lista !== 'colecao';
+          },
+        }),
+      );
+  fPreco.hidden = !!fechado;
   const lados = [];
   // Botões "Já tenho" e "Quero comprar".
   const dupla = () => {
@@ -793,7 +817,7 @@ export function form(rota, id, lista) {
     lados.forEach(b =>
       b.forEach((x, i) => x.setAttribute('aria-pressed', String((i === 0) === (l === 'colecao')))),
     );
-    fAtual.hidden = l !== 'colecao';
+    fAtual.hidden = l !== 'colecao' || !!(fechado && !fechado.hidden);
     fPrior.hidden = l !== 'desejos';
     rot();
     salvar.textContent = id
@@ -970,7 +994,8 @@ export function form(rota, id, lista) {
       dupla(),
       el('div', { class: 'par nm' }, campo('Nome', entradas.nome), campo('Marca', entradas.marca)),
       el('div', { class: 'campo' }, el('span', { text: 'Volume' }), volumes, entradas.ml, faltaMl),
-      campo(rotPreco, entradas.preco),
+      fechado,
+      fPreco,
       el(
         'section',
         { class: 'caixa notas' },
@@ -1163,11 +1188,12 @@ async function comprei(perfume) {
           el('strong', { text: perfume.nome }),
           el('span', { class: 'suave', text: resumo(perfume) }),
           perfume.preco !== null &&
+            !semValores() &&
             el('span', { class: 'suave', text: 'Preço nos desejos: ' + money(perfume.preco) }),
         ),
       ),
-      campo('Quanto você pagou? (R$)', pago),
-    ],
+      !semValores() && campo('Quanto você pagou? (R$)', pago), // escondido: fica o preço que já estava
+    ].filter(Boolean),
     buttons: [
       { label: 'Salvar na coleção', value: 'ok' },
       { label: 'Ainda não comprei', value: '', kind: 'neutro' },
@@ -1179,7 +1205,7 @@ async function comprei(perfume) {
 // Atalho de arrastar um desejo para a direita. Com preço, passa direto, e o preço vira o valor pago.
 // Sem preço, pergunta quanto a pessoa pagou; ela pode deixar para depois.
 async function guarda(perfume) {
-  if (perfume.preco !== null) return passa(perfume, perfume.preco);
+  if (perfume.preco !== null || semValores()) return passa(perfume, perfume.preco);
   const pago = el('input', {
       class: 'valor-grande',
       inputmode: 'decimal',
@@ -1271,12 +1297,7 @@ function aparencia() {
         botao.setAttribute('aria-pressed', String(botao.value === self.TEMA.escolha())),
       );
   marca();
-  return el(
-    'div',
-    { class: 'aparencia' },
-    el('div', { class: 'dupla tema', role: 'group', 'aria-label': 'Aparência' }, botoes),
-    el('p', { class: 'suave pequeno', text: 'Automático segue o modo claro ou escuro do celular.' }),
-  );
+  return el('div', { class: 'dupla tema', role: 'group', 'aria-label': 'Aparência' }, botoes);
 }
 
 // Botão "Procurar atualização".
@@ -1321,9 +1342,127 @@ async function restaura(origemDosDados, origem) {
   );
 }
 
+// Situação do backup, no alto de Ajustes. Com tudo certo, cabe em uma linha; com problema, explica e mostra o que fazer.
+function situacao() {
+  const { conf, busy, kind, error, dirty, last, ruins } = Sync.state,
+    sincroniza = executar(async () => {
+      await Sync.sync();
+      toast('Tudo sincronizado.');
+    }),
+    guiado = () => go('guiado');
+  if (!conf)
+    return [
+      'Só neste celular',
+      'Conecte ao GitHub para ter backup automático e usar a coleção nos dois celulares.',
+      'Ligar o backup',
+      guiado,
+    ];
+  if (busy) return ['Sincronizando…', 'Pode continuar usando.', 'Sincronizar', sincroniza, true];
+  if (kind === 'key') return ['Precisa de atenção', error, 'Corrigir passo a passo', guiado];
+  if (error) return [dirty ? 'Falta enviar' : 'Não sincronizado', error, 'Tentar de novo', sincroniza];
+  if (dirty) return ['Falta enviar', 'Alterações só neste celular', 'Sincronizar', sincroniza, true];
+  if (ruins)
+    return [
+      'Tudo salvo',
+      `${plural(ruins, 'foto está danificada', 'fotos estão danificadas')} no GitHub: coloque a foto de novo em Editar.`,
+      'Sincronizar agora',
+      sincroniza,
+    ];
+  const quando = when(last);
+  return ['Tudo salvo', quando[0].toUpperCase() + quando.slice(1), 'Sincronizar', sincroniza, true];
+}
+
+const DIREITA = 'M9 5l7 7-7 7';
+
 // Tela Ajustes.
 export function backup() {
   const estado = el('section', { class: 'estado', 'aria-live': 'polite' }),
+    valores = {}; // texto à direita de cada linha
+
+  // Uma linha: ícone, nome, situação e seta. destino é um endereço ou uma ação.
+  const item = (chave, desenho, nome, destino) => {
+    valores[chave] = el('span', { class: 'suave' });
+    const partes = [arrow(desenho), el('b', { text: nome }), valores[chave], arrow(DIREITA, 16)];
+    return typeof destino === 'string'
+      ? el('a', { href: '#' + destino }, partes)
+      : el('button', { type: 'button', onclick: destino }, partes);
+  };
+
+  // Atualiza a situação do backup e o texto de cada linha.
+  async function refresh() {
+    const [titulo, texto, rotulo, acao, curto] = situacao(),
+      { conf, busy, auto, kind } = Sync.state,
+      todos = Dados.list('colecao'),
+      falta = new Set(['foto', 'marca', 'notas', 'valor'].flatMap(chave => semDado(chave).map(p => p.id)))
+        .size,
+      usos = Aprender.entradas().length,
+      clima = Clima.estado.conf;
+    estado.classList.toggle('curto', !!curto);
+    estado.replaceChildren(
+      el('div', {}, el('h2', { text: titulo }), el('p', { text: texto })),
+      el('button', { type: 'button', class: 'btn ambar', text: rotulo, disabled: busy, onclick: acao }),
+    );
+    valores.copias.textContent = !conf ? 'Desligado' : auto ? 'Automático' : 'Manual';
+    valores.organizar.textContent = !todos.length ? '' : falta ? `${falta} a completar` : 'Tudo certo';
+    valores.aprendi.textContent = Aprender.ligado ? plural(usos, 'uso', 'usos') : 'Desligado';
+    valores.clima.textContent = clima && !clima.off ? clima.nome : 'Desligado';
+    valores.versao.textContent = self.APP_VERSION;
+    const ligadas = (conf && kind !== 'key' ? 1 : 0) + ((await IA.hasKey()) ? 1 : 0);
+    valores.conexoes.textContent = ['Nenhuma ligada', '1 de 2 ligadas', '2 ligadas'][ligadas];
+  }
+  const node = [
+    alto('ajustes'),
+    el('h1', { text: 'Ajustes' }),
+    estado,
+    el(
+      'nav',
+      { class: 'itens', 'aria-label': 'Backup' },
+      item(
+        'copias',
+        'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z',
+        'Backup e arquivos',
+        'copias',
+      ),
+      item('conexoes', 'M8 11a4 4 0 1 1 3 3l-6 6H3v-3z', 'Conexões', 'conexoes'),
+    ),
+    el(
+      'nav',
+      { class: 'itens', 'aria-label': 'Coleção e sugestões' },
+      item('organizar', 'M4 6h16M4 12h10M4 18h6', 'Organizar', 'organizar'),
+      item('aprendi', 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', 'O que aprendi', 'aprendi'),
+      item(
+        'clima',
+        'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+        'Clima e cidade',
+        'clima',
+      ),
+    ),
+    el('h2', { text: 'Aparência' }),
+    aparencia(),
+    el(
+      'nav',
+      { class: 'itens', 'aria-label': 'Ajuda e versão' },
+      item(
+        'ajuda',
+        'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.500v.01',
+        'Ajuda',
+        'ajuda',
+      ),
+      item(
+        'versao',
+        'M5 12a7 7 0 0 1 12-5l2 2M19 5v4h-4M19 12a7 7 0 0 1-12 5l-2-2M5 19v-4h4',
+        'Procurar atualização',
+        executar(procuraVersao),
+      ),
+    ),
+  ];
+  refresh();
+  return { node, refresh };
+}
+
+// Tela Backup e arquivos: sincronização automática, arquivo no celular e backups anteriores.
+export function copias() {
+  const resumoDados = el('p', { class: 'suave' }),
     auto = el(
       'button',
       {
@@ -1369,58 +1508,16 @@ export function backup() {
     },
   });
 
-  // Atualiza a situação do backup.
-  async function refresh() {
-    const estadoAtual = Sync.state,
+  // Atualiza a chave automática, a contagem e os backups anteriores.
+  function refresh() {
+    const { conf, auto: ligada, last } = Sync.state,
       perfumes = Dados.all().filter(p => !p.excluido),
-      comFoto = perfumes.filter(p => p.foto).length;
-    let titulo,
-      texto,
-      textoDoBotao = 'Sincronizar agora',
-      acao = executar(async () => {
-        await Sync.sync();
-        toast('Tudo sincronizado.');
-      });
-    if (!estadoAtual.conf) {
-      titulo = 'Só neste celular';
-      texto = 'Conecte ao GitHub para ter backup automático e usar a coleção nos dois celulares.';
-      textoDoBotao = 'Ligar o backup';
-      acao = () => go('guiado');
-    } else if (estadoAtual.busy) {
-      titulo = 'Sincronizando…';
-      texto = 'Pode continuar usando o app.';
-    } else if (estadoAtual.kind === 'key') {
-      titulo = 'Precisa de atenção';
-      texto = estadoAtual.error;
-      textoDoBotao = 'Corrigir passo a passo';
-      acao = () => go('guiado');
-    } else if (estadoAtual.error) {
-      titulo = estadoAtual.dirty ? 'Falta enviar' : 'Não sincronizado';
-      texto = estadoAtual.error;
-      textoDoBotao = 'Tentar de novo';
-    } else if (estadoAtual.dirty) {
-      titulo = 'Falta enviar';
-      texto = 'Há alterações salvas só neste celular.';
-    } else {
-      titulo = 'Tudo salvo';
-      texto =
-        `Sincronizado ${when(estadoAtual.last)}. ${plural(perfumes.length, 'perfume', 'perfumes')} e ${plural(comFoto, 'foto', 'fotos')}.` +
-        (estadoAtual.ruins
-          ? ` ${plural(estadoAtual.ruins, 'foto está danificada', 'fotos estão danificadas')} no GitHub: coloque a foto de novo em Editar.`
-          : '');
-    }
-    estado.replaceChildren(
-      el('div', {}, el('h2', { text: titulo }), el('p', { text: texto })),
-      el('button', {
-        type: 'button',
-        class: 'btn ambar',
-        text: textoDoBotao,
-        disabled: estadoAtual.busy,
-        onclick: acao,
-      }),
-    );
-    autoBox.hidden = !estadoAtual.conf;
-    auto.setAttribute('aria-checked', String(estadoAtual.auto));
+      fotos = perfumes.filter(p => p.foto).length;
+    resumoDados.textContent =
+      `${plural(perfumes.length, 'perfume', 'perfumes')} e ${plural(fotos, 'foto', 'fotos')}` +
+      (conf && last ? `. Sincronizado ${when(last)}.` : ' neste celular.');
+    autoBox.hidden = !conf;
+    auto.setAttribute('aria-checked', String(ligada));
     hist.refresh();
   }
   const salvar = executar(async () => {
@@ -1477,11 +1574,18 @@ export function backup() {
   refresh();
   return {
     node: [
-      alto('ajustes'),
-      el('h1', { text: 'Ajustes' }),
-      el('a', { class: 'ir linha', href: '#ajuda' }, 'Ajuda', arrow('M9 5l7 7-7 7', 20)),
-      el('h2', { text: 'Backup' }),
-      estado,
+      el(
+        'div',
+        { class: 'linha', style: 'justify-content:flex-start' },
+        el(
+          'button',
+          { type: 'button', class: 'redondo', 'aria-label': 'Voltar', onclick: () => back('ajustes') },
+          arrow('M15 5l-7 7 7 7'),
+        ),
+        el('h1', { class: 'menor', text: 'Backup e arquivos' }),
+        duvida('copias'),
+      ),
+      resumoDados,
       autoBox,
       el(
         'div',
@@ -1500,25 +1604,7 @@ export function backup() {
         ),
       ),
       arq,
-      el('h2', { text: 'Aparência' }),
-      aparencia(),
-      el(
-        'a',
-        { class: 'ir linha', href: '#conexoes' },
-        'Conexões do GitHub e da IA',
-        arrow('M9 5l7 7-7 7', 20),
-      ),
-      el('a', { class: 'ir linha', href: '#organizar' }, 'Organizar a coleção', arrow('M9 5l7 7-7 7', 20)),
-      el('a', { class: 'ir linha', href: '#aprendi' }, 'O que aprendi', arrow('M9 5l7 7-7 7', 20)),
-      el('a', { class: 'ir linha', href: '#clima' }, 'Clima e cidade', arrow('M9 5l7 7-7 7', 20)),
-      el(
-        'button',
-        { type: 'button', class: 'ir linha', onclick: executar(procuraVersao) },
-        'Procurar atualização',
-        el('span', { class: 'suave', text: self.APP_VERSION }),
-      ),
       hist.node,
-      el('p', { class: 'versao', text: `Meus Perfumes, revisão ${self.APP_VERSION} de ${self.APP_DATE}` }),
     ],
     refresh,
   };
@@ -1590,6 +1676,36 @@ export function conexoes() {
     }),
     token = segredo(),
     chave = segredo();
+  // Conexão que já funciona fica em uma linha. "Mudar" abre os campos.
+  const abertas = { github: false, ia: false },
+    recolhe = (qual, campos) => {
+      const texto = el('span', { class: 'suave' }),
+        linha = el(
+          'div',
+          { class: 'linha' },
+          texto,
+          el('button', {
+            type: 'button',
+            class: 'link',
+            text: 'Mudar',
+            'aria-label': qual === 'github' ? 'Mudar o backup no GitHub' : 'Mudar a IA da pirâmide',
+            onclick: () => {
+              abertas[qual] = true;
+              refresh();
+            },
+          }),
+        ),
+        caixa = el('div', { class: 'campos-conexao' }, campos);
+      // pronta: a conexão funciona. frase: o que mostrar na linha recolhida.
+      return {
+        partes: [linha, caixa],
+        mostra: (pronta, frase) => {
+          linha.hidden = !pronta || abertas[qual];
+          caixa.hidden = !linha.hidden;
+          texto.textContent = frase;
+        },
+      };
+    };
   const situacaoGitHub = el('span', { class: 'situacao', role: 'status' }),
     situacaoIA = el('span', { class: 'situacao', role: 'status' }),
     erroGitHub = el('p', { class: 'erro', role: 'alert', hidden: true }),
@@ -1605,6 +1721,7 @@ export function conexoes() {
       onclick: executar(async () => {
         if (await confirmBox('Remover a chave?', t, 'Remover', 'perigo')) {
           await f();
+          abertas.github = abertas.ia = false;
           refresh();
         }
       }),
@@ -1638,6 +1755,7 @@ export function conexoes() {
     await Sync.connect(repo.value, token.value || Sync.state.conf?.token || '');
     token.value = '';
     repo.value = Sync.state.conf.repo;
+    abertas.github = false;
     toast('GitHub conectado. Sincronizando…');
     Sync.sync()
       .then(() => toast('Coleção sincronizada.'))
@@ -1646,6 +1764,7 @@ export function conexoes() {
   testa(botaoIA, erroIA, async () => {
     await IA.connect(chave.value || (await Dados.getConf('gemini'))?.key || '');
     chave.value = '';
+    abertas.ia = false;
     if (esperaIA()) {
       toast('IA ligada.');
       back();
@@ -1667,8 +1786,9 @@ export function conexoes() {
     situacaoIA.classList.toggle('ok', temIA);
     chave.placeholder = temIA ? 'Chave salva' : 'Cole a chave aqui';
     removerIA.hidden = !temIA;
+    dobraGitHub.mostra(conf && !ruim, conf?.repo || '');
+    dobraIA.mostra(temIA, 'Chave salva neste celular');
   }
-  refresh();
 
   // Linha com "Como criar esta chave" e "Remover".
   const pe = (k, r) =>
@@ -1683,6 +1803,22 @@ export function conexoes() {
       }),
       r,
     );
+  const dobraGitHub = recolhe('github', [
+      campo('Repositório particular', repo),
+      campo('Chave do GitHub', token),
+      mostraChave(token),
+      erroGitHub,
+      botaoGitHub,
+      pe('github', removerGitHub),
+    ]),
+    dobraIA = recolhe('ia', [
+      campo('Chave do Gemini', chave),
+      mostraChave(chave),
+      erroIA,
+      botaoIA,
+      pe('gemini', removerIA),
+    ]);
+  refresh();
   return {
     node: [
       el(
@@ -1704,23 +1840,14 @@ export function conexoes() {
         'section',
         { class: 'caixa' },
         el('div', { class: 'linha' }, el('h2', { text: 'Backup no GitHub' }), situacaoGitHub),
-        campo('Repositório particular', repo),
-        campo('Chave do GitHub', token),
-        mostraChave(token),
+        dobraGitHub.partes,
         validade,
-        erroGitHub,
-        botaoGitHub,
-        pe('github', removerGitHub),
       ),
       el(
         'section',
         { class: 'caixa' },
         el('div', { class: 'linha' }, el('h2', { text: 'IA da pirâmide' }), situacaoIA),
-        campo('Chave do Gemini', chave),
-        mostraChave(chave),
-        erroIA,
-        botaoIA,
-        pe('gemini', removerIA),
+        dobraIA.partes,
       ),
     ],
     refresh,

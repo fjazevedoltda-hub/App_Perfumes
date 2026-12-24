@@ -1,13 +1,14 @@
 // Tela Organizar: o que falta na coleção, com jeitos rápidos de completar
 import { el, plural, parseMoney, shrinkPhoto } from './util.js';
 import { SAIDAS } from './regra.js';
+import { semValores } from './valor.js';
 import { marcaOcasiao } from './ocasiao.js';
 import * as Dados from './dados.js';
 import * as IA from './ia.js';
 import { marcasDe, chaveDaMarca, marcasParecidas } from './marcas.js';
 import { duvida } from './telaguia.js';
 import { back, go, toast, ask, fail, frame, arrow } from './ui.js';
-import { sub as resumo, btn as botao, run as executar, pref, conferir, porNome } from './telas.js';
+import { sub as resumo, btn as botao, run as executar, pref, conferir, porNome, CERTO } from './telas.js';
 
 const DIR = 'M9 5l7 7-7 7',
   CAM = 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z';
@@ -167,17 +168,12 @@ export function organizar(falta) {
 function resumoGeral() {
   const root = el('div', { style: 'display:contents' });
 
-  // Uma linha do resumo. Com zero, aparece como resolvida.
-  const linha = (titulo, explica, total, abre) =>
+  // Uma linha do que falta resolver.
+  const linha = ([, titulo, explica, total, abre]) =>
     el(
       'button',
-      { type: 'button', class: 'pendencia', disabled: !total, onclick: abre },
-      el(
-        'span',
-        {},
-        el('b', { text: titulo }),
-        el('span', { class: 'suave', text: total ? explica : 'Tudo certo' }),
-      ),
+      { type: 'button', class: 'pendencia', onclick: abre },
+      el('span', {}, el('b', { text: titulo }), el('span', { class: 'suave', text: explica })),
       el('strong', { text: String(total) }),
       arrow(DIR, 20),
     );
@@ -188,60 +184,69 @@ function resumoGeral() {
       testes = Object.values(FALTAS).map(item => item[2]),
       completos = todos.filter(perfume => !testes.some(testa => testa(perfume))).length,
       repetidos = Dados.repetidos('colecao').length + Dados.repetidos('desejos').length;
-    root.replaceChildren(
-      el(
-        'section',
-        { class: 'caixa' },
-        el('b', {
-          text: `${completos} de ${plural(todos.length, 'perfume completo', 'perfumes completos')}`,
-        }),
-        el(
-          'span',
-          { class: 'progresso', 'aria-hidden': 'true' },
-          el('i', { style: `width:${todos.length ? (completos / todos.length) * 100 : 0}%` }),
-        ),
-        el('p', { class: 'suave pequeno', text: 'Completo tem foto, marca, notas e valor.' }),
-      ),
-      el(
-        'div',
-        { class: 'opcoes' },
-        linha('Repetidos', 'Conferir todos em sequência', repetidos, () => confereTodos().catch(fail)),
-        ...Object.entries(FALTAS).map(([chave, [titulo, explica]]) =>
-          linha(titulo, explica, semDado(chave).length, () => go('organizar/' + chave)),
-        ),
-        linha(
+    // Cada item: [nome curto, título, explicação, quantos faltam, o que abrir].
+    const itens = [
+        [
+          'repetidos',
+          'Repetidos',
+          'Conferir todos em sequência',
+          repetidos,
+          () => confereTodos().catch(fail),
+        ],
+        ...Object.entries(FALTAS)
+          .filter(([chave]) => chave !== 'valor' || !semValores())
+          .map(([chave, [titulo, explica]]) => [
+            { foto: 'fotos', marca: 'marcas', notas: 'notas', valor: 'valores' }[chave],
+            titulo,
+            explica,
+            semDado(chave).length,
+            () => go('organizar/' + chave),
+          ]),
+        [
+          'nomes das marcas',
           'Marca escrita de dois jeitos',
           'Por exemplo, YSL e Yves Saint Laurent',
           paresDeMarca().length,
           () => confereMarcas().catch(fail).finally(refresh),
+        ],
+      ],
+      faltam = itens.filter(item => item[3]),
+      emDia = itens.filter(item => !item[3]).map(item => item[0]);
+    root.replaceChildren(
+      ...[
+        el(
+          'section',
+          { class: 'caixa' },
+          el('b', {
+            text: `${completos} de ${plural(todos.length, 'perfume completo', 'perfumes completos')}`,
+          }),
+          el(
+            'span',
+            { class: 'progresso', 'aria-hidden': 'true' },
+            el('i', { style: `width:${todos.length ? (completos / todos.length) * 100 : 0}%` }),
+          ),
+          el('p', { class: 'suave pequeno', text: 'Completo tem foto, marca, notas e valor.' }),
         ),
-      ),
-      el('h2', { text: 'Ocasiões' }),
-      el(
-        'div',
-        { class: 'opcoes' },
-        SAIDAS.map(ocasiao => {
-          const total = todos.filter(perfume => perfume.ocasioes.includes(ocasiao)).length;
-          return el(
-            'button',
-            {
-              type: 'button',
-              class: 'pendencia',
-              disabled: !todos.length,
-              onclick: () => marcaOcasiao(ocasiao),
-            },
+        faltam.length > 0 && el('div', { class: 'opcoes' }, faltam.map(linha)),
+        emDia.length > 0 &&
+          el('p', { class: 'suave pequeno em-dia' }, arrow(CERTO, 18), 'Em dia: ' + emDia.join(', ')),
+        el('h2', { text: 'Ocasiões' }),
+        el(
+          'div',
+          { class: 'conta-ocasiao' },
+          SAIDAS.map(ocasiao =>
             el(
-              'span',
-              {},
-              el('b', { text: ocasiao }),
-              el('span', { class: 'suave', text: total ? 'Ver e mudar os marcados' : 'Marcar perfumes' }),
+              'button',
+              { type: 'button', disabled: !todos.length, onclick: () => marcaOcasiao(ocasiao) },
+              el('strong', {
+                text: String(todos.filter(perfume => perfume.ocasioes.includes(ocasiao)).length),
+              }),
+              el('span', { class: 'suave', text: ocasiao }),
             ),
-            el('strong', { text: String(total) }),
-            arrow(DIR, 20),
-          );
-        }),
-      ),
-      el('a', { class: 'ir linha', href: '#varios' }, 'Adicionar vários perfumes', arrow(DIR, 20)),
+          ),
+        ),
+        el('a', { class: 'ir linha', href: '#varios' }, 'Adicionar vários perfumes', arrow(DIR, 20)),
+      ].filter(Boolean),
     );
   }
   refresh();
