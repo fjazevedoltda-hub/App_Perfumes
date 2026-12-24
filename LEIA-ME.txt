@@ -1,5 +1,24 @@
-MEUS PERFUMES V2.5.1
+MEUS PERFUMES V2.7
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V2.7 (23/12/2026)
+- Tema escuro. Em Ajustes > Aparência, escolha Automático, Claro ou Escuro. O Automático segue o celular. Vale para cada celular.
+- Coleção: até 59 perfumes, fotos e lista aparecem seguidas. A separação por letra começa em 60. Por marca continua separada.
+
+
+NOVIDADES DA V2.6 (23/12/2026)
+IMPORTANTE: atualize os dois celulares. O que ficar na versão antiga para de sincronizar e pede para atualizar. Nada se perde.
+- Coleção mais limpa. Um toque troca entre fotos e lista com valor. Em fotos, escolha 3 ou 2 por linha. Um só botão para
+  filtrar e ordenar. "Completar" aparece só quando falta algo.
+- Valor: toque nele, na lista ou na ficha, para mudar.
+- Ajustar foto: aproxime e centralize o frasco. A foto original continua guardada.
+- Sugestões: o motivo aparece embaixo de cada nome, e os que combinam menos agora ficam separados.
+- Ficha: "Quando você usou", com clima, ocasião e se combinou. Toque em uma nota para ver quem mais tem.
+- Desejos: ao mudar o preço, aparece a diferença para o anterior.
+- Notas com IA: botão Pausar.
+- Chaves: botão "Mostrar a chave", para conferir. Elas continuam escondidas.
+- Anterior e Próximo seguem a tela de onde você veio.
 
 
 NOVIDADES DA V2.5.1 (23/12/2026)

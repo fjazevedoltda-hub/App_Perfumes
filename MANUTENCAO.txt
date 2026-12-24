@@ -11,6 +11,7 @@ Para quem for mexer no código. Para instalar e usar o app, veja o LEIA-ME.txt.
 2. O QUE CADA ARQUIVO FAZ
 index.html            Página única: menu, aviso, faixa de versão e lista de endereços permitidos (CSP).
 styles.css            Aparência, em seções comentadas. As cores ficam em :root, no início.
+tema.js               Tema claro ou escuro. Roda antes de tudo, para o app não piscar ao abrir.
 version.js            Número e data da versão. É o único lugar.
 sw.js                 Funcionamento sem internet: guarda a cópia de todos os arquivos.
 main.js               Abre o app, escolhe a tela pelo endereço e sincroniza de tempos em tempos.
@@ -22,8 +23,11 @@ varios.js             Tela Adicionar vários.
 fila.js               Fila de fotos de Adicionar vários: guarda, identifica e espera a cota.
 organizar.js          Tela Organizar: o que falta e como completar.
 listas.js             Telas Coleção e Desejos: busca, ordem, grupos e alfabeto.
-filtros.js            Tela Filtros e a regra de cada filtro.
+filtros.js            Janela Filtrar e ordenar e a regra de cada filtro.
 sugestoes.js          Tela Sugestões e as 9 formas de organizar.
+historico.js          Quando você usou e Quem tem a nota, abertos pela ficha.
+valor.js              Janela para mudar o valor pago ou o preço do desejo.
+recorte.js            Janela Ajustar foto e o corte da foto.
 minis.js              Miniaturas das fotos, só neste celular. Podem ser refeitas.
 anotar.js             Janelas Anotar uso e Corrigir uso.
 escolher.js           Tela Qual perfume? (busca, sugeridos, recentes, favoritos e todos).
@@ -67,6 +71,8 @@ Campos que merecem atenção:
 - diario      {"2026-12-23": {t, c, n, s, r, x}}
               t: momento da anotação     c: Calor, Ameno ou Frio      n: manha, tarde ou noite
               s: ocasião                 r: 1 combinou, -1 nem tanto  x: 1 esquecido
+- recorte     [x, y, largura, altura], de 0 a 1, da parte da foto que aparece. null: foto inteira. A foto não é cortada.
+- precoEm     Dia do preço atual do desejo.   - precos: preços anteriores, [dia, valor], até 6.
 Usos e diário se juntam dia a dia, sem disputar com as outras edições.
 
 Há um segundo banco, "meus-perfumes-minis", só com as miniaturas. Se for apagado, o app refaz.
@@ -96,12 +102,14 @@ Pedido feito à IA                           ia.js, pedidoFoto e pedidoNome
 Tempos de espera da IA                      ia.js, ESPERA
 Tamanho das fotos                           util.js, shrinkPhoto e photoForAI
 Ocasiões                                    dados.js, OCASIOES
-Cores                                       styles.css, :root (e FAMILIAS, em dados.js, para os frascos)
+Perfumes para separar por letra             listas.js, COM_LETRAS
+Cores                                       styles.css, :root: um bloco para o claro e outro para o escuro. Use sempre
+                                            var(--nome), nunca a cor direta. O fundo também está em tema.js (e FAMILIAS, em dados.js, para os frascos)
 
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.6'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.8'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.

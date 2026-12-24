@@ -7,6 +7,7 @@ import { ordena, SAIDAS, CLIMAS } from './regra.js';
 import { diasSemUso } from './filtros.js';
 import { marcasDe, chaveDaMarca } from './marcas.js';
 import { duvida } from './telaguia.js';
+import { percorre } from './ficha.js';
 import { ask, back, go, frame, arrow, fail } from './ui.js';
 import { sub as resumo, pref, CERTO } from './telas.js';
 
@@ -19,6 +20,7 @@ const PERIODOS = [
   ],
   ORDENAR = 'M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3',
   POR_LINHA = 12, // perfumes em cada linha que desliza
+  POUCOS = 3, // perfumes de "Combinam menos agora" antes de "Ver"
   NA_LISTA = 40, // perfumes mostrados de início em "Os que mais combinam"
   NOTAS = 40; // grupos de notas mostrados
 
@@ -39,7 +41,10 @@ const modoAtual = () => (MODOS[pref('organizar')] ? pref('organizar') : 'combina
 // Pontua perfumes para um momento e devolve do que mais combina para o que menos combina.
 // momento: {dia, periodo, saida, t, faixa}. t é a hora exata (sem ela, vale a hora do período);
 // faixa força um clima (Calor, Ameno ou Frio), para montar os grupos por clima.
-export function pontua(perfumes, { dia, periodo, saida, t, faixa }) {
+export const pontua = (perfumes, momento) => comPontos(perfumes, momento).map(item => item.p);
+
+// O mesmo, com os pontos e os motivos de cada um: {p, pts, curto, menos}.
+function comPontos(perfumes, { dia, periodo, saida, t, faixa }) {
   const hora = new Date(dia + 'T00:00');
   hora.setHours(HORA[periodo] || HORA.tarde);
   const clima = faixa ? { faixa, temp: 0, texto: '' } : Clima.em(t || hora.getTime());
@@ -51,7 +56,7 @@ export function pontua(perfumes, { dia, periodo, saida, t, faixa }) {
     hoje: dia,
     passado: dia < stamp(),
     habito: Aprender.habitos({ c: clima?.faixa || '', n: periodo, s: saida }),
-  }).map(item => item.p);
+  });
 }
 
 // Agrupa pela chave, mantendo a ordem. chavesDe devolve uma lista: o perfume pode entrar em vários grupos.
@@ -172,7 +177,7 @@ function grupos(modo, perfumes, momento) {
         itens: porEstrelas.get(nota),
       }));
   }
-  return [{ titulo: '', itens: combinam }];
+  return [];
 }
 
 // Janela "Organizar por", com todas as formas. Devolve o modo escolhido, ou ''.
@@ -222,8 +227,26 @@ export const opcaoDeLista = (perfume, extra, onclick) =>
     el('small', { text: extra }),
   );
 
+// Linha com o motivo embaixo do nome. posicao pode ser ''.
+const linhaComMotivo = (perfume, posicao, motivo, onclick) =>
+  el(
+    'button',
+    { type: 'button', class: 'opcao com-motivo', onclick },
+    posicao && el('small', { text: posicao }),
+    frame(perfume, 44),
+    el(
+      'span',
+      {},
+      el('b', { text: perfume.nome }),
+      el('span', {
+        class: 'suave',
+        text: motivo.replace('Você ainda não anotou nenhum uso', 'Ainda sem uso').replace(/\.$/, ''),
+      }),
+    ),
+  );
+
 // Sugestões com a linha de opções e os grupos. momentoDe devolve o momento atual, perfumesDe os perfumes
-// que entram, e aoEscolher recebe o perfume tocado. Devolve {node, refresh}.
+// que entram, e aoEscolher recebe o perfume tocado e a lista em que ele estava. Devolve {node, refresh}.
 export function painel({ momentoDe, perfumesDe, aoEscolher }) {
   const opcoes = el('div', { class: 'chips', role: 'group', 'aria-label': 'Organizar por' }),
     corpo = el('div', { class: 'grupos' }),
@@ -237,15 +260,61 @@ export function painel({ momentoDe, perfumesDe, aoEscolher }) {
     opcoes.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
 
-  // Lista vertical, com a posição quando for "Os que mais combinam".
-  const emLista = (grupo, comPosicao) =>
+  // "Os que mais combinam": quem soma pontos vem numerado; quem perde fica separado, com o motivo.
+  function combinam(perfumes) {
+    const todos = comPontos(perfumes, momentoDe()),
+      positivos = todos.filter(item => item.pts >= 0),
+      bons = positivos.length ? positivos : todos,
+      fracos = positivos.length ? todos.filter(item => item.pts < 0) : [],
+      ordem = [...bons, ...fracos].map(item => item.p),
+      linhas = (itens, chave, limite, posicao, motivo) =>
+        itens
+          .slice(0, inteiros.has(chave) ? undefined : limite)
+          .map((item, i) =>
+            linhaComMotivo(item.p, posicao ? i + 1 + 'º' : '', item[motivo], () => aoEscolher(item.p, ordem)),
+          ),
+      abre = (chave, texto, nome) =>
+        el('button', {
+          type: 'button',
+          class: 'link',
+          text: texto,
+          'aria-label': nome,
+          onclick: () => {
+            if (!inteiros.delete(chave)) inteiros.add(chave);
+            refresh();
+          },
+        });
+    return [
+      bons.length > 0 && el('div', { class: 'opcoes' }, linhas(bons, '', NA_LISTA, true, 'curto')),
+      bons.length > NA_LISTA && !inteiros.has('') && abre('', 'Ver todos os ' + bons.length),
+      fracos.length > 0 &&
+        el(
+          'section',
+          { class: 'menos-agora' },
+          el(
+            'div',
+            { class: 'linha' },
+            el('h2', { text: 'Combinam menos agora' }),
+            fracos.length > POUCOS &&
+              abre(
+                'menos',
+                inteiros.has('menos') ? 'Ver menos' : 'Ver ' + fracos.length,
+                'Combinam menos agora: ' + (inteiros.has('menos') ? 'ver menos' : 'ver todos'),
+              ),
+          ),
+          linhas(fracos, 'menos', POUCOS, false, 'menos'),
+        ),
+      !todos.length && el('p', { class: 'suave vazia', text: 'Nenhum perfume para mostrar aqui.' }),
+    ].filter(Boolean);
+  }
+
+  // Lista vertical de um grupo.
+  const emLista = grupo =>
     el(
       'div',
       { class: 'opcoes' },
-      grupo.itens.map((perfume, i) =>
-        opcaoDeLista(perfume, comPosicao ? i + 1 + 'º' : grupo.extra?.(perfume) || '', () =>
-          aoEscolher(perfume),
-        ),
+      grupo.itens.map(perfume =>
+        opcaoDeLista(perfume, grupo.extra?.(perfume) || '', () => aoEscolher(perfume, grupo.itens)),
       ),
     );
 
@@ -287,7 +356,9 @@ export function painel({ momentoDe, perfumesDe, aoEscolher }) {
             grupo.itens
               .slice(0, POR_LINHA)
               .map(perfume =>
-                cartaoDeFoto(perfume, grupo.extra?.(perfume) || perfume.marca, () => aoEscolher(perfume)),
+                cartaoDeFoto(perfume, grupo.extra?.(perfume) || perfume.marca, () =>
+                  aoEscolher(perfume, grupo.itens),
+                ),
               ),
           ),
     );
@@ -322,26 +393,11 @@ export function painel({ momentoDe, perfumesDe, aoEscolher }) {
       ),
     );
     opcoes.scrollLeft = rolagem;
-    const lista = grupos(modo, perfumes, momentoDe());
     if (modo === 'combinam') {
-      const [grupo] = lista,
-        inteiro = inteiros.has('');
-      corpo.replaceChildren(
-        emLista({ itens: inteiro ? grupo.itens : grupo.itens.slice(0, NA_LISTA) }, true),
-        !inteiro && grupo.itens.length > NA_LISTA
-          ? el('button', {
-              type: 'button',
-              class: 'link',
-              text: 'Ver todos os ' + grupo.itens.length,
-              onclick: () => {
-                inteiros.add('');
-                refresh();
-              },
-            })
-          : '',
-      );
+      corpo.replaceChildren(...combinam(perfumes));
       return;
     }
+    const lista = grupos(modo, perfumes, momentoDe());
     corpo.replaceChildren(
       ...(lista.length
         ? lista.map(desenhaGrupo)
@@ -391,7 +447,13 @@ export function sugestoes() {
   const lista = painel({
     momentoDe: momento,
     perfumesDe: () => (paraHoje() && livres().length ? livres() : Dados.list('colecao')),
-    aoEscolher: perfume => go('ficha/' + perfume.id),
+    aoEscolher: (perfume, lista) => {
+      percorre(
+        lista.map(item => item.id),
+        'Sugestões',
+      );
+      go('ficha/' + perfume.id);
+    },
   });
 
   // Atualiza o texto do momento e os grupos.

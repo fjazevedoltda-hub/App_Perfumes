@@ -12,8 +12,10 @@ import {
   nomesDosFiltros,
   escolheFiltros,
 } from './filtros.js';
-import { alto } from './telaguia.js';
-import { ask, frame, arrow, fail, indice } from './ui.js';
+import { duvida } from './telaguia.js';
+import { semDado } from './organizar.js';
+import { mudaValor } from './valor.js';
+import { frame, arrow, fail, indice } from './ui.js';
 import {
   sub as resumo,
   run as executar,
@@ -27,8 +29,8 @@ import {
 
 const LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21',
   FUNIL = 'M4 6h16M7 12h10M10 18h4',
-  ORDENAR = 'M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3',
-  PEN = 'M4 20l1-4L16 5l3 3L8 19z',
+  GRADE = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  LINHAS = 'M4 6h16M4 12h16M4 18h16',
   DESCE = 'M6 9l6 6 6-6';
 
 // Ordens possíveis: [nome, comparação].
@@ -63,61 +65,58 @@ const ordemDa = tela => {
 };
 
 // Primeira letra, para o alfabeto lateral. Números e símbolos ficam em "#".
+const COM_LETRAS = 60; // a partir de quantos perfumes a ordem por nome separa por letra
 export const letraDe = texto => (/^[a-z]/.test(norm(texto)) ? norm(texto)[0].toUpperCase() : '#');
 
-// Janela "Ordenar por" (e, na Coleção, "Ver como"). Devolve true se algo mudou.
-async function escolheOrdem(tela) {
-  const atual = ordemDa(tela),
-    emLista = pref('ver-' + tela) === 'lista';
-  const linha = (valor, texto, marcado) =>
-    el(
-      'button',
-      { type: 'submit', value: valor, role: 'radio', 'aria-checked': String(marcado) },
-      el('b', { text: texto }),
-      marcado && arrow(CERTO, 22),
-    );
-  const resposta = await ask({
-    cls: 'folha',
-    title: 'Ordenar por',
-    body: [
-      el(
-        'div',
-        { class: 'escolhas', role: 'radiogroup', 'aria-label': 'Ordenar por' },
-        DA_TELA[tela].map(ordem => linha('ordem:' + ordem, ORDENS[ordem][0], ordem === atual)),
-      ),
-      ...(tela === 'colecao'
-        ? [
-            el('h3', { text: 'Ver como' }),
-            el(
-              'div',
-              { class: 'escolhas', role: 'radiogroup', 'aria-label': 'Ver como' },
-              linha('ver:fotos', 'Fotos', !emLista),
-              linha('ver:lista', 'Lista, com valores', emLista),
-            ),
-          ]
-        : []),
-    ],
-    buttons: [{ label: 'Fechar', value: '', kind: 'neutro' }],
-  });
-  if (!resposta) return false;
-  const [tipo, valor] = resposta.split(':');
-  pref(tipo + '-' + tela, valor);
-  return true;
+// Formas de mostrar a Coleção: 3 ou 2 fotos por linha, ou lista. Ficam guardadas neste celular.
+const vista = () => (pref('ver-colecao') === 'lista' ? 'lista' : pref('por-linha') === '2' ? 'duas' : 'tres');
+function mudaVista(nova) {
+  pref('ver-colecao', nova === 'lista' ? 'lista' : 'fotos');
+  if (nova !== 'lista') pref('por-linha', nova === 'duas' ? '2' : '3');
+}
+
+// Abre Filtrar e ordenar. Devolve true se algo mudou.
+const abreFiltros = tela =>
+  escolheFiltros(Dados.list(tela), tela, [
+    ...(tela === 'colecao'
+      ? [
+          {
+            titulo: 'Mostrar',
+            opcoes: [
+              ['tres', '3 por linha'],
+              ['duas', '2 por linha'],
+              ['lista', 'Lista com valor'],
+            ],
+            valor: vista(),
+            guarda: mudaVista,
+          },
+        ]
+      : []),
+    {
+      titulo: 'Ordem',
+      opcoes: DA_TELA[tela].map(ordem => [ordem, ORDENS[ordem][0]]),
+      valor: ordemDa(tela),
+      guarda: ordem => pref('ordem-' + tela, ordem),
+    },
+  ]);
+
+// Escreve na busca de uma tela, antes de abri-la.
+export function buscaPor(tela, texto) {
+  limpaFiltros(tela);
+  buscas[tela] = texto;
 }
 
 // Título, busca fixa no alto, filtros e ordem. aoMudar redesenha a tela; com true, só a busca mudou.
 // Devolve {partes, atualiza}: atualiza recebe todos os perfumes da tela e os que estão visíveis.
 function cabecalho(tela, titulo, aoMudar) {
-  const quantidade = el('b'),
-    valor = el('span', { class: 'suave' }),
-    detalhe = el('p', { class: 'suave pequeno extra-lista' }),
+  const total = el('p', { class: 'suave', role: 'status' }),
     selo = el('i', { class: 'selo' }),
     ativos = el('div', { class: 'linha ativos' });
   const procura = semPressa(() => aoMudar(true));
   const busca = el('input', {
     type: 'search',
     'aria-label': 'Buscar perfume',
-    placeholder: 'Nome, marca ou nota',
+    placeholder: 'Buscar',
     enterkeyhint: 'search',
     autocomplete: 'off',
     value: buscas[tela],
@@ -127,15 +126,6 @@ function cabecalho(tela, titulo, aoMudar) {
     },
   });
 
-  // Abre uma janela e, se algo mudou, redesenha a partir do começo da lista.
-  const abre = janela => () =>
-    janela()
-      .then(mudou => {
-        if (!mudou) return;
-        aoMudar();
-        scrollTo(0, 0);
-      })
-      .catch(fail);
   const barra = el(
     'div',
     { class: 'barra-lista' },
@@ -144,46 +134,69 @@ function cabecalho(tela, titulo, aoMudar) {
       'button',
       {
         type: 'button',
-        'aria-label': 'Filtros',
-        onclick: abre(() => escolheFiltros(Dados.list(tela), tela)),
+        'aria-label': 'Filtrar e ordenar',
+        onclick: () =>
+          abreFiltros(tela)
+            .then(mudou => {
+              if (!mudou) return;
+              aoMudar();
+              scrollTo(0, 0);
+            })
+            .catch(fail),
       },
       arrow(FUNIL),
       selo,
     ),
-    el(
-      'button',
-      { type: 'button', 'aria-label': 'Ordenar', onclick: abre(() => escolheOrdem(tela)) },
-      arrow(ORDENAR),
-    ),
-  );
-  const topo = el(
-    'div',
-    { class: 'linha topo-lista' },
-    el('h1', { class: 'medio', text: titulo }),
-    el('div', {}, quantidade, valor),
   );
 
-  // Atualiza totais, detalhe e filtros ligados.
-  function atualiza(todos, visiveis) {
-    const semValor = visiveis.filter(perfume => perfume.preco === null).length,
-      unidades = visiveis.reduce((soma, perfume) => soma + perfume.unidades, 0),
+  // Fotos ou lista, na Coleção.
+  const botoes = [
+      ['fotos', 'Ver em fotos', GRADE],
+      ['lista', 'Ver em lista', LINHAS],
+    ].map(([modo, nome, desenho]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          'aria-label': nome,
+          onclick: () => {
+            if ((vista() === 'lista') === (modo === 'lista')) return;
+            pref('ver-colecao', modo);
+            aoMudar();
+            scrollTo(0, 0);
+          },
+        },
+        arrow(desenho, 20),
+      ),
+    ),
+    troca = el('div', { class: 'troca-vista', role: 'group', 'aria-label': 'Mostrar' }, botoes);
+  const topo = el(
+    'div',
+    { class: 'cabeca' },
+    el('div', { class: 'linha' }, el('h1', { class: 'medio', text: titulo }), duvida(tela)),
+    el('div', { class: 'linha' }, total, tela === 'colecao' && troca),
+  );
+
+  // Atualiza o total e os filtros ligados. atalho: um botão da tela já mostra o filtro ligado.
+  function atualiza(todos, visiveis, atalho = false) {
+    const unidades = visiveis.reduce((soma, perfume) => soma + perfume.unidades, 0),
       filtros = quantosFiltros(tela);
     topo.lastChild.hidden = barra.hidden = !todos.length;
-    quantidade.textContent =
+    total.textContent = [
       visiveis.length < todos.length
-        ? `${visiveis.length} de ${todos.length}`
-        : plural(todos.length, 'perfume', 'perfumes');
-    valor.textContent = money(somaPrecos(visiveis));
-    detalhe.textContent = [
+        ? `${visiveis.length} de ${todos.length} perfumes`
+        : plural(todos.length, 'perfume', 'perfumes'),
       unidades > visiveis.length ? unidades + ' unidades' : '',
-      semValor ? semValor + ' sem valor' : '',
+      money(somaPrecos(visiveis)),
     ]
       .filter(Boolean)
       .join(', ');
-    detalhe.hidden = !detalhe.textContent;
+    botoes.forEach((botao, i) =>
+      botao.setAttribute('aria-pressed', String((vista() === 'lista') === (i === 1))),
+    );
     selo.hidden = !filtros;
     selo.textContent = filtros;
-    ativos.hidden = !filtros;
+    ativos.hidden = !filtros || atalho;
     ativos.replaceChildren(
       el('span', { class: 'suave', text: nomesDosFiltros(todos, tela) }),
       el('button', {
@@ -205,7 +218,7 @@ function cabecalho(tela, titulo, aoMudar) {
     limpaFiltros(tela);
     aoMudar();
   };
-  return { partes: [topo, detalhe, barra, ativos], barra, atualiza, zera };
+  return { partes: [topo, barra, ativos], barra, atualiza, zera };
 }
 
 // Perfumes da tela que passam pela busca e pelos filtros, já na ordem escolhida.
@@ -217,8 +230,9 @@ function visiveisDa(tela) {
 }
 
 // Caminho de Anterior e Próximo na ficha: os perfumes visíveis na lista ou, se este não estiver entre eles, a lista toda.
-export function percursoDa(tela, id) {
-  const visiveis = visiveisDa(tela).map(perfume => perfume.id);
+// comFiltro: a pessoa veio da lista, então valem a busca e os filtros dela.
+export function percursoDa(tela, id, comFiltro = true) {
+  const visiveis = comFiltro ? visiveisDa(tela).map(perfume => perfume.id) : [];
   if (visiveis.includes(id)) {
     const rotulo = [
       nomesDosFiltros(Dados.list(tela), tela),
@@ -251,56 +265,86 @@ const linhaDe = (perfume, acao) =>
     el(
       'a',
       { href: '#ficha/' + perfume.id },
-      frame(perfume, 38),
+      frame(perfume, 42),
       el(
         'span',
         { class: 'nome' },
         el('strong', { text: perfume.nome }),
         el('span', { class: 'suave', text: resumo(perfume) }),
       ),
-      el('b', { text: perfume.preco === null ? '' : money(perfume.preco) }),
     ),
+    // Tocar no valor muda só ele, sem abrir a edição.
+    el('button', {
+      type: 'button',
+      class: 'valor-linha' + (perfume.preco === null ? ' falta-valor' : ''),
+      'aria-label': `Mudar o valor de ${perfume.nome}`,
+      text: perfume.preco === null ? 'Pôr valor' : money(perfume.preco),
+      onclick: () => mudaValor(perfume.id).catch(fail),
+    }),
     acao,
   );
 
 // ---------- Coleção ----------
 export function colecao() {
   const atalhos = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos' }),
+    faltas = el('a', { class: 'linha faltas' }),
     aviso = el('div', { style: 'display:contents' }),
     corpo = el('div', { style: 'display:contents' }),
     topo = cabecalho('colecao', 'Minha coleção', soBusca => refresh(soBusca === true));
 
-  // Atalhos: cada um liga um filtro só. Os que não têm perfume não aparecem.
+  // Atalhos: cada um liga um filtro só, e tocar de novo desliga. Só aparecem os que separam a coleção:
+  // com nenhum ou com todos os perfumes, não mudariam nada. Devolve true se um deles está ligado.
   function desenhaAtalhos(todos) {
     const faixa = Clima.em(Date.now())?.faixa,
       opcoes = [
-        ['Todos', {}],
         ['Favoritos', { nota: ['4'] }],
-        ['Nunca usei', { uso: ['nunca'] }],
         ['Parados', { uso: ['parado'] }],
         ...(faixa ? [[faixa, { quando: [faixa] }]] : []),
-      ];
-    const nodes = opcoes.map(([texto, valores]) => {
-      const total = texto === 'Todos' ? 0 : contagem(todos, valores),
-        ligado = saoFiltros('colecao', valores);
-      if (texto !== 'Todos' && !total && !ligado) return null;
-      return el('button', {
-        type: 'button',
-        'aria-pressed': String(ligado),
-        text: texto + (total ? ' ' + total : ''),
-        onclick: () => {
-          defineFiltros('colecao', valores);
-          const rolagem = atalhos.scrollLeft;
-          refresh();
-          atalhos.scrollLeft = rolagem;
-        },
-      });
-    });
+        ['Nunca usei', { uso: ['nunca'] }],
+      ].map(([texto, valores]) => ({
+        texto,
+        valores,
+        total: contagem(todos, valores),
+        ligado: saoFiltros('colecao', valores),
+      })),
+      mostrados = opcoes.filter(({ total, ligado }) => ligado || (total > 0 && total < todos.length)),
+      rolagem = atalhos.scrollLeft;
     atalhos.replaceChildren(
-      ...nodes.filter(Boolean),
-      el('a', { class: 'atalho', href: '#organizar', text: 'Organizar' }),
+      ...mostrados.map(({ texto, valores, total, ligado }) =>
+        el('button', {
+          type: 'button',
+          'aria-pressed': String(ligado),
+          text: `${texto} ${total}`,
+          onclick: () => {
+            if (ligado) limpaFiltros('colecao');
+            else defineFiltros('colecao', valores);
+            refresh();
+          },
+        }),
+      ),
     );
-    atalhos.hidden = !todos.length;
+    atalhos.scrollLeft = rolagem;
+    atalhos.hidden = !mostrados.length;
+    return mostrados.some(({ ligado }) => ligado);
+  }
+
+  // Linha com o que falta preencher. Some quando não falta nada ou durante uma busca ou filtro.
+  function desenhaFaltas(inteira) {
+    const nomes = { valor: 'sem valor', notas: 'sem notas', foto: 'sem foto', marca: 'sem marca' },
+      faltam = Object.keys(nomes)
+        .map(chave => [chave, semDado(chave).length])
+        .filter(par => par[1]);
+    faltas.hidden = !inteira || !faltam.length;
+    faltas.href = '#organizar' + (faltam.length === 1 ? '/' + faltam[0][0] : '');
+    faltas.replaceChildren(
+      el('span', {
+        text: faltam
+          .slice(0, 2)
+          .map(([chave, total]) => `${total} ${nomes[chave]}`)
+          .join(', '),
+      }),
+      el('span', { text: 'Completar' }),
+    );
   }
 
   // Quantos perfumes passam por estes filtros.
@@ -312,6 +356,8 @@ export function colecao() {
       uso: new Set(valores.uso),
       nota: new Set(valores.nota),
     }).length;
+
+  let atalhoLigado = false;
 
   // Uma foto com nome e marca.
   const cartao = perfume =>
@@ -329,18 +375,9 @@ export function colecao() {
       ? el(
           'div',
           { class: 'tabela' },
-          perfumes.map(perfume =>
-            linhaDe(
-              perfume,
-              el(
-                'a',
-                { class: 'lapis', href: '#editar/' + perfume.id, 'aria-label': 'Editar ' + perfume.nome },
-                arrow(PEN, 20),
-              ),
-            ),
-          ),
+          perfumes.map(perfume => linhaDe(perfume)),
         )
-      : el('div', { class: 'grade' }, perfumes.map(cartao));
+      : el('div', { class: 'grade' + (vista() === 'duas' ? ' duas-fotos' : '') }, perfumes.map(cartao));
 
   // Separa em grupos por letra (ordem por nome) ou por marca. Nas outras ordens, um grupo só.
   function emGrupos(perfumes, ordem) {
@@ -349,7 +386,8 @@ export function colecao() {
         marca: perfume => perfume.marca || 'Sem marca',
       }[ordem],
       grupos = new Map();
-    if (!chave || perfumes.length < 13) return [['', perfumes]];
+    // Com poucos perfumes, quase toda letra teria um só, e sobraria espaço vazio.
+    if (!chave || perfumes.length < (ordem === 'marca' ? 13 : COM_LETRAS)) return [['', perfumes]];
     for (const perfume of perfumes) {
       // "Dior" e "DIOR" ficam no mesmo grupo.
       const nome = [...grupos.keys()].find(nome => norm(nome) === norm(chave(perfume))) ?? chave(perfume);
@@ -362,13 +400,12 @@ export function colecao() {
   function refresh(soBusca = false) {
     const todos = Dados.list('colecao'),
       visiveis = visiveisDa('colecao'),
-      emLista = pref('ver-colecao') === 'lista';
-    topo.atualiza(todos, visiveis);
-    // Os atalhos e o aviso de repetidos não dependem da busca.
-    if (!soBusca) {
-      desenhaAtalhos(todos);
-      aviso.replaceChildren(...[avisoRepetidos('colecao')].filter(Boolean));
-    }
+      emLista = vista() === 'lista';
+    if (!soBusca) atalhoLigado = desenhaAtalhos(todos);
+    topo.atualiza(todos, visiveis, atalhoLigado);
+    desenhaFaltas(visiveis.length === todos.length);
+    // O aviso de repetidos, como os atalhos, não depende da busca.
+    if (!soBusca) aviso.replaceChildren(...[avisoRepetidos('colecao')].filter(Boolean));
     if (!todos.length) {
       corpo.replaceChildren(
         el(
@@ -422,7 +459,7 @@ export function colecao() {
     );
   }
   refresh();
-  return { node: [alto('colecao'), ...topo.partes, atalhos, aviso, corpo], refresh };
+  return { node: [...topo.partes, atalhos, faltas, aviso, corpo], refresh };
 }
 
 // ---------- Desejos ----------
@@ -522,5 +559,5 @@ export function desejos() {
     );
   }
   refresh();
-  return { node: [alto('desejos'), ...topo.partes, aviso, corpo], refresh };
+  return { node: [...topo.partes, aviso, corpo], refresh };
 }

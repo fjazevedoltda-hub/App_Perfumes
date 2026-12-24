@@ -5,7 +5,10 @@ import { contexto } from './aprender.js';
 import { percursoDa } from './listas.js';
 import { cartaoDeFoto, opcaoDeLista } from './sugestoes.js';
 import { duvida } from './telaguia.js';
-import { go, back, ask, fail, frame, arrow } from './ui.js';
+import { quandoUsou, verNota } from './historico.js';
+import { mudaValor } from './valor.js';
+import { ajusta } from './recorte.js';
+import { go, back, ask, toast, fail, frame, arrow } from './ui.js';
 import {
   sub as resumo,
   btn as botao,
@@ -22,7 +25,13 @@ const PEN = 'M4 20l1-4L16 5l3 3L8 19z';
 // Perfumes por onde Anterior e Próximo passam: {ids, rotulo}. Fica o mesmo enquanto a pessoa usa as setas,
 // para que marcar um uso, por exemplo, não tire o perfume do caminho.
 let percurso = null,
+  pedido = null, // caminho escolhido em outra tela, para a próxima ficha aberta
   pelaSeta = false;
+
+// Define por onde Anterior e Próximo passam na próxima ficha. rotulo é o nome da lista, como "Sugestões".
+export function percorre(ids, rotulo) {
+  pedido = { ids, rotulo, fixo: true };
+}
 
 // Filtro que deixa passar até maximo parecidos com notas em comum e até maximo só da mesma família.
 const limitaGrupos = maximo => {
@@ -56,7 +65,14 @@ function parecidos(perfume) {
 export function ficha(id) {
   const inicial = Dados.get(id);
   if (!inicial) return null;
-  if (!pelaSeta || !percurso?.ids.includes(id)) percurso = percursoDa(inicial.lista, id);
+  // O filtro da Coleção só vale para quem veio dela. Voltando da edição, o caminho continua o mesmo.
+  const veioDa = history.state?.from,
+    volta = percurso?.fixo && percurso.atual === id && veioDa !== inicial.lista;
+  if (pedido?.ids.includes(id)) percurso = pedido;
+  else if (!percurso?.ids.includes(id) || !(pelaSeta || volta))
+    percurso = percursoDa(inicial.lista, id, veioDa === inicial.lista);
+  percurso.atual = id;
+  pedido = null;
   pelaSeta = false;
   const { ids, rotulo } = percurso,
     posicao = ids.indexOf(id);
@@ -87,17 +103,17 @@ export function ficha(id) {
       temPiramide = NIVEIS.some(n => perfume.notas[n[0]].length);
 
     // Caixa de valor. Sem valor, vira botão para informar.
-    const valor = (titulo, valor, vago) =>
+    const valor = (titulo, valor, vago, acao) =>
       valor !== null
         ? el(
-            'div',
-            { class: 'valor' },
+            acao ? 'button' : 'div',
+            { class: 'valor', ...(acao ? { type: 'button', onclick: acao } : {}) },
             el('small', { text: titulo }),
             el('span', { class: 'num', text: valor }),
           )
         : el(
             'button',
-            { type: 'button', class: 'valor', onclick: edit },
+            { type: 'button', class: 'valor', onclick: acao || edit },
             el('small', { text: titulo }),
             el('span', { class: 'num vago', text: vago }),
           );
@@ -105,6 +121,24 @@ export function ficha(id) {
       col = perfume.lista === 'colecao',
       dias = Dados.diasDeUso(perfume),
       hoje = perfume.usos[stamp()] > 0;
+    // Tocar na foto abre Ajustar foto.
+    if (perfume.foto)
+      capa.append(
+        el('button', {
+          type: 'button',
+          class: 'toca-foto',
+          'aria-label': 'Ajustar foto',
+          onclick: executar(async () => {
+            const foto = await Dados.getPhoto(perfume.foto);
+            if (!foto) return toast('A foto ainda não chegou neste celular.');
+            const novo = await ajusta(foto, perfume.recorte),
+              atual = Dados.get(id);
+            if (novo === undefined || atual?.foto !== perfume.foto) return;
+            await Dados.save({ ...atual, recorte: novo });
+            toast('Foto ajustada.', 'Desfazer', () => Dados.mudar([atual]));
+          }),
+        }),
+      );
     capa.append(
       el(
         'div',
@@ -269,7 +303,7 @@ export function ficha(id) {
                     width: 26,
                     height: 26,
                     'aria-hidden': 'true',
-                    stroke: '#8A5410',
+                    style: 'stroke:var(--acento)',
                     'stroke-width': 1.6,
                     'stroke-linejoin': 'round',
                     fill: i <= perfume.nota ? '#F0C062' : 'none',
@@ -299,18 +333,37 @@ export function ficha(id) {
                 { class: 'piramide' },
                 NIVEIS.map(([k, nome, expl, cor]) =>
                   el(
-                    'button',
-                    {
-                      type: 'button',
-                      'aria-pressed': String(aberto === k),
-                      onclick: () => {
-                        aberto = aberto === k ? '' : k;
-                        refresh();
+                    'div',
+                    { class: 'nivel' },
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: 'nome-nivel',
+                        'aria-expanded': String(aberto === k),
+                        onclick: () => {
+                          aberto = aberto === k ? '' : k;
+                          refresh();
+                        },
                       },
-                    },
-                    el('i', { style: 'background:' + cor }),
-                    el('b', { text: nome }),
-                    el('span', { text: aberto === k ? expl : perfume.notas[k].join(', ') || 'Sem notas' }),
+                      el('i', { style: 'background:' + cor }),
+                      el('b', { text: nome }),
+                    ),
+                    el(
+                      'div',
+                      { class: 'notas-nivel' },
+                      perfume.notas[k].length
+                        ? perfume.notas[k].map(nota =>
+                            el('button', {
+                              type: 'button',
+                              text: nota,
+                              'aria-label': `Ver quem tem ${nota}`,
+                              onclick: () => verNota(nota).catch(fail),
+                            }),
+                          )
+                        : el('span', { class: 'suave', text: 'Sem notas' }),
+                    ),
+                    aberto === k && el('p', { class: 'suave', text: expl }),
                   ),
                 ),
               )
@@ -327,6 +380,7 @@ export function ficha(id) {
                 botao('neutro', '', 'Digitar as notas', edit),
               ),
         ),
+        col && quandoUsou(perfume),
         grupoDeParecidos(col ? 'Parecidos na coleção' : 'Parecidos que você já tem', comNotas),
         grupoDeParecidos(col ? 'Mesma fragrância' : 'Mesma fragrância, na coleção', soFamilia),
         col &&
@@ -373,6 +427,7 @@ export function ficha(id) {
                 perfume.unidades > 1 ? 'Valor pago (total)' : 'Valor pago',
                 perfume.preco === null ? null : money(perfume.preco),
                 'Informar',
+                () => mudaValor(id).catch(fail),
               ),
               valor(
                 perfume.unidades > 1 ? 'Valor atual (cada)' : 'Valor atual',
@@ -383,7 +438,9 @@ export function ficha(id) {
           : el(
               'div',
               { class: 'par' },
-              valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar'),
+              valor('Preço', perfume.preco === null ? null : money(perfume.preco), 'Informar', () =>
+                mudaValor(id).catch(fail),
+              ),
               valor('Prioridade', perfume.prioridade[0].toUpperCase() + perfume.prioridade.slice(1)),
             ),
         perfume.obs &&

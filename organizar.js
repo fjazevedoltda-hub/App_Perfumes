@@ -19,7 +19,7 @@ const FALTAS = {
 };
 
 // Perfumes da coleção em que falta um dado.
-const semDado = falta => Dados.list('colecao').filter(FALTAS[falta][2]).sort(porNome);
+export const semDado = falta => Dados.list('colecao').filter(FALTAS[falta][2]).sort(porNome);
 
 // Pares de marcas que a pessoa disse que são diferentes. Fica guardado neste celular.
 function diferentes() {
@@ -52,10 +52,11 @@ async function preencheNotas() {
     erros = 0, // perfumes em que a IA falhou
     seguidos = 0, // falhas uma atrás da outra
     falha = '';
-  fila = { feitos: 0, total: lista.length, nome: '' };
+  fila = { feitos: 0, total: lista.length, nome: '', parar: false };
   try {
     for (const { id, nome, marca } of lista) {
       if (fila.feitos) await new Promise(pronto => setTimeout(pronto, TEMPO.entre));
+      if (fila.parar) break;
       fila.nome = nome;
       ouvintes.forEach(ouvinte => ouvinte());
       let lido;
@@ -84,7 +85,7 @@ async function preencheNotas() {
   } catch (erro) {
     falha = erro.message;
   }
-  const { feitos, total } = fila;
+  const { feitos, total, parar } = fila;
   fila = null;
   ouvintes.forEach(ouvinte => ouvinte());
   toast(
@@ -94,6 +95,7 @@ async function preencheNotas() {
       !falha && feitos - erros > achados
         ? `A IA não encontrou ${plural(feitos - erros - achados, 'perfume', 'perfumes')}. Confira nome e marca.`
         : '',
+      parar && feitos < total ? `Pausado. Faltam ${total - feitos}.` : '',
       !falha && erros ? `A IA não respondeu em ${erros}. Toque de novo mais tarde.` : '',
       falha && total > feitos ? 'Toque de novo mais tarde para continuar.' : '',
     ]
@@ -247,7 +249,7 @@ function listaDe(falta) {
       try {
         const id = await Dados.putPhoto(await shrinkPhoto(foto)),
           perfume = Dados.get(alvo);
-        if (perfume) await Dados.save({ ...perfume, foto: id });
+        if (perfume) await Dados.save({ ...perfume, foto: id, recorte: null });
       } catch (erro) {
         fail(erro);
       }
@@ -358,6 +360,16 @@ function listaDe(falta) {
                   el('i', { style: `width:${(fila.feitos / fila.total) * 100}%` }),
                 ),
                 el('p', { text: fila.nome + '. Pode usar o resto do app.' }),
+                el('button', {
+                  type: 'button',
+                  class: 'btn pausa',
+                  disabled: fila.parar,
+                  text: fila.parar ? 'Terminando este…' : 'Pausar',
+                  onclick: () => {
+                    fila.parar = true;
+                    refresh();
+                  },
+                }),
               ),
             ]
           : perfumes.length

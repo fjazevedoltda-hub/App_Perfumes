@@ -172,6 +172,7 @@ export const temas = () => [
         t: 'Ver todas as sugestões',
         x: [
           'Toque em Ver todos, em Também combinam. Você pode organizar de 9 formas: os que mais combinam, horário, fragrância, notas, ocasião, clima, marca, tempo parado e estrelas.',
+          'Em Combinam, cada perfume mostra o motivo. Os que perdem pontos ficam separados, em Combinam menos agora.',
         ],
         v: ['Abrir Sugestões', 'sugestoes'],
       },
@@ -191,34 +192,50 @@ export const temas = () => [
         t: 'Achar um perfume',
         l: [
           'Busque por nome, marca ou nota. Não precisa de acento.',
-          'Em ordem de nome ou marca, toque em uma letra na lateral.',
-          'Os atalhos no alto mostram favoritos, nunca usados, parados e os do clima de agora.',
+          'Com 60 perfumes ou mais, toque em uma letra na lateral.',
+          'Os atalhos mostram favoritos, nunca usados, parados e os do clima de agora. Só aparecem quando ajudam a separar. Toque de novo para desligar.',
         ],
       },
       {
-        t: 'Filtrar',
+        t: 'Filtrar e ordenar',
         x: [
-          'O funil junta marca, fragrância, quando usar, uso e estrelas. O total no alto passa a contar só o que aparece.',
+          'O botão ao lado da busca junta tudo: como mostrar, a ordem, marca, fragrância, quando usar, uso e estrelas. O total no alto passa a contar só o que aparece.',
         ],
         fim: 'Toque em Limpar para voltar a ver tudo.',
       },
       {
-        t: 'Ordenar e ver valores',
-        x: ['As setas mudam a ordem. Na mesma janela, Lista mostra o valor de cada perfume.'],
+        t: 'Fotos ou lista',
+        x: ['Os dois botões ao lado do total trocam a vista. Cada celular lembra a sua escolha.'],
+        l: [
+          'Em fotos, escolha 3 ou 2 por linha em Filtrar e ordenar.',
+          'Em lista aparece o valor. Toque nele para mudar, ou em Pôr valor para completar.',
+        ],
       },
       {
         t: 'A ficha do perfume',
         l: [
           'Toque nas estrelas para dar a sua nota. Toque de novo na mesma para tirar.',
-          'Toque em uma linha da pirâmide para ver o que ela significa.',
+          'Toque em uma nota para ver quem mais tem. Toque em Topo, Coração ou Fundo para ver o que significa.',
+          'Quando você usou mostra o dia, o clima, a ocasião e se combinou. Toque em um uso para corrigir.',
+          'Toque em um valor para mudar.',
           'Marque Quando usar, fixação e projeção ali mesmo. Tudo é salvo na hora.',
-          'Anterior e Próximo seguem a busca e o filtro ligados.',
+          'Anterior e Próximo seguem a lista de onde você veio: Coleção com filtro, Sugestões ou Início.',
           'Parecidos mostra os que têm notas em comum. Mesma fragrância mostra os da mesma família, sem notas iguais.',
         ],
       },
       {
+        t: 'Ajustar foto',
+        x: [
+          'Na ficha, toque na foto. Arraste e use dois dedos até o frasco encher o quadro, e toque em Usar esta foto.',
+          'A foto original continua guardada. Para desfazer, use Voltar à foto inteira.',
+        ],
+      },
+      {
         t: 'Organizar',
-        x: ['Mostra repetidos, o que falta preencher e marcas escritas de dois jeitos.'],
+        x: [
+          'Na Coleção, toque em Completar quando algo faltar. Também fica em Ajustes. Mostra repetidos, o que falta preencher e marcas escritas de dois jeitos.',
+          'Preencher notas com IA pode ser pausado. O que já foi preenchido fica salvo.',
+        ],
         v: ['Abrir Organizar', 'organizar'],
       },
       {
@@ -297,6 +314,12 @@ export const temas = () => [
           'Na loja, fotografe os frascos e adicione todos como desejo. Preço e prioridade ficam na conferência de cada um.',
         ],
         v: ['Adicionar vários', 'varios/desejos'],
+      },
+      {
+        t: 'O preço mudou',
+        x: [
+          'Toque no preço, na lista ou na ficha, e escreva o novo. O app mostra a diferença para o anterior.',
+        ],
       },
       {
         t: 'Totais',
@@ -399,6 +422,7 @@ export const temas = () => [
         t: 'Cuidados com as chaves',
         l: [
           'Elas ficam só neste celular. Cada uma é enviada apenas ao próprio serviço.',
+          'O app mostra pontos no lugar da chave. Mostrar a chave revela o texto, só para conferir.',
           'Não mande a chave a ninguém, nem em mensagem ou print.',
           'Se uma chave vazar, apague-a no site em que foi criada e crie outra.',
         ],
@@ -491,7 +515,8 @@ export const DICAS = () => ({
     'Como usar Sugestões',
     [
       ['Organizar', 'Deslize os botões do alto e escolha uma das 9 formas.'],
-      ['Ler a ordem', 'Em cada linha, quem mais combina vem à esquerda.'],
+      ['Entender', 'Em Combinam, o motivo está embaixo do nome. Os que perdem pontos ficam no fim.'],
+      ['Ler a ordem', 'Nos grupos, quem mais combina vem à esquerda.'],
       ['Ver um grupo inteiro', 'Toque em Ver, ao lado do título do grupo.'],
       ['Melhorar a ordem', 'Marque Quando usar e dê estrelas na ficha.'],
     ],
@@ -499,17 +524,17 @@ export const DICAS = () => ({
   colecao: [
     'Como usar a Coleção',
     [
-      ['Achar', 'Digite nome, marca ou nota. Ou toque em uma letra na lateral.'],
-      ['Filtrar', 'O funil junta marca, fragrância, quando usar, uso e estrelas.'],
-      ['Ordenar e ver valores', 'As setas mudam a ordem. Em Lista aparecem os preços.'],
-      ['Passar de um para outro', 'Na ficha, use Anterior e Próximo. Eles seguem o filtro ligado.'],
-      ['Arrumar', 'Organizar mostra repetidos e o que falta preencher.'],
+      ['Achar', 'Digite nome, marca ou nota. Com 60 ou mais, há letras na lateral.'],
+      ['Fotos ou lista', 'Use os botões ao lado do total. Na lista, toque no valor para mudar.'],
+      ['Filtrar e ordenar', 'O botão ao lado da busca. Ali também fica 2 ou 3 fotos por linha.'],
+      ['Completar', 'Aparece quando falta valor, foto ou nota. Leva ao que falta.'],
     ],
   ],
   desejos: [
     'Como usar Desejos',
     [
       ['Adicionar', 'Toque no + e informe preço e prioridade.'],
+      ['O preço mudou', 'Toque no preço e escreva o novo. Aparece a diferença.'],
       ['Ver totais', 'Cada prioridade mostra quanto custa o grupo.'],
       ['Comprou?', 'Toque em Comprei. O perfume passa para a coleção com foto e notas.'],
       ['Antes de comprar', 'Abra o desejo e veja os parecidos que você já tem.'],
@@ -521,6 +546,7 @@ export const DICAS = () => ({
       ['Backup', 'Tudo salvo quer dizer que a coleção está no GitHub.'],
       ['Arquivo', 'Salvar arquivo guarda uma cópia. Restaurar recupera.'],
       ['Conexões', 'Onde ficam as chaves do GitHub e da IA.'],
+      ['Aparência', 'Claro, escuro ou automático. Vale só para este celular.'],
       ['Versão nova', 'Toque em Procurar atualização.'],
     ],
   ],
@@ -529,9 +555,10 @@ export const DICAS = () => ({
     [
       ['Sua nota', 'Toque nas estrelas. As mais altas sobem na sugestão.'],
       ['Quando usar', 'Marque clima, horário e ocasião. É o sinal que mais pesa.'],
-      ['Notas', 'Toque em uma linha da pirâmide para ver o que ela significa.'],
+      ['Foto', 'Toque na foto para ajustar o quadro.'],
+      ['Notas', 'Toque em uma nota para ver quem mais tem.'],
       ['Mudar dados', 'O lápis abre a edição, com foto, valores e excluir.'],
-      ['Passar de um para outro', 'Anterior e Próximo seguem a busca e o filtro ligados.'],
+      ['Passar de um para outro', 'Anterior e Próximo seguem a lista de onde você veio.'],
     ],
   ],
   novo: [
@@ -558,6 +585,7 @@ export const DICAS = () => ({
     [
       ['Ver o que falta', 'Cada linha mostra quantos perfumes estão sem aquele dado.'],
       ['Completar', 'Toque na linha e preencha ali mesmo, um depois do outro.'],
+      ['Pausar', 'Pare a IA quando quiser. O que já foi preenchido fica salvo.'],
       ['Repetidos', 'Confira cada par: junte os iguais ou mantenha separados.'],
       ['Marcas', 'Se a mesma marca tem dois nomes, escolha o certo.'],
     ],

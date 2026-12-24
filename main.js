@@ -12,7 +12,7 @@ import { varios } from './varios.js';
 import { organizar } from './organizar.js';
 import { ajuda, primeirosPassos } from './telaguia.js';
 import { sugestoes } from './sugestoes.js';
-import { limpa as limpaMinis } from './minis.js';
+import { limpa as limpaMinis, chaveDaFoto } from './minis.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
 import * as Atualiza from './atualiza.js';
@@ -152,7 +152,7 @@ async function start() {
   });
   Fila.abrir().catch(() => {});
   Dados.cleanPhotos().catch(() => {});
-  limpaMinis(new Set(Dados.all().map(p => p.foto))).catch(() => {});
+  limpaMinis(new Set(Dados.all().map(p => chaveDaFoto(p.foto, p.recorte)))).catch(() => {});
   Dados.protect();
   wake();
   document.addEventListener('visibilitychange', () => {

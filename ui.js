@@ -1,7 +1,7 @@
 // Peças comuns: navegação, aviso com Desfazer, janelas e desenho do frasco
 import { $, el } from './util.js';
-import { photoUrl, FAMILIAS, fam } from './dados.js';
-import { miniUrl } from './minis.js';
+import { FAMILIAS, fam } from './dados.js';
+import { miniUrl, fotoGrande } from './minis.js';
 
 // ---------- Navegação (o botão Voltar do Android funciona) ----------
 export const TABS = ['inicio', 'colecao', 'desejos', 'ajustes'];
@@ -202,9 +202,16 @@ export function frame(perfume, altura, cls = '', imagem = '') {
   if (imagem) mostra(imagem);
   else if (perfume.foto) {
     // Nas listas vai a miniatura; na ficha e no formulário, a foto inteira.
-    const endereco = /capa|alto/.test(cls) ? photoUrl : miniUrl;
+    const grande = /capa|alto/.test(cls);
+    if (grande && perfume.recorte) quadro.classList.add('ajustada');
     quadro.load = () =>
-      endereco(perfume.foto)
+      (grande
+        ? fotoGrande(perfume.foto, perfume.recorte).then(({ url, cor }) => {
+            if (cor) quadro.style.setProperty('--q', cor);
+            return url;
+          })
+        : miniUrl(perfume.foto, perfume.recorte)
+      )
         .then(mostra)
         .catch(() => {});
     seen ? seen.observe(quadro) : quadro.load();

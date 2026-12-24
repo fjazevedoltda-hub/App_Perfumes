@@ -130,8 +130,10 @@ export const nomesDosFiltros = (perfumes, tela) =>
     )
     .join(', ');
 
-// Abre a tela Filtros. Devolve true se algo foi aplicado.
-export async function escolheFiltros(perfumes, tela) {
+// Abre a janela Filtrar e ordenar. Devolve true se algo foi aplicado.
+// escolhas: grupos de uma opção só, mostrados antes dos filtros: {titulo, opcoes: [[valor, texto]], valor, guarda}.
+export async function escolheFiltros(perfumes, tela, escolhas = []) {
+  const unicas = escolhas.map(escolha => escolha.valor); // o que está marcado em cada escolha
   const escolhidos = Object.fromEntries(
       Object.entries(ligados[tela]).map(([grupo, valores]) => [grupo, new Set(valores)]),
     ),
@@ -141,6 +143,28 @@ export async function escolheFiltros(perfumes, tela) {
   // Redesenha os botões e a quantidade no botão principal.
   function desenha() {
     corpo.replaceChildren(
+      ...escolhas.map(({ titulo, opcoes }, i) =>
+        el(
+          'section',
+          {},
+          el('h3', { text: titulo }),
+          el(
+            'div',
+            { class: 'ocasioes', role: 'group', 'aria-label': titulo },
+            opcoes.map(([valor, texto]) =>
+              el('button', {
+                type: 'button',
+                'aria-pressed': String(unicas[i] === valor),
+                text: texto,
+                onclick: () => {
+                  unicas[i] = valor;
+                  desenha();
+                },
+              }),
+            ),
+          ),
+        ),
+      ),
       ...DA_TELA[tela].map(grupo => {
         const opcoes = GRUPOS[grupo].opcoes(perfumes),
           inteiro = abertos.has(grupo) || opcoes.length <= VISIVEIS + 1,
@@ -190,7 +214,7 @@ export async function escolheFiltros(perfumes, tela) {
   }
   const janela = ask({
     cls: 'folha',
-    title: 'Filtros',
+    title: 'Filtrar e ordenar',
     body: [corpo],
     buttons: [
       { label: 'Ver', value: 'ok' },
@@ -200,6 +224,7 @@ export async function escolheFiltros(perfumes, tela) {
   desenha();
   const resposta = await janela;
   if (!resposta) return false;
+  escolhas.forEach((escolha, i) => escolha.guarda(unicas[i]));
   ligados[tela] = resposta === 'ok' ? escolhidos : vazio();
   return true;
 }

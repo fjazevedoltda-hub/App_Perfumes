@@ -12,7 +12,7 @@ export const fam = perfume => {
   return calculadas.get(perfume.notas);
 };
 
-export const SCHEMA = 4; // 4: diario (V1.5). 2: unidades e distintos (V1.1). 3: usos, fixação, projeção e ocasiões (V1.3)
+export const SCHEMA = 5; // 5: recorte da foto e preços anteriores (V2.6). 4: diario (V1.5). 2: unidades e distintos (V1.1). 3: usos, fixação, projeção e ocasiões (V1.3)
 export const FAMILIAS = {
   Aromático: ['#CFE3E6', '#3F8C99'],
   Amadeirado: ['#E6DCCB', '#A2662A'],
@@ -159,6 +159,40 @@ const ID = /^[A-Za-z0-9-]{8,64}$/;
 
 // Valida um registro que veio de fora ou vai ser gravado. É a lista oficial dos campos de um perfume.
 // Devolve o registro limpo, ou null se não der para aproveitar.
+// Enquadramento da foto: [x, y, largura, altura], de 0 a 1, ou null para a foto inteira.
+const recorte = bruto =>
+  Array.isArray(bruto) &&
+  bruto.length === 4 &&
+  bruto.every(n => Number.isFinite(n) && n >= 0 && n <= 1) &&
+  bruto[2] > 0.02 &&
+  bruto[3] > 0.02 &&
+  bruto[0] + bruto[2] < 1.001 &&
+  bruto[1] + bruto[3] < 1.001
+    ? bruto.map(n => Math.round(n * 10000) / 10000)
+    : null;
+
+// Preços anteriores de um desejo: [dia, valor], do mais antigo para o mais novo. O dia pode ser ''.
+const precos = bruto =>
+  Array.isArray(bruto)
+    ? bruto
+        .filter(par => Array.isArray(par) && (par[0] === '' || diaOk(par[0])) && num(par[1]) !== null)
+        .map(([dia, valor]) => [dia, num(valor)])
+        .slice(-GUARDADOS)
+    : [];
+const GUARDADOS = 6;
+
+// Dia e preço anterior, quando o preço de um desejo muda.
+function comPreco(novo, antes) {
+  if (novo.preco === (antes?.preco ?? null)) return {};
+  return {
+    precoEm: novo.preco === null ? '' : stamp(),
+    precos:
+      antes && antes.lista === 'desejos' && antes.preco !== null
+        ? [...antes.precos, [antes.precoEm, antes.preco]]
+        : antes?.precos || [],
+  };
+}
+
 export function clean(bruto) {
   if (
     !bruto ||
@@ -199,6 +233,9 @@ export function clean(bruto) {
       ? [...new Set(bruto.distintos.filter(x => typeof x === 'string' && ID.test(x)))].sort().slice(0, 30)
       : [],
     foto: typeof bruto.foto === 'string' && ID.test(bruto.foto) ? bruto.foto : '',
+    recorte: bruto.foto ? recorte(bruto.recorte) : null,
+    precoEm: diaOk(bruto.precoEm) ? bruto.precoEm : '',
+    precos: precos(bruto.precos),
     criado: Number.isFinite(bruto.criado) ? bruto.criado : bruto.alterado,
     alterado: bruto.alterado,
   };
@@ -415,6 +452,7 @@ export async function save(perfume) {
       usos: funde(items.get(id)?.usos, perfume.usos),
       diario: fundeD(items.get(id)?.diario, perfume.diario),
       criado: items.get(id)?.criado || perfume.criado || Date.now(),
+      ...comPreco({ ...perfume, preco: perfume.preco ?? null }, items.get(id)),
       alterado: stampFor(id),
     });
   if (!registro) throw Error('Informe o nome do perfume.');
@@ -518,6 +556,7 @@ export const juntar = (principal, repetido) => ({
   ml: principal.ml ?? repetido.ml,
   atual: principal.atual ?? repetido.atual,
   foto: principal.foto || repetido.foto,
+  recorte: principal.foto ? principal.recorte : repetido.recorte,
   familia: principal.familia || repetido.familia,
   nota: principal.nota || repetido.nota,
   fixacao: principal.fixacao || repetido.fixacao || 0,

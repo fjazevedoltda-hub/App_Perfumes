@@ -76,10 +76,15 @@ const mistura = texto =>
 // Dá os pontos de um perfume. O que a pessoa marcou vale mais que a regra da família.
 // Recebe o perfume e o momento: {clima, noite, periodo, saida, hoje, habito, passado}. habito é a função criada por habitos(), em aprender.js.
 // Devolve {p, pts, curto, linhas, desempate}: curto é a frase do cartão, linhas são os motivos de "Por que este?".
+// Clima em que a família costuma ir melhor.
+const melhorClima = nome =>
+  CLIMAS.reduce((melhor, faixa) => ((CLIMA[faixa][nome] ?? 0) > (CLIMA[melhor][nome] ?? 0) ? faixa : melhor));
+
 export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, passado }) {
   let pontos = 0,
     curto = '';
   const linhas = [],
+    contra = [], // o que tirou pontos: [quanto, motivo]
     familiaAtual = familia(perfume),
     marcados = perfume.ocasioes;
   if (clima) {
@@ -89,6 +94,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
     if (marcacoes.length) {
       const combina = marcacoes.includes(faixa);
       pontos += combina ? PONTOS.clima : -PONTOS.clima;
+      if (!combina) contra.push([-PONTOS.clima, `Você marcou ${marcacoes.map(t => PARA[t]).join(' e ')}`]);
       texto = combina
         ? `Você marcou ${PARA[faixa]}`
         : `Você marcou ${marcacoes.map(t => PARA[t]).join(' e ')}`;
@@ -96,6 +102,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
     } else if (familiaAtual) {
       const valor = CLIMA[faixa][familiaAtual] ?? 0;
       pontos += valor;
+      if (valor < 0) contra.push([valor, `${familiaAtual}, mais usado ${NO[melhorClima(familiaAtual)]}`]);
       texto =
         valor >= 2
           ? `${familiaAtual} costuma ir bem ${NO[faixa]}`
@@ -116,6 +123,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
       curto ||= texto + '.';
     } else if (!noite && marcouNoite && !marcados.includes('Dia a dia') && !marcados.includes('Trabalho')) {
       pontos += PONTOS.noiteDeDia;
+      contra.push([PONTOS.noiteDeDia, 'Você marcou para a noite']);
       texto = 'Você marcou para a noite';
     } else {
       pontos += valor;
@@ -151,6 +159,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
         : climaMarcado < 0
           ? Math.min(1, resultado.pts)
           : resultado.pts;
+    if (resultado.pts < 0) contra.push([resultado.pts, 'Não combinou em dias parecidos']);
     if (resultado.linha) linhas.unshift(['habito', 'Seu hábito', resultado.linha]);
     if (resultado.curto && !curto.startsWith('Você marcou')) curto = resultado.curto;
   }
@@ -158,6 +167,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
   if (saida && ocasioesMarcadas.length) {
     const combina = ocasioesMarcadas.includes(saida);
     pontos += combina ? PONTOS.ocasiao : PONTOS.outraOcasiao;
+    if (!combina) contra.push([PONTOS.outraOcasiao, 'Você marcou para outra ocasião']);
     if (combina) linhas.push(['saida', saida, 'Você marcou para esta ocasião']);
   }
   const ultimoUso = diasDeUso(perfume).at(-1),
@@ -172,6 +182,11 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
           : diasParado === 2
             ? PONTOS.anteontem
             : (Math.min(diasParado, DIAS_PARADO) / DIAS_PARADO) * PONTOS.parado;
+  if (!passado && diasParado !== null && diasParado < 3)
+    contra.push([
+      diasParado === 2 ? PONTOS.anteontem : PONTOS.ontem,
+      ['Usado hoje', 'Usado ontem', 'Usado anteontem'][diasParado],
+    ]);
   linhas.push([
     'parado',
     diasParado === null
@@ -185,6 +200,7 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
   ]);
   if (perfume.nota) {
     pontos += perfume.nota - 3;
+    if (perfume.nota < 3) contra.push([perfume.nota - 3, 'Sua nota é baixa']);
     linhas.push([
       'nota',
       `Sua nota: ${perfume.nota} ${perfume.nota === 1 ? 'estrela' : 'estrelas'}`,
@@ -199,7 +215,9 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
         : diasParado > 2
           ? `Você não usa há ${diasParado} dias.`
           : 'Para variar.';
-  return { p: perfume, pts: pontos, curto, linhas, desempate: mistura(hoje + perfume.id) };
+  // Motivo que mais pesou contra, para quem combina menos.
+  const menos = contra.sort((a, b) => a[0] - b[0])[0]?.[1] || 'Outros combinam mais';
+  return { p: perfume, pts: pontos, curto, menos, linhas, desempate: mistura(hoje + perfume.id) };
 }
 
 // Avalia todos e devolve do melhor para o pior.

@@ -16,6 +16,7 @@ import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
+import { ajusta as ajustaFoto, corta } from './recorte.js';
 import * as Backups from './backups.js';
 import * as Atualiza from './atualiza.js';
 import { AJUDA } from './ajuda.js';
@@ -398,6 +399,9 @@ export function form(rota, id, lista) {
   // Foto
   // Diz se há foto no formulário.
   const temFoto = () => !!rascunho.buf || (rascunho.buf === undefined && !!perfume.foto),
+    // Enquadramento da foto do formulário.
+    recorteAtual = () =>
+      rascunho.recorte !== undefined ? rascunho.recorte : rascunho.buf === undefined ? perfume.recorte : null,
     // Foto ou desenho do frasco, com o que está no formulário.
     quadro = (h, classe = '') =>
       frame(
@@ -406,11 +410,32 @@ export function form(rota, id, lista) {
           nome: valores.nome,
           familia: valores.familia || Dados.fam({ notas: pelasNotas() }) || (id ? '' : 'Âmbar'),
           foto: rascunho.buf === undefined ? perfume.foto : '',
+          recorte: recorteAtual(),
         },
         h,
         classe,
-        rascunho.url,
+        rascunho.urlCorte || rascunho.url,
       );
+
+  // Foto nova ou removida: o ajuste da anterior não serve mais.
+  function esqueceCorte() {
+    if (rascunho.urlCorte) URL.revokeObjectURL(rascunho.urlCorte);
+    rascunho.urlCorte = '';
+    rascunho.recorte = undefined;
+  }
+
+  // Abre Ajustar foto e guarda o enquadramento no rascunho.
+  const enquadra = async () => {
+    const foto = rascunho.buf || (perfume.foto && (await Dados.getPhoto(perfume.foto)));
+    if (!foto) return toast('A foto ainda não chegou neste celular.');
+    const novo = await ajustaFoto(foto, recorteAtual());
+    if (novo === undefined) return;
+    esqueceCorte();
+    rascunho.recorte = novo;
+    if (novo && rascunho.buf) rascunho.urlCorte = URL.createObjectURL((await corta(foto, novo)).blob);
+    rascunho.sujo = true;
+    if (vivo) desenha();
+  };
 
   // Recebe a foto da câmera ou da galeria e, em um perfume novo, já identifica.
   const pega = async evento => {
@@ -421,6 +446,7 @@ export function form(rota, id, lista) {
       const foto = await shrinkPhoto(arquivo),
         grande = await photoForAI(arquivo).catch(() => null);
       if (rascunho.url) URL.revokeObjectURL(rascunho.url);
+      esqueceCorte();
       rascunho.buf = foto;
       rascunho.grande = grande;
       rascunho.url = URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' }));
@@ -503,6 +529,7 @@ export function form(rota, id, lista) {
               'Remover foto',
               fechaE(() => {
                 if (rascunho.url) URL.revokeObjectURL(rascunho.url);
+                esqueceCorte();
                 rascunho.buf = null;
                 rascunho.grande = null;
                 rascunho.url = '';
@@ -802,6 +829,7 @@ export function form(rota, id, lista) {
     toast(msg);
     leaveTo(para);
     if (rascunho.url) URL.revokeObjectURL(rascunho.url);
+    if (rascunho.urlCorte) URL.revokeObjectURL(rascunho.urlCorte);
   };
   salvar.addEventListener(
     'click',
@@ -859,6 +887,7 @@ export function form(rota, id, lista) {
           if (!alvo) throw Error('Este perfume mudou no outro celular. Tente de novo.');
           const f = await guarda();
           if (f !== undefined) novo.foto = f;
+          novo.recorte = recorteAtual();
           const unido = Dados.juntar(Dados.get(alvo.id) || alvo, {
             ...novo,
             usos: Dados.get(id)?.usos || novo.usos,
@@ -876,6 +905,7 @@ export function form(rota, id, lista) {
         ...(Dados.get(id) || {}),
         ...campos,
         foto: f !== undefined ? f : (Dados.get(id) || novo).foto,
+        recorte: recorteAtual(),
         distintos: novo.distintos,
       };
       const salvo = await Dados.save(final);
@@ -1005,7 +1035,17 @@ export function form(rota, id, lista) {
               })
             : '',
           temFoto()
-            ? el('button', { type: 'button', class: 'link', text: 'Trocar foto', onclick: trocaFoto })
+            ? el(
+                'div',
+                { class: 'acoes-foto' },
+                el('button', {
+                  type: 'button',
+                  class: 'link',
+                  text: 'Ajustar foto',
+                  onclick: () => enquadra().catch(fail),
+                }),
+                el('button', { type: 'button', class: 'link', text: 'Trocar foto', onclick: trocaFoto }),
+              )
             : botao('branco', CAM, 'Colocar foto', trocaFoto),
         ),
       );
@@ -1167,6 +1207,36 @@ async function comprei(perfume) {
 }
 
 // ---------- 5. Ajustes e backup ----------
+// Escolha do tema: Automático, Claro ou Escuro. Vale só para este celular (tema.js).
+function aparencia() {
+  const botoes = [
+      ['', 'Automático'],
+      ['claro', 'Claro'],
+      ['escuro', 'Escuro'],
+    ].map(([valor, texto]) =>
+      el('button', {
+        type: 'button',
+        text: texto,
+        onclick: () => {
+          self.TEMA.muda(valor);
+          marca();
+        },
+        value: valor,
+      }),
+    ),
+    marca = () =>
+      botoes.forEach(botao =>
+        botao.setAttribute('aria-pressed', String(botao.value === self.TEMA.escolha())),
+      );
+  marca();
+  return el(
+    'div',
+    { class: 'aparencia' },
+    el('div', { class: 'dupla tema', role: 'group', 'aria-label': 'Aparência' }, botoes),
+    el('p', { class: 'suave pequeno', text: 'Automático segue o modo claro ou escuro do celular.' }),
+  );
+}
+
 // Botão "Procurar atualização".
 async function procuraVersao() {
   toast('Procurando atualização…');
@@ -1388,6 +1458,8 @@ export function backup() {
         ),
       ),
       arq,
+      el('h2', { text: 'Aparência' }),
+      aparencia(),
       el(
         'a',
         { class: 'ir linha', href: '#conexoes' },
@@ -1436,6 +1508,20 @@ function ajuda(qual) {
 }
 
 // Tela Conexões: chaves do GitHub e do Gemini.
+// Botão que mostra ou esconde a chave colada em um campo.
+export const mostraChave = entrada =>
+  el('button', {
+    type: 'button',
+    class: 'link mostra-chave',
+    text: 'Mostrar a chave',
+    'aria-pressed': 'false',
+    onclick: evento => {
+      const escondida = entrada.classList.toggle('secreta');
+      evento.currentTarget.textContent = escondida ? 'Mostrar a chave' : 'Esconder a chave';
+      evento.currentTarget.setAttribute('aria-pressed', String(!escondida));
+    },
+  });
+
 export function conexoes() {
   const user = location.hostname.endsWith('.github.io')
     ? location.hostname.split('.')[0]
@@ -1578,6 +1664,7 @@ export function conexoes() {
         el('div', { class: 'linha' }, el('h2', { text: 'Backup no GitHub' }), situacaoGitHub),
         campo('Repositório particular', repo),
         campo('Chave do GitHub', token),
+        mostraChave(token),
         validade,
         erroGitHub,
         botaoGitHub,
@@ -1588,6 +1675,7 @@ export function conexoes() {
         { class: 'caixa' },
         el('div', { class: 'linha' }, el('h2', { text: 'IA da pirâmide' }), situacaoIA),
         campo('Chave do Gemini', chave),
+        mostraChave(chave),
         erroIA,
         botaoIA,
         pe('gemini', removerIA),

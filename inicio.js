@@ -7,11 +7,20 @@ import * as Aprender from './aprender.js';
 import { ordena, semClima, SAIDAS } from './regra.js';
 import { quando, noDia, data, DIAS } from './anotar.js';
 import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
+import { percorre } from './ficha.js';
 import { parado, diasSemUso, defineFiltros } from './filtros.js';
 import { itens as naFila } from './fila.js';
 import { alto, duvida, prepara, cartaoPassos } from './telaguia.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
-import { btn as botao, run as executar, field as campo, pref, dataCurta, CERTO } from './telas.js';
+import {
+  btn as botao,
+  run as executar,
+  field as campo,
+  pref,
+  dataCurta,
+  mostraChave,
+  CERTO,
+} from './telas.js';
 
 // ---------- Início ----------
 const parte = Clima.parte;
@@ -603,7 +612,15 @@ export function inicio() {
               el(
                 'div',
                 { class: 'sugeridos' },
-                outros.map(item => cartaoDeFoto(item.p, item.p.marca, () => go('ficha/' + item.p.id))),
+                outros.map(item =>
+                  cartaoDeFoto(item.p, item.p.marca, () => {
+                    percorre(
+                      outros.map(outro => outro.p.id),
+                      'Também combinam',
+                    );
+                    go('ficha/' + item.p.id);
+                  }),
+                ),
               ),
             ),
           ]
@@ -632,15 +649,19 @@ export function inicio() {
               el(
                 'div',
                 { class: 'sugeridos' },
-                esquecidos
-                  .slice(0, 10)
-                  .map(item =>
-                    cartaoDeFoto(
-                      item,
-                      Dados.diasDeUso(item).length ? quantoTempo(diasSemUso(item)) : 'nunca usado',
-                      () => go('ficha/' + item.id),
-                    ),
+                esquecidos.slice(0, 10).map(item =>
+                  cartaoDeFoto(
+                    item,
+                    Dados.diasDeUso(item).length ? quantoTempo(diasSemUso(item)) : 'nunca usado',
+                    () => {
+                      percorre(
+                        esquecidos.map(perfume => perfume.id),
+                        'Esquecidos',
+                      );
+                      go('ficha/' + item.id);
+                    },
                   ),
+                ),
               ),
             ),
           ]
@@ -1123,6 +1144,7 @@ export function guiado() {
           el('p', { text: texto }),
         ),
         campo('Chave do GitHub', token),
+        mostraChave(token),
         el(
           'div',
           { class: 'bloco', style: 'margin-top:auto' },
@@ -1157,6 +1179,7 @@ export function guiado() {
           ),
           abre(LINK.chave(), 'Abrir no GitHub'),
           campo('Chave do GitHub', token),
+          mostraChave(token),
         ),
         el(
           'div',
