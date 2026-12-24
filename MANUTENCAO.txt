@@ -23,6 +23,7 @@ varios.js             Tela Adicionar vários.
 fila.js               Fila de fotos de Adicionar vários: guarda, identifica e espera a cota.
 organizar.js          Tela Organizar: o que falta e como completar.
 listas.js             Telas Coleção e Desejos: busca, ordem, grupos e alfabeto.
+ocasiao.js            Marcar vários perfumes para uma ocasião, aberta pelo Início e por Organizar.
 gesto.js              Arrastar a linha para os lados, em Desejos e na lista da Coleção.
 filtros.js            Janela Filtrar e ordenar e a regra de cada filtro.
 sugestoes.js          Tela Sugestões e as 9 formas de organizar.
@@ -110,7 +111,7 @@ Cores                                       styles.css, :root: um bloco para o c
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.9'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.0'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.

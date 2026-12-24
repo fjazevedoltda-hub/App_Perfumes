@@ -1,5 +1,11 @@
-MEUS PERFUMES V2.8
+MEUS PERFUMES V2.9
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V2.9 (24/12/2026)
+- Início compacto: horário e ocasião na mesma linha, e a sugestão em um cartão menor.
+- Ocasião: o cartão diz quando o perfume foi marcado para ela. Se nenhum foi, toque em Marcar e escolha vários de uma vez.
+- Ajustes > Organizar > Ocasiões: marque os perfumes de Dia a dia, Trabalho e Especial.
 
 
 NOVIDADES DA V2.8 (23/12/2026)

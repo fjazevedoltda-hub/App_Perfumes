@@ -36,7 +36,7 @@ export const sinais = () =>
       Math.max(PONTOS.noite, extremo(Object.values(HORA), 'max')),
       Math.min(PONTOS.noiteDeDia, extremo(Object.values(HORA), 'min')),
     ],
-    ['Ocasião', 'Trabalho, dia a dia ou especial', PONTOS.ocasiao, PONTOS.outraOcasiao],
+    ['Ocasião', 'Trabalho, dia a dia ou especial, em Quando usar', PONTOS.ocasiao, PONTOS.outraOcasiao],
     ['Tempo parado', 'Usado ontem desce, parado sobe', PONTOS.parado, PONTOS.ontem],
     ['Suas estrelas', '5 estrelas sobe, 1 desce', 2, -2],
     [
@@ -141,7 +141,8 @@ export const temas = () => [
         t: 'A sugestão do momento',
         l: [
           'Escolha Agora ou o próximo período, no alto.',
-          'Marque para onde você vai, se quiser.',
+          'Ao lado, escolha para onde você vai: dia a dia, trabalho ou especial. Os perfumes marcados para essa ocasião sobem.',
+          'Para marcar vários de uma vez, use Ajustes > Organizar > Ocasiões.',
           'Por que este? mostra os motivos. Ali também estão Ver outro e Não combina com este clima.',
         ],
       },
@@ -514,7 +515,7 @@ export const DICAS = () => ({
   inicio: [
     'Como usar o Início',
     [
-      ['Escolher o momento', 'Agora ou o próximo período. Marque a ocasião, se quiser.'],
+      ['Escolher o momento', 'Agora ou o próximo período. Ao lado, a ocasião.'],
       ['Entender a sugestão', 'Por que este? mostra os motivos.'],
       ['Anotar', 'Toque em Usei hoje na hora de passar. Depois diga se combinou.'],
       ['Esqueceu um dia', 'Toque no dia, em Sua semana.'],

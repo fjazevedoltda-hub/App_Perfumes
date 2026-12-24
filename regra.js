@@ -62,7 +62,8 @@ export const PONTOS = {
 export const DIAS_PARADO = 30;
 
 export const CLIMAS = ['Calor', 'Ameno', 'Frio'],
-  SAIDAS = ['Dia a dia', 'Trabalho', 'Especial'];
+  SAIDAS = ['Dia a dia', 'Trabalho', 'Especial'],
+  PARA_OCASIAO = { 'Dia a dia': 'o dia a dia', Trabalho: 'o trabalho', Especial: 'ocasião especial' };
 const NO = { Calor: 'no calor', Ameno: 'em clima ameno', Frio: 'no frio' },
   PARA = { Calor: 'para calor', Ameno: 'para clima ameno', Frio: 'para frio' };
 
@@ -168,7 +169,10 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
     const combina = ocasioesMarcadas.includes(saida);
     pontos += combina ? PONTOS.ocasiao : PONTOS.outraOcasiao;
     if (!combina) contra.push([PONTOS.outraOcasiao, 'Você marcou para outra ocasião']);
-    if (combina) linhas.push(['saida', saida, 'Você marcou para esta ocasião']);
+    if (combina) {
+      curto = `Você marcou para ${PARA_OCASIAO[saida]}.`; // vence os outros motivos: mostra que a escolha funcionou
+      linhas.push(['saida', saida, 'Você marcou para esta ocasião']);
+    }
   }
   const ultimoUso = diasDeUso(perfume).at(-1),
     diasParado = ultimoUso ? Math.max(0, daysBetween(ultimoUso, hoje)) : null;

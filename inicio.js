@@ -3,8 +3,9 @@ import { el, plural, stamp, daysAgo, daysBetween, quantoTempo } from './util.js'
 import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Clima from './clima.js';
+import { marcaOcasiao } from './ocasiao.js';
 import * as Aprender from './aprender.js';
-import { ordena, semClima, SAIDAS } from './regra.js';
+import { ordena, semClima, SAIDAS, PARA_OCASIAO } from './regra.js';
 import { quando, noDia, data, DIAS } from './anotar.js';
 import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
 import { percorre } from './ficha.js';
@@ -93,6 +94,7 @@ function momentos() {
     if (agora.getHours() >= 5) data.setDate(data.getDate() + 1);
     data.setHours(9);
     depois = {
+      aba: agora.getHours() < 5 ? 'De manhã' : 'Amanhã',
       rot: agora.getHours() < 5 ? 'Hoje de manhã' : 'Amanhã de manhã',
       titulo: agora.getHours() < 5 ? 'Para hoje de manhã' : 'Para amanhã de manhã',
       t: data.getTime(),
@@ -103,6 +105,7 @@ function momentos() {
   } else {
     data.setHours(20);
     depois = {
+      aba: 'À noite',
       rot: 'Hoje à noite',
       titulo: 'Para hoje à noite',
       t: data.getTime(),
@@ -113,6 +116,7 @@ function momentos() {
   return [
     {
       agora: true,
+      aba: 'Agora',
       rot: 'Agora, ' + NOMES[periodo][0],
       titulo: 'Para agora',
       t: agora.getTime(),
@@ -123,7 +127,8 @@ function momentos() {
   ];
 }
 
-let saida = 'Dia a dia';
+let saida = 'Dia a dia',
+  escolheuSaida = false; // a pessoa já trocou a ocasião desde que abriu o app
 
 // Primeira linha com o clima ligado: a cidade, que abre a troca, e a revisão.
 const altoComCidade = cidade => {
@@ -478,12 +483,13 @@ export function inicio() {
     );
     const modo = el(
       'div',
-      { class: 'dupla', role: 'group', 'aria-label': 'Horário' },
+      { class: 'dupla horario', role: 'group', 'aria-label': 'Horário' },
       instantes.map((item, indice) =>
         el('button', {
           type: 'button',
           'aria-pressed': String(indice === qual),
-          text: item.rot,
+          text: item.aba,
+          'aria-label': item.rot, // a leitura de tela diz o momento inteiro
           onclick: () => {
             qual = indice;
             refresh();
@@ -491,26 +497,34 @@ export function inicio() {
         }),
       ),
     );
+    // Ocasião, ao lado do horário. Vale até fechar o app.
     const onde = el(
-      'section',
-      { class: 'bloco' },
-      el('h2', { text: 'Para onde você vai?' }),
-      el(
-        'div',
-        { class: 'ocasioes' },
-        SAIDAS.map(ocasiao =>
-          el('button', {
-            type: 'button',
-            'aria-pressed': String(saida === ocasiao),
-            text: ocasiao,
-            onclick: () => {
-              saida = saida === ocasiao ? '' : ocasiao;
-              refresh();
-            },
-          }),
-        ),
-      ),
+      'select',
+      {
+        class: 'onde',
+        'aria-label': 'Para onde você vai',
+        onchange: () => {
+          saida = onde.value;
+          escolheuSaida = true;
+          refresh();
+        },
+      },
+      SAIDAS.map(ocasiao => el('option', { value: ocasiao, text: ocasiao })),
+      el('option', { value: '', text: 'Tanto faz' }),
     );
+    onde.value = saida;
+    // Só depois de a pessoa trocar a ocasião, e só se nenhum perfume está marcado para ela:
+    // sem marca, a escolha quase não muda a sugestão.
+    const semMarca =
+      escolheuSaida &&
+      saida &&
+      !todos.some(perfume => perfume.ocasioes.includes(saida)) &&
+      el(
+        'button',
+        { type: 'button', class: 'sem-ocasiao', onclick: () => marcaOcasiao(saida) },
+        el('span', { text: `Nenhum perfume para ${PARA_OCASIAO[saida]}` }),
+        el('b', { text: 'Marcar' }),
+      );
     // Parados há 3 meses ou mais, do mais antigo para o mais novo.
     const esquecidos = todos.filter(parado).sort((a, b) => diasSemUso(b) - diasSemUso(a));
     const outros = lista.filter(item => item !== sugestao).slice(0, 10),
@@ -554,9 +568,9 @@ export function inicio() {
             ),
           ]
         : []),
-      modo,
+      jaUsado ? modo : el('div', { class: 'momento-linha' }, modo, onde),
       cartao,
-      ...(jaUsado ? aprende : [onde]),
+      ...(jaUsado ? aprende : [semMarca || '']),
       cartaoPassos(refresh) || '',
       ...(proxima
         ? [

@@ -10,6 +10,7 @@ const FILES = [
   './version.js',
   './tema.js',
   './gesto.js',
+  './ocasiao.js',
   './manifest.webmanifest',
   './main.js',
   './atualiza.js',

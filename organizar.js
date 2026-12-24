@@ -1,5 +1,7 @@
 // Tela Organizar: o que falta na coleção, com jeitos rápidos de completar
 import { el, plural, parseMoney, shrinkPhoto } from './util.js';
+import { SAIDAS } from './regra.js';
+import { marcaOcasiao } from './ocasiao.js';
 import * as Dados from './dados.js';
 import * as IA from './ia.js';
 import { marcasDe, chaveDaMarca, marcasParecidas } from './marcas.js';
@@ -213,6 +215,31 @@ function resumoGeral() {
           paresDeMarca().length,
           () => confereMarcas().catch(fail).finally(refresh),
         ),
+      ),
+      el('h2', { text: 'Ocasiões' }),
+      el(
+        'div',
+        { class: 'opcoes' },
+        SAIDAS.map(ocasiao => {
+          const total = todos.filter(perfume => perfume.ocasioes.includes(ocasiao)).length;
+          return el(
+            'button',
+            {
+              type: 'button',
+              class: 'pendencia',
+              disabled: !todos.length,
+              onclick: () => marcaOcasiao(ocasiao),
+            },
+            el(
+              'span',
+              {},
+              el('b', { text: ocasiao }),
+              el('span', { class: 'suave', text: total ? 'Ver e mudar os marcados' : 'Marcar perfumes' }),
+            ),
+            el('strong', { text: String(total) }),
+            arrow(DIR, 20),
+          );
+        }),
       ),
       el('a', { class: 'ir linha', href: '#varios' }, 'Adicionar vários perfumes', arrow(DIR, 20)),
     );
