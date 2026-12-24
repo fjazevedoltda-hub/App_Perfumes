@@ -9,6 +9,7 @@ const FILES = [
   './styles.css',
   './version.js',
   './tema.js',
+  './gesto.js',
   './manifest.webmanifest',
   './main.js',
   './atualiza.js',

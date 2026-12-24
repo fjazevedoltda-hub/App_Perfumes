@@ -15,7 +15,8 @@ import {
 import { duvida } from './telaguia.js';
 import { semDado } from './organizar.js';
 import { mudaValor } from './valor.js';
-import { frame, arrow, fail, indice } from './ui.js';
+import { arrasta } from './gesto.js';
+import { frame, arrow, fail, indice, toast, confirmBox, go } from './ui.js';
 import {
   sub as resumo,
   run as executar,
@@ -24,6 +25,7 @@ import {
   somaPrecos,
   avisoRepetidos,
   comprei,
+  guarda,
   CERTO,
 } from './telas.js';
 
@@ -31,7 +33,10 @@ const LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21',
   FUNIL = 'M4 6h16M7 12h10M10 18h4',
   GRADE = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   LINHAS = 'M4 6h16M4 12h16M4 18h16',
-  DESCE = 'M6 9l6 6 6-6';
+  DESCE = 'M6 9l6 6 6-6',
+  FRASCO = 'M10 3h4v4h-4zM8 8h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z',
+  LAPIS = 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  LIXO = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5';
 
 // Ordens possíveis: [nome, comparação].
 const ORDENS = {
@@ -284,11 +289,30 @@ const linhaDe = (perfume, acao) =>
     acao,
   );
 
+// Exclui direto da lista, com Desfazer. pergunta: confirma antes, porque o perfume leva junto os usos anotados.
+async function exclui(id, pergunta) {
+  const perfume = Dados.get(id);
+  if (!perfume) return;
+  if (pergunta) {
+    const usos = Dados.diasDeUso(perfume).length,
+      texto = usos
+        ? `${perfume.nome} e ${usos === 1 ? 'o uso anotado' : `os ${usos} usos anotados`} saem dos dois celulares.`
+        : `${perfume.nome} sai dos dois celulares.`;
+    if (!(await confirmBox('Excluir perfume?', texto, 'Excluir', 'perigo'))) return;
+  }
+  const antes = structuredClone(Dados.get(id)); // relê: pode ter mudado enquanto a janela estava aberta
+  if (!antes) return;
+  await Dados.remove(id);
+  toast(antes.nome + ' foi excluído.', 'Desfazer', () => Dados.mudar([antes]));
+}
+
 // ---------- Coleção ----------
 export function colecao() {
   const atalhos = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos' }),
     faltas = el('a', { class: 'linha faltas' }),
     aviso = el('div', { style: 'display:contents' }),
+    // Fica no alto, porque o fim de uma coleção grande está longe. Some depois do primeiro arrasto.
+    dica = el('p', { class: 'legenda', text: 'Arraste à direita: editar. À esquerda: excluir.' }),
     corpo = el('div', { style: 'display:contents' }),
     topo = cabecalho('colecao', 'Minha coleção', soBusca => refresh(soBusca === true));
 
@@ -375,7 +399,28 @@ export function colecao() {
       ? el(
           'div',
           { class: 'tabela' },
-          perfumes.map(perfume => linhaDe(perfume)),
+          perfumes.map(perfume =>
+            arrasta(linhaDe(perfume), {
+              direita: {
+                texto: 'Editar',
+                desenho: LAPIS,
+                classe: 'edita',
+                faz: () => {
+                  pref('sabe-arrastar', '1');
+                  go('editar/' + perfume.id);
+                },
+              },
+              esquerda: {
+                texto: 'Excluir',
+                desenho: LIXO,
+                classe: 'exclui',
+                faz: () => {
+                  pref('sabe-arrastar', '1');
+                  return exclui(perfume.id, true);
+                },
+              },
+            }),
+          ),
         )
       : el('div', { class: 'grade' + (vista() === 'duas' ? ' duas-fotos' : '') }, perfumes.map(cartao));
 
@@ -401,6 +446,7 @@ export function colecao() {
     const todos = Dados.list('colecao'),
       visiveis = visiveisDa('colecao'),
       emLista = vista() === 'lista';
+    dica.hidden = !emLista || !visiveis.length || pref('sabe-arrastar') === '1';
     if (!soBusca) atalhoLigado = desenhaAtalhos(todos);
     topo.atualiza(todos, visiveis, atalhoLigado);
     desenhaFaltas(visiveis.length === todos.length);
@@ -459,7 +505,7 @@ export function colecao() {
     );
   }
   refresh();
-  return { node: [...topo.partes, atalhos, faltas, aviso, corpo], refresh };
+  return { node: [...topo.partes, atalhos, faltas, aviso, dica, corpo], refresh };
 }
 
 // ---------- Desejos ----------
@@ -477,18 +523,35 @@ export function desejos() {
       'div',
       { class: 'tabela' },
       perfumes.map(perfume =>
-        linhaDe(
-          perfume,
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'feito',
-              'aria-label': 'Comprei ' + perfume.nome,
-              onclick: executar(() => comprei(perfume)),
-            },
-            arrow(CERTO),
+        arrasta(
+          linhaDe(
+            perfume,
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'feito',
+                'aria-label': 'Comprei ' + perfume.nome,
+                onclick: executar(() => comprei(perfume)),
+              },
+              arrow(CERTO),
+            ),
           ),
+          {
+            direita: {
+              texto: 'Pôr na coleção',
+              desenho: FRASCO,
+              classe: 'guarda',
+              faz: () => guarda(perfume),
+            },
+            esquerda: {
+              texto: 'Excluir',
+              desenho: LIXO,
+              classe: 'exclui',
+              some: true,
+              faz: () => exclui(perfume.id),
+            },
+          },
         ),
       ),
     );
@@ -516,7 +579,12 @@ export function desejos() {
       corpo.replaceChildren(nadaAchado(topo.zera));
       return;
     }
-    const legenda = el('p', { class: 'legenda' }, arrow(CERTO, 18), 'Comprei: passa para a coleção');
+    const legenda = el(
+      'p',
+      { class: 'legenda' },
+      arrow(CERTO, 18),
+      'ou arraste à direita: coleção. À esquerda: excluir.',
+    );
     if (ordemDa('desejos') !== 'prioridade') {
       corpo.replaceChildren(tabela(visiveis), legenda);
       return;

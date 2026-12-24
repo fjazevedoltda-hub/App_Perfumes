@@ -1,5 +1,11 @@
-MEUS PERFUMES V2.7
+MEUS PERFUMES V2.8
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V2.8 (23/12/2026)
+- Desejos: arraste a linha à direita para pôr na coleção e à esquerda para excluir. Sem preço, o app pergunta quanto você pagou.
+- Coleção, em lista: arraste à direita para editar e à esquerda para excluir, com confirmação.
+- Arraste pouco para ver o botão, ou até passar da metade para fazer direto. Excluir sempre tem Desfazer.
 
 
 NOVIDADES DA V2.7 (23/12/2026)

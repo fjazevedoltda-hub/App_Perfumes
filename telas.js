@@ -1173,8 +1173,50 @@ async function comprei(perfume) {
       { label: 'Ainda não comprei', value: '', kind: 'neutro' },
     ],
   });
-  if (resposta !== 'ok') return;
-  const valorPago = parseMoney(pago.value);
+  if (resposta === 'ok') await passa(perfume, parseMoney(pago.value));
+}
+
+// Atalho de arrastar um desejo para a direita. Com preço, passa direto, e o preço vira o valor pago.
+// Sem preço, pergunta quanto a pessoa pagou; ela pode deixar para depois.
+async function guarda(perfume) {
+  if (perfume.preco !== null) return passa(perfume, perfume.preco);
+  const pago = el('input', {
+      class: 'valor-grande',
+      inputmode: 'decimal',
+      autocomplete: 'off',
+      placeholder: '0,00',
+      enterkeyhint: 'done',
+    }),
+    janela = ask({
+      cls: 'folha',
+      title: 'Pôr na coleção',
+      body: [
+        el(
+          'div',
+          { class: 'de-quem' },
+          frame(perfume, 52),
+          el(
+            'span',
+            {},
+            el('b', { text: perfume.nome }),
+            el('span', { class: 'suave', text: resumo(perfume) }),
+          ),
+        ),
+        campo('Quanto você pagou? (R$)', pago),
+      ],
+      buttons: [
+        { label: 'Salvar na coleção', value: 'ok' },
+        { label: 'Pôr o valor depois', value: 'depois', kind: 'neutro' },
+        { label: 'Cancelar', value: '', kind: 'texto' },
+      ],
+    });
+  pago.focus();
+  const resposta = await janela;
+  if (resposta) await passa(perfume, resposta === 'ok' ? parseMoney(pago.value) : null);
+}
+
+// Passa o desejo para a coleção com o valor pago (null: sem valor), cuidando dos repetidos.
+async function passa(perfume, valorPago) {
   let atual = structuredClone(Dados.get(perfume.id));
   if (!atual) return;
   if (Number.isNaN(valorPago)) return toast('Use só números no valor.');
@@ -1690,6 +1732,7 @@ export {
   somaPrecos,
   avisoRepetidos,
   comprei,
+  guarda,
   pergunta,
   completa,
   conferir,

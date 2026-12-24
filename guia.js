@@ -208,6 +208,7 @@ export const temas = () => [
         x: ['Os dois botões ao lado do total trocam a vista. Cada celular lembra a sua escolha.'],
         l: [
           'Em fotos, escolha 3 ou 2 por linha em Filtrar e ordenar.',
+          'Em lista, arraste a linha: à direita edita, à esquerda exclui. Arraste pouco para ver o botão, ou até passar da metade para fazer direto.',
           'Em lista aparece o valor. Toque nele para mudar, ou em Pôr valor para completar.',
         ],
       },
@@ -329,6 +330,15 @@ export const temas = () => [
         t: 'Comprei',
         x: [
           'Toque em Comprei e informe quanto pagou. O perfume passa para a coleção com foto e notas. Dá para desfazer logo em seguida.',
+        ],
+      },
+      {
+        t: 'Arrastar',
+        l: [
+          'À direita: põe na coleção. Com preço, vai direto, e o preço vira o valor pago. Sem preço, o app pergunta quanto você pagou.',
+          'À esquerda: exclui o desejo. Desfazer aparece por alguns segundos.',
+          'Arraste pouco para ver o botão, ou até passar da metade para fazer direto.',
+          'Comece em cima da foto ou do nome. Na borda da tela, o celular entende como voltar.',
         ],
       },
       {
@@ -526,6 +536,7 @@ export const DICAS = () => ({
     [
       ['Achar', 'Digite nome, marca ou nota. Com 60 ou mais, há letras na lateral.'],
       ['Fotos ou lista', 'Use os botões ao lado do total. Na lista, toque no valor para mudar.'],
+      ['Arrastar na lista', 'À direita, editar. À esquerda, excluir.'],
       ['Filtrar e ordenar', 'O botão ao lado da busca. Ali também fica 2 ou 3 fotos por linha.'],
       ['Completar', 'Aparece quando falta valor, foto ou nota. Leva ao que falta.'],
     ],
@@ -536,7 +547,8 @@ export const DICAS = () => ({
       ['Adicionar', 'Toque no + e informe preço e prioridade.'],
       ['O preço mudou', 'Toque no preço e escreva o novo. Aparece a diferença.'],
       ['Ver totais', 'Cada prioridade mostra quanto custa o grupo.'],
-      ['Comprou?', 'Toque em Comprei. O perfume passa para a coleção com foto e notas.'],
+      ['Comprou?', 'Toque em ✓ ou arraste à direita. Ele passa para a coleção com foto e notas.'],
+      ['Desistiu?', 'Arraste à esquerda para excluir. Dá para desfazer.'],
       ['Antes de comprar', 'Abra o desejo e veja os parecidos que você já tem.'],
     ],
   ],
