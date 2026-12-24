@@ -160,7 +160,7 @@ function cartao(fecha) {
   );
 }
 
-// Cartão do Início. Some quando a pessoa fecha ou quando tudo está feito.
+// Cartão do Início enquanto a coleção está vazia. Some quando a pessoa fecha ou quando tudo está feito.
 export const cartaoPassos = redesenha =>
   fechado || passos().every(passo => passo[0])
     ? null
@@ -169,6 +169,20 @@ export const cartaoPassos = redesenha =>
         Dados.setConf('passosFechado', true).catch(() => {});
         redesenha();
       });
+
+// Linha no fim do Início, quando já há perfumes. Some nos mesmos casos do cartão.
+export function linhaPassos() {
+  const lista = passos(),
+    feitos = lista.filter(passo => passo[0]).length;
+  if (fechado || feitos === lista.length) return null;
+  return el(
+    'a',
+    { class: 'caixa linha-passos', href: '#passos' },
+    el('b', { text: 'Primeiros passos' }),
+    el('span', { class: 'suave', text: `${feitos} de ${lista.length}` }),
+    arrow(SETA, 20),
+  );
+}
 
 // Tela Primeiros passos.
 export function primeirosPassos() {
@@ -194,6 +208,18 @@ export function primeirosPassos() {
       topo('Primeiros passos', 'ajuda'),
       el('p', { text: 'O app marca sozinho o que já está pronto neste celular.' }),
       lista,
+      !fechado &&
+        !passos().every(passo => passo[0]) &&
+        el('button', {
+          type: 'button',
+          class: 'link',
+          text: 'Não mostrar no Início',
+          onclick: () => {
+            fechado = true;
+            Dados.setConf('passosFechado', true).catch(() => {});
+            go('inicio', { replace: true });
+          },
+        }),
     ],
     refresh,
   };

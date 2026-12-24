@@ -130,6 +130,23 @@ const wake = () => {
     Sync.sync().catch(() => {});
 };
 
+const ABERTURA = 1500; // tempo da abertura na tela, em milissegundos
+
+// Tira a abertura quando ela completa o tempo, ou no primeiro toque. Ao recarregar (depois de atualizar), sai na hora.
+function encerra(abertura) {
+  const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload',
+    apareceu = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now(),
+    sai = () => {
+      clearTimeout(relogio);
+      if (abertura.classList.contains('sai')) return;
+      abertura.classList.add('sai');
+      self.TEMA.abriu();
+      setTimeout(() => abertura.remove(), 420);
+    },
+    relogio = setTimeout(sai, recarregou ? 0 : Math.max(0, apareceu + ABERTURA - performance.now()));
+  abertura.addEventListener('click', sai);
+}
+
 // Abre os dados, mostra a primeira tela e liga as atualizações automáticas.
 async function start() {
   try {
@@ -151,13 +168,11 @@ async function start() {
   }
   setDraw(draw);
   if (!history.state) history.replaceState({ d: 0, from: '' }, '', '#' + path());
-  // A abertura some por cima da primeira tela, que já pode ser usada: não atrasa nada.
+  // A primeira tela é desenhada por baixo da abertura, que fica por cima até completar o tempo dela.
   const abertura = $('abertura');
   document.body.append(abertura);
   draw();
-  abertura.classList.add('sai');
-  setTimeout(() => abertura.remove(), 260);
-  self.TEMA.abriu();
+  encerra(abertura);
   cuidaDoTeclado();
   self.APP_ABRIU = true; // avisa socorro.js que deu tudo certo
   Dados.onChange(() => redesenha());

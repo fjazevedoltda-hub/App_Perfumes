@@ -80,6 +80,8 @@ export async function procuraAgora() {
     };
   if (!temSuporte) return { texto: `A ${versao} está publicada. Feche e abra o app.`, pronta: false };
   const pronta = await baixa(versao).catch(() => false);
+  // Os nomes dos arquivos que faltam podem chegar logo depois da recusa.
+  for (let i = 0; !pronta && !faltam.length && i < 10; i++) await new Promise(ok => setTimeout(ok, 100));
   return {
     texto: pronta
       ? `A ${versao} está pronta.`

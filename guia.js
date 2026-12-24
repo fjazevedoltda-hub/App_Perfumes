@@ -150,8 +150,9 @@ export const temas = () => [
         t: 'Anotar o uso',
         p: [
           'Toque em Usei hoje na hora de passar o perfume. O app guarda o clima, o período e a ocasião.',
-          'Depois, responda Combinou ou Nem tanto. Responder é opcional.',
-          'Errou? Toque em Corrigir para mudar perfume, dia, horário ou ocasião.',
+          'No alto do Início aparece a linha Usado hoje. Responda Combinou ou Nem tanto. Responder é opcional.',
+          'O cartão passa a sugerir para o próximo momento.',
+          'Errou? Toque na linha Usado hoje: ali dá para corrigir, mudar a resposta ou desmarcar.',
         ],
       },
       {
@@ -275,6 +276,7 @@ export const temas = () => [
         t: 'Sem foto',
         x: [
           'Toque em Digitar sem foto e escreva nome e marca. A IA procura a pirâmide sozinha. Você também pode digitar as notas.',
+          'Procurar foto abre as imagens do Google com o nome e a marca. Salve a que gostar, volte ao app e toque em Colocar foto.',
         ],
       },
       {
@@ -527,7 +529,10 @@ export const DICAS = () => ({
     [
       ['Escolher o momento', 'Agora ou o próximo período. Ao lado, a ocasião.'],
       ['Entender a sugestão', 'Por que este? mostra os motivos.'],
-      ['Anotar', 'Toque em Usei hoje na hora de passar. Depois diga se combinou.'],
+      [
+        'Anotar',
+        'Toque em Usei hoje na hora de passar. Depois diga se combinou. Para corrigir, toque em Usado hoje.',
+      ],
       ['Esqueceu um dia', 'Toque no dia, em Sua semana.'],
       ['Clima', 'Toque na temperatura para atualizar e na cidade para trocar.'],
     ],

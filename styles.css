@@ -248,7 +248,7 @@ h2 {
 }
 @media (prefers-reduced-motion: no-preference) {
   .abertura.sai {
-    transition: opacity 0.24s;
+    transition: opacity 0.4s;
   }
 }
 svg {
@@ -1685,17 +1685,85 @@ dialog .botoes {
 }
 
 /* ========== APRENDIZADO: momento anotado, progresso, próxima sugestão e O que aprendi ========== */
-.hoje .momento {
-  margin: -8px 0 -6px;
+.usado {
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--cartao);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.usado .quem {
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   gap: 12px;
+  align-items: center;
+  text-align: left;
 }
-.hoje .momento p {
-  margin: 0;
+.usado .quadro {
+  height: 46px;
+  border-radius: 12px;
+}
+.usado .suave {
+  display: block;
   font-size: 14px;
-  line-height: 19px;
+  line-height: 18px;
 }
-.hoje .momento .link {
-  flex: none;
+.usado b {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.usado .btn {
+  min-height: 44px;
+  border-radius: 13px;
+}
+.linhas-uso {
+  padding: 0 16px;
+  gap: 0;
+}
+.linhas-uso button {
+  min-height: 52px;
+  padding: 8px 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+.linhas-uso button + button {
+  border-top: 1px solid var(--fino);
+}
+.linhas-uso b {
+  font-weight: 600;
+  color: var(--acento);
+}
+.linha-passos {
+  min-height: 52px;
+  padding: 10px 16px;
+  flex-direction: row;
+  align-items: center;
+}
+.linha-passos b {
+  flex: 1;
+  font-weight: 600;
+}
+.sem-foto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sem-foto .btn {
+  min-height: 44px;
+  padding: 8px 12px;
 }
 .link.claro {
   color: #f2be6b;
@@ -1724,32 +1792,6 @@ dialog .botoes {
 .anda b {
   font-size: 18px;
   line-height: 24px;
-}
-.prox {
-  padding: 10px;
-  border-radius: 16px;
-  background: var(--cartao);
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-}
-.prox .quadro {
-  height: 66px;
-  border-radius: 12px;
-}
-.prox strong {
-  display: block;
-  font-size: 16px;
-  line-height: 21px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.prox .suave {
-  display: block;
-  font-size: 14px;
-  line-height: 19px;
 }
 .motivos.habito {
   background: var(--mel);

@@ -11,7 +11,7 @@ import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
 import { percorre } from './ficha.js';
 import { parado, diasSemUso, defineFiltros } from './filtros.js';
 import { itens as naFila } from './fila.js';
-import { alto, duvida, prepara, cartaoPassos } from './telaguia.js';
+import { alto, duvida, prepara, cartaoPassos, linhaPassos } from './telaguia.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
 import {
   btn as botao,
@@ -157,12 +157,15 @@ const altoComCidade = cidade => {
 export function inicio() {
   let vez = 0,
     fila = '',
-    qual = 0;
+    qual = null; // 0: Agora, 1: próximo momento. null: a pessoa não escolheu, o app decide
   const root = el('div', { style: 'display:contents' });
 
   // Anota o uso com o momento.
-  const usei = (id, instante) =>
-    Dados.usar(id, true, stamp(), Aprender.contexto(instante.agora ? Date.now() : instante.t, saida)); // em "Agora" vale a hora do toque, mesmo com a tela aberta há horas
+  const usei = async (id, instante) => {
+    qual = null;
+    await Dados.usar(id, true, stamp(), Aprender.contexto(instante.agora ? Date.now() : instante.t, saida)); // em "Agora" vale a hora do toque, mesmo com a tela aberta há horas
+    scrollTo(0, 0); // a pergunta "Combinou com o dia?" aparece no alto
+  };
 
   // Cartão "Aprendendo seu gosto".
   const anda = () => {
@@ -178,6 +181,112 @@ export function inicio() {
       ),
       barra(total),
       el('span', { class: 'suave', text: conta(total) }),
+    );
+  };
+
+  // Guarda a resposta de um uso de hoje: 1 combinou, -1 nem tanto.
+  async function responde(id, valor) {
+    await Dados.anotar([[id, stamp()]], { r: valor, x: 0 });
+    toast(`Anotado. Ele ${valor === 1 ? 'sobe' : 'desce'} em dias assim.`);
+  }
+
+  // Janela de um uso de hoje: resposta, momento, ficha e Desmarcar.
+  async function usoDeHoje(id) {
+    const dia = stamp(),
+      perfume = Dados.get(id);
+    if (!perfume) return;
+    const nota = perfume.diario[dia] || { r: 0 },
+      momento = nota.x ? '' : Aprender.descreve(nota),
+      linha = (texto, acao, valor) =>
+        el(
+          'button',
+          { type: 'button', onclick: evento => evento.target.closest('dialog').close(valor) },
+          el('span', { text: texto }),
+          el('b', { text: acao }),
+        ),
+      resposta = (texto, valor) =>
+        el('button', {
+          type: 'button',
+          'aria-pressed': String(nota.r === valor),
+          text: texto,
+          onclick: evento => evento.target.closest('dialog').close(valor === 1 ? 'sim' : 'nao'),
+        });
+    const escolha = await ask({
+      cls: 'folha uso-hoje',
+      title: perfume.nome + ' hoje',
+      body: [
+        Aprender.ligado &&
+          el(
+            'div',
+            { class: 'dupla', role: 'group', 'aria-label': 'Combinou com o dia?' },
+            resposta('Combinou', 1),
+            resposta('Nem tanto', -1),
+          ),
+        el(
+          'div',
+          { class: 'caixa linhas-uso' },
+          linha(
+            momento ? momento[0].toUpperCase() + momento.slice(1) : 'Sem horário anotado',
+            'Corrigir',
+            'corrigir',
+          ),
+          linha('Ficha do perfume', 'Abrir', 'ficha'),
+        ),
+      ].filter(Boolean),
+      buttons: [
+        { label: 'Fechar', value: '' },
+        { label: 'Desmarcar o uso', value: 'tirar', kind: 'texto' },
+      ],
+    });
+    if (escolha === 'sim' && nota.r !== 1) await responde(id, 1);
+    if (escolha === 'nao' && nota.r !== -1) await responde(id, -1);
+    if (escolha === 'corrigir') await quando({ dia, p: Dados.get(id) });
+    if (escolha === 'ficha') go('ficha/' + id);
+    if (escolha === 'tirar') {
+      const antes = [Dados.estadoDia(id, dia)];
+      await Dados.usar(id, false, dia);
+      toast('Uso desmarcado.', 'Desfazer', () => Dados.fixar(antes));
+    }
+  }
+
+  // Linha "Usado hoje". Enquanto a pessoa não responde, pergunta se o perfume combinou com o dia.
+  const linhaUsado = (perfume, hoje) => {
+    const nota = Aprender.ligado ? perfume.diario[hoje] || { r: 0 } : null,
+      texto = !nota
+        ? 'Usado hoje'
+        : nota.r === 1
+          ? 'Usado hoje, combinou'
+          : nota.r === -1
+            ? 'Usado hoje, nem tanto'
+            : 'Usado hoje. Combinou com o dia?';
+    return el(
+      'section',
+      { class: 'usado' },
+      el(
+        'button',
+        { type: 'button', class: 'quem', onclick: () => usoDeHoje(perfume.id).catch(fail) },
+        frame(perfume, 40),
+        el('span', {}, el('span', { class: 'suave', text: texto }), el('b', { text: perfume.nome })),
+        arrow(SETA, 20),
+      ),
+      nota &&
+        !nota.r &&
+        el(
+          'div',
+          { class: 'par' },
+          botao(
+            'ambar',
+            '',
+            'Combinou',
+            executar(() => responde(perfume.id, 1)),
+          ),
+          botao(
+            'neutro',
+            '',
+            'Nem tanto',
+            executar(() => responde(perfume.id, -1)),
+          ),
+        ),
     );
   };
 
@@ -246,8 +355,12 @@ export function inicio() {
       hora = new Date().getHours(),
       todos = Dados.list('colecao'),
       instantes = momentos(),
-      instante = instantes[qual],
-      clima = Clima.em(instante.t),
+      usados = Dados.usadosEm(hoje).filter(perfume => perfume.lista === 'colecao'),
+      // Já usou um perfume hoje: a sugestão útil é a do próximo momento.
+      ver = qual ?? (usados.length ? 1 : 0),
+      instante = instantes[ver],
+      clima = Clima.em(instante.t), // do momento da sugestão
+      climaAgora = Clima.em(instantes[0].t), // o do alto da tela
       conf = Clima.estado.conf;
     const comClima = conf && !conf.off,
       // Toque na temperatura: busca o clima de novo.
@@ -264,18 +377,18 @@ export function inicio() {
       {
         type: 'button',
         class: 'grau',
-        'aria-label': clima
-          ? `${clima.temp} graus. Atualizar o clima`
+        'aria-label': climaAgora
+          ? `${climaAgora.temp} graus. Atualizar o clima`
           : comClima
             ? 'Atualizar o clima'
             : 'Ligar o clima',
         onclick: comClima ? atualizaClima : () => go('clima'),
       },
-      clima ? arrow(clima.chuva ? CHUVA : instante.noite ? LUA : SOL, 26) : arrow(PIN, 20),
+      climaAgora ? arrow(climaAgora.chuva ? CHUVA : instantes[0].noite ? LUA : SOL, 26) : arrow(PIN, 20),
       el('span', {
-        class: clima ? 'num' : '',
-        text: clima
-          ? clima.temp + '°'
+        class: climaAgora ? 'num' : '',
+        text: climaAgora
+          ? climaAgora.temp + '°'
           : comClima
             ? Clima.estado.busy
               ? 'Buscando'
@@ -303,8 +416,8 @@ export function inicio() {
           class: 'suave',
           text: !comClima
             ? 'Sugestão pelo horário'
-            : clima
-              ? clima.texto[0].toUpperCase() + clima.texto.slice(1)
+            : climaAgora
+              ? climaAgora.texto[0].toUpperCase() + climaAgora.texto.slice(1)
               : Clima.estado.busy
                 ? 'Buscando o clima'
                 : 'Sem previsão agora',
@@ -334,8 +447,7 @@ export function inicio() {
       );
       return;
     }
-    const usados = instante.amanha ? [] : Dados.usadosEm(hoje).filter(perfume => perfume.lista === 'colecao'),
-      chave = usados.map(perfume => perfume.id).join() + qual + saida;
+    const chave = usados.map(perfume => perfume.id).join() + ver + saida;
     if (chave !== fila) {
       fila = chave;
       vez = 0;
@@ -358,21 +470,11 @@ export function inicio() {
         });
       },
       livres = todos.filter(perfume => !usados.includes(perfume)),
-      // Todos já usados hoje: para a noite, sugere entre todos em vez de ficar sem opção.
-      lista = pontua(livres.length || qual === 0 ? livres : todos, instante),
-      total = (qual === 0 ? usados.length : 0) + lista.length;
-    if (!total) {
-      qual = 0;
-      return refresh();
-    }
-    const posicao = vez % total,
-      jaUsado = qual === 0 && posicao < usados.length,
-      sugestao = jaUsado ? null : lista[posicao - (qual === 0 ? usados.length : 0)],
-      perfume = jaUsado ? usados[posicao] : sugestao.p;
-    const nota = jaUsado && Aprender.ligado ? perfume.diario[hoje] || { r: 0 } : null,
-      momento = nota && !nota.x ? Aprender.descreve(nota) : '',
-      // Ação dos botões Combinou (1), Nem tanto (-1) e Mudar resposta (0).
-      responde = valor => executar(() => Dados.anotar([[perfume.id, hoje]], { r: valor, x: 0 }));
+      // Todos já usados hoje: sugere entre todos em vez de ficar sem opção.
+      lista = pontua(livres.length ? livres : todos, instante),
+      total = lista.length,
+      sugestao = lista[vez % total],
+      perfume = sugestao.p;
     const cartao = el(
       'section',
       { class: 'hoje' },
@@ -383,103 +485,33 @@ export function inicio() {
         el(
           'div',
           {},
-          el('small', { text: jaUsado ? 'Perfume de hoje' : instante.titulo }),
+          el('small', { text: instante.titulo + (ver && clima ? `, ${clima.temp}°` : '') }),
           el('h2', { text: perfume.nome }),
-          el('p', {
-            text: !jaUsado
-              ? sugestao.curto
-              : !nota
-                ? 'Anotado na sua semana.'
-                : nota.r === 1
-                  ? 'Anotado. Ele sobe em dias assim.'
-                  : nota.r === -1
-                    ? 'Anotado. Ele desce em dias assim.'
-                    : 'Combinou com o dia?',
-          }),
+          el('p', { text: sugestao.curto }),
         ),
       ),
-      nota &&
-        el(
-          'div',
-          { class: 'linha momento' },
-          el('p', { text: momento ? 'Anotado: ' + momento : 'Sem horário anotado' }),
-          el('button', {
-            type: 'button',
-            class: 'link claro',
-            text: 'Corrigir',
-            onclick: () => quando({ dia: hoje, p: perfume }).catch(fail),
-          }),
-        ),
-      nota &&
-        (nota.r
-          ? botao('escuro', '', 'Mudar resposta', responde(0))
-          : el(
-              'div',
-              { class: 'par' },
-              botao('ambar', '', 'Combinou', responde(1)),
-              botao('escuro', '', 'Nem tanto', responde(-1)),
-            )),
-      nota
-        ? el(
-            'div',
-            { class: 'par' },
-            el('button', {
-              type: 'button',
-              class: 'link claro',
-              text: 'Desmarcar',
-              onclick: executar(() => Dados.usar(perfume.id, false)),
-            }),
-            el('button', {
-              type: 'button',
-              class: 'link claro',
-              text: 'Ver outro',
-              disabled: total < 2,
-              onclick: () => {
+      el(
+        'div',
+        { class: 'par' },
+        instante.amanha
+          ? botao(
+              'ambar',
+              '',
+              'Ver outro',
+              () => {
                 vez++;
                 refresh();
               },
-            }),
-          )
-        : el(
-            'div',
-            { class: 'par' },
-            jaUsado
-              ? botao(
-                  'ambar',
-                  '',
-                  'Desmarcar',
-                  executar(() => Dados.usar(perfume.id, false)),
-                )
-              : instante.amanha
-                ? botao(
-                    'ambar',
-                    '',
-                    'Ver outro',
-                    () => {
-                      vez++;
-                      refresh();
-                    },
-                    { disabled: total < 2 },
-                  )
-                : botao(
-                    'ambar',
-                    '',
-                    'Usei hoje',
-                    executar(() => usei(perfume.id, instante)),
-                  ),
-            jaUsado
-              ? botao(
-                  'escuro',
-                  '',
-                  'Ver outro',
-                  () => {
-                    vez++;
-                    refresh();
-                  },
-                  { disabled: total < 2 },
-                )
-              : botao('escuro', '', 'Por que este?', () => porque(sugestao, instante, clima).catch(fail)),
-          ),
+              { disabled: total < 2 },
+            )
+          : botao(
+              'ambar',
+              '',
+              'Usei hoje',
+              executar(() => usei(perfume.id, instante)),
+            ),
+        botao('escuro', '', 'Por que este?', () => porque(sugestao, instante, clima).catch(fail)),
+      ),
     );
     const modo = el(
       'div',
@@ -487,7 +519,7 @@ export function inicio() {
       instantes.map((item, indice) =>
         el('button', {
           type: 'button',
-          'aria-pressed': String(indice === qual),
+          'aria-pressed': String(indice === ver),
           text: item.aba,
           'aria-label': item.rot, // a leitura de tela diz o momento inteiro
           onclick: () => {
@@ -529,13 +561,6 @@ export function inicio() {
     const esquecidos = todos.filter(parado).sort((a, b) => diasSemUso(b) - diasSemUso(a));
     const outros = lista.filter(item => item !== sugestao).slice(0, 10),
       semNotas = todos.filter(perfume => !Dados.fam(perfume)).length;
-    // Depois do "Usei hoje", mostra a sugestão do próximo momento
-    const proxima = jaUsado
-      ? pontua(
-          todos.filter(perfume => !usados.includes(perfume)),
-          instantes[1],
-        )[0]
-      : null;
     const semana = el(
       'div',
       { class: 'semana' },
@@ -568,39 +593,11 @@ export function inicio() {
             ),
           ]
         : []),
-      jaUsado ? modo : el('div', { class: 'momento-linha' }, modo, onde),
+      ...usados.map(item => linhaUsado(item, hoje)),
+      el('div', { class: 'momento-linha' }, modo, onde),
       cartao,
-      ...(jaUsado ? aprende : [semMarca || '']),
-      cartaoPassos(refresh) || '',
-      ...(proxima
-        ? [
-            el(
-              'section',
-              { class: 'bloco' },
-              el('h2', { text: instantes[1].titulo }),
-              el(
-                'button',
-                {
-                  type: 'button',
-                  class: 'prox',
-                  onclick: () => {
-                    qual = 1;
-                    refresh();
-                    scrollTo(0, 0);
-                  },
-                },
-                frame(proxima.p, 52),
-                el(
-                  'span',
-                  {},
-                  el('strong', { text: proxima.p.nome }),
-                  el('span', { class: 'suave', text: proxima.curto }),
-                ),
-              ),
-            ),
-          ]
-        : []),
-      ...(!jaUsado && outros.length
+      semMarca || '',
+      ...(outros.length
         ? [
             el(
               'section',
@@ -680,7 +677,6 @@ export function inicio() {
             ),
           ]
         : []),
-      ...(jaUsado ? [] : aprende),
       ...(semNotas
         ? [
             el(
@@ -693,6 +689,9 @@ export function inicio() {
             ),
           ]
         : []),
+      // No fim, o que é só acompanhamento.
+      ...aprende,
+      linhaPassos() || '',
     );
   }
   refresh();

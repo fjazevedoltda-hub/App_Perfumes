@@ -1027,6 +1027,21 @@ export function form(rota, id, lista) {
       scrollTo(0, 0);
     };
 
+  const LUPA = 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20.500 20.500';
+  // Abre a busca de imagens do Google com o nome e a marca. A pessoa salva a imagem e usa Colocar foto.
+  function procuraFoto(evento) {
+    const nome = valores.nome.trim();
+    if (!nome) {
+      evento.preventDefault();
+      toast('Escreva o nome do perfume antes de procurar a foto.');
+      entradas.nome.focus();
+      return;
+    }
+    const busca = [valores.marca.trim(), nome, 'perfume'].filter(Boolean).join(' ');
+    evento.currentTarget.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(busca);
+    toast('Salve a imagem, volte ao app e toque em Colocar foto.');
+  }
+
   // Desenha a etapa atual.
   function desenha() {
     const e = rascunho.etapa;
@@ -1071,7 +1086,23 @@ export function form(rota, id, lista) {
                 }),
                 el('button', { type: 'button', class: 'link', text: 'Trocar foto', onclick: trocaFoto }),
               )
-            : botao('branco', CAM, 'Colocar foto', trocaFoto),
+            : el(
+                'div',
+                { class: 'sem-foto' },
+                botao('branco', CAM, 'Colocar foto', trocaFoto),
+                el(
+                  'a',
+                  {
+                    class: 'btn branco',
+                    href: 'https://www.google.com/search',
+                    target: '_blank',
+                    rel: 'noopener noreferrer',
+                    onclick: procuraFoto,
+                  },
+                  arrow(LUPA, 20),
+                  el('span', { text: 'Procurar foto' }),
+                ),
+              ),
         ),
       );
       vol();

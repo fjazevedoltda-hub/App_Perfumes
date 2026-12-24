@@ -106,6 +106,7 @@ Notas de cada família                       familia.js, tabela NOTAS
 Pedido feito à IA                           ia.js, pedidoFoto e pedidoNome
 Tempos de espera da IA                      ia.js, ESPERA
 Tamanho das fotos                           util.js, shrinkPhoto e photoForAI
+Tempo da abertura                           main.js, ABERTURA
 Ocasiões                                    dados.js, OCASIOES
 Perfumes para separar por letra             listas.js, COM_LETRAS
 Cores                                       styles.css, :root: um bloco para o claro e outro para o escuro. Use sempre
@@ -114,7 +115,7 @@ Cores                                       styles.css, :root: um bloco para o c
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.4'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.6'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.

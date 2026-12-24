@@ -1,5 +1,16 @@
-JG PERFUMES V3.3
+JG PERFUMES V3.5
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.5 (24/12/2026)
+- Início: depois de Usei hoje, o perfume vira uma linha no alto, com a pergunta Combinou ou Nem tanto. Toque nela para corrigir,
+  mudar a resposta, abrir a ficha ou desmarcar. O cartão passa a sugerir para o próximo momento.
+- Início: Aprendendo seu gosto e Primeiros passos ficam no fim. O clima do alto é sempre o de agora.
+- Novo perfume: Procurar foto abre as imagens do Google com o nome e a marca. Salve a imagem e use Colocar foto.
+
+
+NOVIDADES DA V3.4 (24/12/2026)
+- A abertura JG fica 1,5 segundo na tela, nos dois celulares. Um toque pula.
 
 
 NOVIDADES DA V3.3 (24/12/2026)
