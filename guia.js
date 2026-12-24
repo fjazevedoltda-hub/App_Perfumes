@@ -228,7 +228,8 @@ export const temas = () => [
           'Quando você usou mostra o dia, o clima, a ocasião e se combinou. Toque em um uso para corrigir.',
           'Toque em um valor para mudar.',
           'Marque Quando usar, fixação e projeção ali mesmo. Tudo é salvo na hora.',
-          'Anterior e Próximo seguem a lista de onde você veio: Coleção com filtro, Sugestões ou Início.',
+          'Arraste a tela para a esquerda para ver o próximo perfume, e para a direita para o anterior. Ou use as setas embaixo.',
+          'Eles seguem a lista de onde você veio: Coleção com filtro, Sugestões ou Início.',
           'Parecidos mostra os que têm notas em comum. Mesma fragrância mostra os da mesma família, sem notas iguais.',
         ],
       },
@@ -581,7 +582,10 @@ export const DICAS = () => ({
       ['Foto', 'Toque na foto para ajustar o quadro.'],
       ['Notas', 'Toque em uma nota para ver quem mais tem.'],
       ['Mudar dados', 'O lápis abre a edição, com foto, valores e excluir.'],
-      ['Passar de um para outro', 'Anterior e Próximo seguem a lista de onde você veio.'],
+      [
+        'Passar de um para outro',
+        'Arraste a tela para o lado ou use as setas embaixo. Seguem a lista de onde você veio.',
+      ],
     ],
   ],
   novo: [

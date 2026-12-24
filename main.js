@@ -7,6 +7,7 @@ import * as Inicio from './inicio.js';
 import * as Listas from './listas.js';
 import * as Fila from './fila.js';
 import { ficha } from './ficha.js';
+import { arrastando } from './gesto.js';
 import { backups } from './backups.js';
 import { varios } from './varios.js';
 import { organizar } from './organizar.js';
@@ -44,6 +45,15 @@ function screen(rota) {
   if (tela === 'novo') return Telas.form(rota, '', id);
   if (tela === 'editar') return Telas.form(rota, id);
   return Inicio.inicio();
+}
+
+// Redesenha a tela aberta com os dados atuais. Se a pessoa está arrastando algo, espera soltar:
+// uma sincronização que termina no meio não pode tirar a tela do dedo.
+let espera = 0;
+function redesenha() {
+  clearTimeout(espera);
+  if (arrastando()) espera = setTimeout(redesenha, 100);
+  else view?.refresh?.();
 }
 
 // Desenha a tela do endereço atual e guarda a posição da rolagem da anterior.
@@ -127,6 +137,7 @@ async function start() {
     await Clima.abrir();
     await Aprender.abrir();
   } catch (e) {
+    self.APP_ABRIU = true; // o motivo aparece aqui embaixo: socorro.js não precisa agir
     console.error(e);
     $('boot').textContent =
       'Não consegui abrir os dados neste celular. Feche o app e abra de novo. Se estiver em navegação privada, saia dela. (' +
@@ -139,17 +150,18 @@ async function start() {
   setDraw(draw);
   if (!history.state) history.replaceState({ d: 0, from: '' }, '', '#' + path());
   draw();
-  Dados.onChange(() => view?.refresh?.());
+  self.APP_ABRIU = true; // avisa socorro.js que deu tudo certo
+  Dados.onChange(() => redesenha());
   Sync.onState(() => {
     dot();
-    view?.refresh?.();
+    redesenha();
   });
   Clima.onClima(() => {
-    if (route === 'inicio') view?.refresh?.();
+    if (route === 'inicio') redesenha();
   });
   Clima.atualizar().catch(() => {});
   Fila.onFila(() => {
-    if (route === 'inicio' || route.startsWith('varios')) view?.refresh?.();
+    if (route === 'inicio' || route.startsWith('varios')) redesenha();
   });
   Fila.abrir().catch(() => {});
   Dados.cleanPhotos().catch(() => {});
@@ -161,7 +173,7 @@ async function start() {
       wake();
       Atualiza.procura();
       Clima.atualizar().catch(() => {});
-      if (route === 'inicio') view?.refresh?.();
+      if (route === 'inicio') redesenha();
     } else if (Sync.state.dirty && Sync.state.auto && Sync.state.conf) Sync.sync().catch(() => {});
   });
   addEventListener('online', () => {

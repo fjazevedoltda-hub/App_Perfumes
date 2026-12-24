@@ -4,7 +4,8 @@ import { $ } from './util.js';
 const temSuporte = 'serviceWorker' in navigator;
 let registro = null, // instalação do app neste celular (service worker)
   pedindo = false, // a pessoa tocou em Atualizar
-  ultimaBusca = 0;
+  ultimaBusca = 0,
+  faltam = []; // arquivos da versão nova que não estão certos no GitHub (avisado por sw.js)
 
 // Versão publicada no GitHub, lida sem usar nenhuma cópia guardada.
 async function versaoPublicada() {
@@ -38,6 +39,7 @@ function terminaDeBaixar(trabalhador) {
 
 // Baixa a versão indicada. Devolve true quando ela está pronta para ser instalada.
 async function baixa(versao) {
+  faltam = [];
   registro = await navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(versao), {
     updateViaCache: 'none',
   });
@@ -81,7 +83,9 @@ export async function procuraAgora() {
   return {
     texto: pronta
       ? `A ${versao} está pronta.`
-      : `A ${versao} ainda está sendo publicada. Tente de novo em alguns minutos.`,
+      : faltam.length
+        ? `A ${versao} está incompleta no GitHub. Espere 2 minutos. Se continuar, envie de novo: ${faltam.slice(0, 4).join(', ')}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ''}.`
+        : `A ${versao} ainda está sendo publicada. Tente de novo em alguns minutos.`,
     pronta,
   };
 }
@@ -92,6 +96,9 @@ export const instala = () => $('updateBtn').click();
 // Prepara o funcionamento sem internet e faz a primeira busca. Chamada uma vez, por main.js.
 export function inicia() {
   if (!temSuporte) return;
+  navigator.serviceWorker.addEventListener('message', ({ data }) => {
+    if (data?.faltam) faltam = data.faltam;
+  });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (pedindo) location.reload();
   });

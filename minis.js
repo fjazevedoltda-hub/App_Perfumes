@@ -1,6 +1,6 @@
 // Miniaturas das fotos, para as listas. Ficam em um banco à parte, só neste celular, e podem ser refeitas a qualquer momento.
 import { shrinkPhoto } from './util.js';
-import { getPhoto, photoUrl } from './dados.js';
+import { getPhoto } from './dados.js';
 import { corta } from './recorte.js';
 
 const LADO = 400, // lado maior, em pixels
@@ -73,7 +73,7 @@ async function prepara(id, recorte) {
       mini = await reduz(recorte ? (await corta(foto, recorte, LADO)).blob : foto);
       noBanco('readwrite', minis => minis.put(mini, chave));
     } catch {
-      return photoUrl(id);
+      mini = foto;
     }
   }
   return URL.createObjectURL(new Blob([mini], { type: 'image/jpeg' }));
@@ -93,27 +93,43 @@ export function miniUrl(id, recorte) {
   return prontas.get(chave);
 }
 
-const grandes = new Map(); // fotos ajustadas em tamanho grande, para a ficha: chave -> Promise de {url, cor}
+const GRANDES = 12, // fotos grandes prontas ao mesmo tempo: a ficha aberta, as vizinhas e as últimas vistas
+  grandes = new Map(); // fotos em tamanho grande, para a ficha: chave -> Promise de {url, cor}. A mais antiga vem primeiro.
+
+// Prepara a foto grande: ajustada, se houver recorte, ou inteira.
+async function preparaGrande(id, recorte) {
+  const foto = await getPhoto(id),
+    inteira = () => ({ url: URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' })), cor: '' });
+  if (!foto) return { url: '', cor: '' };
+  if (!recorte) return inteira();
+  try {
+    const { blob, cor } = await corta(foto, recorte);
+    return { url: URL.createObjectURL(blob), cor };
+  } catch {
+    return inteira();
+  }
+}
 
 // Foto grande de um perfume: {url, cor}. cor é a da borda, só para foto ajustada.
-export function fotoGrande(id, recorte) {
-  if (!recorte) return photoUrl(id).then(url => ({ url, cor: '' }));
-  const chave = chaveDaFoto(id, recorte);
-  if (!grandes.has(chave))
-    grandes.set(
-      chave,
-      getPhoto(id)
-        .then(async foto => {
-          if (!foto) return { url: '', cor: '' };
-          const { blob, cor } = await corta(foto, recorte);
-          return { url: URL.createObjectURL(blob), cor };
-        })
-        .catch(async () => ({ url: await photoUrl(id), cor: '' })),
-    );
-  return grandes.get(chave).then(pronta => {
-    if (!pronta.url) grandes.delete(chave); // a foto ainda pode chegar do outro celular
+// Só as últimas ficam na memória; as outras são refeitas quando precisar.
+export async function fotoGrande(id, recorte) {
+  const chave = chaveDaFoto(id, recorte),
+    pedido = grandes.get(chave) || preparaGrande(id, recorte);
+  grandes.delete(chave);
+  grandes.set(chave, pedido); // volta para o fim da fila
+  for (const [antiga, foto] of grandes) {
+    if (grandes.size <= GRANDES) break;
+    grandes.delete(antiga);
+    foto.then(({ url }) => url && URL.revokeObjectURL(url)).catch(() => {});
+  }
+  try {
+    const pronta = await pedido;
+    if (!pronta.url && grandes.get(chave) === pedido) grandes.delete(chave); // a foto ainda pode chegar do outro celular
     return pronta;
-  });
+  } catch (erro) {
+    if (grandes.get(chave) === pedido) grandes.delete(chave);
+    throw erro;
+  }
 }
 
 // Apaga as miniaturas de fotos que não existem mais. fotos: conjunto das chaves em uso.

@@ -1,5 +1,19 @@
-MEUS PERFUMES V3.0
+MEUS PERFUMES V3.2
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.2 (24/12/2026)
+- Atualização mais segura: o app confere cada arquivo antes de instalar. Se faltar algum no GitHub, continua na versão atual, e
+  Ajustes > Procurar atualização diz o nome do que falta.
+- Se mesmo assim o app não abrir, ele refaz a própria cópia ou explica o que houve. Os perfumes não são tocados.
+- Ficha: arrastar para um perfume que acabou de ser excluído no outro celular não deixa mais a tela vazia.
+- Menos memória ao passar por muitas fichas.
+
+
+NOVIDADES DA V3.1 (24/12/2026)
+- Ficha: arraste a tela para a esquerda para ver o próximo perfume, e para a direita para o anterior. As setas ficam embaixo.
+  Para voltar à lista, use o botão do alto ou o gesto do celular a partir da borda.
+- Ficha: foto quadrada, sem faixas, e estrelas ao lado dela. "Usado hoje" tem Desfazer.
 
 
 NOVIDADES DA V3.0 (24/12/2026)

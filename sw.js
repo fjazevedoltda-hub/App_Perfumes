@@ -9,6 +9,7 @@ const FILES = [
   './styles.css',
   './version.js',
   './tema.js',
+  './socorro.js',
   './gesto.js',
   './ocasiao.js',
   './manifest.webmanifest',
@@ -54,27 +55,57 @@ const FILES = [
   './icone-180.png',
 ];
 
-// Baixa os arquivos para a cópia offline. O "?v=" evita receber do GitHub um arquivo antigo que ele ainda tenha guardado.
-// Só grava depois que todos chegaram e se version.js for mesmo desta versão: nunca mistura duas versões.
+// Busca um arquivo publicado. O "?v=" evita receber do GitHub um arquivo antigo que ele ainda tenha guardado.
+const busca = nome => fetch(nome + '?v=' + encodeURIComponent(VERSION), { cache: 'reload' });
+
+// Conta que identifica o conteúdo de um arquivo (SHA-256), igual à de arquivos.json.
+const conta = async conteudo =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', conteudo))]
+    .map(n => n.toString(16).padStart(2, '0'))
+    .join('');
+
+// Avisa as telas abertas quais arquivos não estão certos no GitHub (atualiza.js mostra os nomes).
+async function avisa(faltam) {
+  for (const tela of await self.clients.matchAll({ includeUncontrolled: true }))
+    tela.postMessage({ versao: VERSION, faltam });
+}
+
+// Baixa os arquivos para a cópia offline. Só grava depois que todos chegaram, se version.js for mesmo desta versão
+// e se cada arquivo for igual ao de arquivos.json: nunca mistura duas versões, mesmo que o envio ao GitHub fique incompleto.
 const fill = async list => {
+  const versao = await busca('./version.js');
+  if (!versao.ok || !(await versao.text()).includes(`'${VERSION}'`))
+    throw Error('A versão ainda está sendo publicada.');
+  const resposta = await busca('./arquivos.json'),
+    certos = resposta.ok ? await resposta.json() : null,
+    faltam = [];
+  if (!certos?.arquivos) {
+    await avisa(['arquivos.json']);
+    throw Error('Falta arquivos.json.');
+  }
   const prontos = await Promise.all(
     list.map(async f => {
-      const r = await fetch(f + '?v=' + encodeURIComponent(VERSION), { cache: 'reload' });
-      if (!r.ok) throw Error(f + ': ' + r.status);
-      if (f === './version.js' && !(await r.clone().text()).includes(`'${VERSION}'`))
-        throw Error('A versão ainda está sendo publicada.');
+      const nome = f === './' ? 'index.html' : f.slice(2),
+        r = await busca(f),
+        certo = certos.arquivos[nome];
+      if (!r.ok || (certo && (await conta(await r.clone().arrayBuffer())) !== certo)) faltam.push(nome);
       return [f, r];
     }),
   );
+  if (faltam.length) {
+    if (certos.versao !== VERSION) faltam.unshift('arquivos.json');
+    await avisa([...new Set(faltam)]);
+    throw Error('Envio incompleto: ' + faltam);
+  }
   const c = await caches.open(CACHE);
-  for (const [f, r] of prontos) await c.put(f, r);
+  for (const [f, r] of prontos) if (f !== './sw.js') await c.put(f, r);
 };
 
 self.addEventListener('install', e =>
   e.waitUntil(
     (async () => {
       const had = await caches.has(CACHE);
-      await fill(FILES);
+      await fill([...FILES, './sw.js']); // sw.js só é conferido, não guardado
       if (had) self.skipWaiting();
     })(),
   ),

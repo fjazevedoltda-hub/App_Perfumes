@@ -639,8 +639,6 @@ export function replaceAll(registros) {
 export const liveCopy = () => structuredClone(all().filter(p => !p.excluido));
 
 // ---------- Fotos ----------
-const urls = new Map();
-
 // Foto pelo id (ArrayBuffer JPEG).
 export const getPhoto = id => req(db.transaction('fotos').objectStore('fotos').get(id));
 
@@ -657,16 +655,6 @@ export async function putPhoto(buf, id = uid()) {
   return id;
 }
 
-// Endereço temporário para mostrar a foto na tela. Fica guardado para não ser criado de novo.
-export async function photoUrl(id) {
-  if (!id) return '';
-  if (urls.has(id)) return urls.get(id);
-  const foto = await getPhoto(id);
-  if (!foto) return '';
-  if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' })));
-  return urls.get(id);
-}
-
 // Ao abrir o app, apaga do celular as fotos que nenhum perfume usa mais.
 export async function cleanPhotos() {
   const emUso = new Set(
@@ -675,11 +663,6 @@ export async function cleanPhotos() {
         .filter(Boolean),
     ),
     sobrando = [...(await photoIds())].filter(k => !emUso.has(k));
-  for (const k of [...urls.keys()])
-    if (!emUso.has(k)) {
-      URL.revokeObjectURL(urls.get(k));
-      urls.delete(k);
-    }
   if (sobrando.length)
     await tx(['fotos'], 'readwrite', transacao => {
       sobrando.forEach(k => transacao.objectStore('fotos').delete(k));

@@ -440,7 +440,7 @@ svg {
 }
 .cabeca-ficha {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 132px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
 }
@@ -451,7 +451,7 @@ svg {
 }
 .capa {
   position: relative;
-  height: 148px;
+  height: 132px;
   border-radius: 18px;
 }
 .capa img {
@@ -474,11 +474,12 @@ svg {
   justify-content: center;
 }
 .estrelas {
-  display: flex;
-  margin: -8px 0 -8px -10px;
+  max-width: 180px;
+  margin: 2px 0 -8px -5px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .estrelas button {
-  width: 44px;
   height: 44px;
   padding: 0;
   background: none;
@@ -2272,13 +2273,8 @@ div.conferir {
 /* ========== FICHA: anterior e próximo ========== */
 .passa {
   min-width: 0;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
+  margin-right: -44px; /* centro da tela: do outro lado há dois botões */
   text-align: center;
-}
-.passa .redondo {
-  background: none;
 }
 .passa .suave {
   min-width: 48px;
@@ -2287,7 +2283,7 @@ div.conferir {
 }
 .passa small {
   display: block;
-  max-width: 96px;
+  max-width: 130px;
   overflow: hidden;
   font-size: 12px;
   line-height: 15px;
@@ -3339,4 +3335,59 @@ dialog.marca-ocasiao > .lista {
 }
 .grupo-filtro .ocasioes button:not([aria-pressed='true'], .mais) {
   background: var(--fundo);
+}
+
+/* ========== V3.1: trocar de perfume na ficha ========== */
+.palco-ficha {
+  position: relative;
+  margin: 0 -20px;
+  padding: 0 20px;
+  touch-action: pan-y; /* para cima e para baixo é do navegador; para os lados, do app */
+}
+.palco-ficha .sugeridos {
+  touch-action: auto;
+}
+.palco-ficha.folheando {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.palco-ficha.solta > .corpof {
+  transition: transform 0.2s ease-out;
+}
+.corpof.ao-lado {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+}
+.fixo.com-setas {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  gap: 8px;
+}
+.seta {
+  padding: 0;
+  border-radius: 16px;
+  background: var(--cartao);
+  box-shadow: 0 0 0 1px var(--fino);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seta:disabled {
+  opacity: 0.4;
+}
+.corpof .caixa .par .btn {
+  padding: 0 8px;
+  font-size: 16px;
+}
+@media (max-width: 345px) {
+  .cabeca-ficha {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .palco-ficha.solta > .corpof {
+    transition: none;
+  }
 }

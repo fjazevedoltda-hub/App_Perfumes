@@ -13,7 +13,9 @@ index.html            Página única: menu, aviso, faixa de versão e lista de e
 styles.css            Aparência, em seções comentadas. As cores ficam em :root, no início.
 tema.js               Tema claro ou escuro. Roda antes de tudo, para o app não piscar ao abrir.
 version.js            Número e data da versão. É o único lugar.
-sw.js                 Funcionamento sem internet: guarda a cópia de todos os arquivos.
+sw.js                 Funcionamento sem internet: guarda a cópia de todos os arquivos, depois de conferir cada um.
+arquivos.json         Conta (SHA-256) de cada arquivo da versão. É gerado: veja o item 6. Sem ele certo, ninguém atualiza.
+socorro.js            Se o app não abrir, diz qual arquivo falta no GitHub ou refaz a cópia do app. Não toca nos perfumes.
 main.js               Abre o app, escolhe a tela pelo endereço e sincroniza de tempos em tempos.
 atualiza.js           Procura e baixa versão nova, e mostra a faixa Atualizar.
 inicio.js             Telas Início, Clima, O que aprendi e backup passo a passo.
@@ -24,7 +26,7 @@ fila.js               Fila de fotos de Adicionar vários: guarda, identifica e e
 organizar.js          Tela Organizar: o que falta e como completar.
 listas.js             Telas Coleção e Desejos: busca, ordem, grupos e alfabeto.
 ocasiao.js            Marcar vários perfumes para uma ocasião, aberta pelo Início e por Organizar.
-gesto.js              Arrastar a linha para os lados, em Desejos e na lista da Coleção.
+gesto.js              Arrastar a linha, em Desejos e na lista da Coleção, e arrastar a ficha para trocar de perfume.
 filtros.js            Janela Filtrar e ordenar e a regra de cada filtro.
 sugestoes.js          Tela Sugestões e as 9 formas de organizar.
 historico.js          Quando você usou e Quem tem a nota, abertos pela ficha.
@@ -111,7 +113,7 @@ Cores                                       styles.css, :root: um bloco para o c
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.1'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.3'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
@@ -119,8 +121,11 @@ Cores                                       styles.css, :root: um bloco para o c
    e use duvida('nome') no alto dela. Os números da regra entram sozinhos nos textos.
    Escreva as novidades no LEIA-ME.txt e teste (item 8).
    Aparelhos atendidos: iPhone 12 ou superior e Galaxy S25 ou superior. Confira as telas de 320 a 440 px de largura.
-6. Envie todos os arquivos, soltos, para o repositório App_Perfumes. Guarde o pacote anterior.
-7. Espere uns 2 minutos. Em cada celular, abra Ajustes e toque em Procurar atualização.
+6. Por último, depois de qualquer mudança, gere arquivos.json. Na pasta do app, com Python 3:
+   python3 -c "import hashlib,json,os;v=open('version.js',encoding='utf8').read().split(\"APP_VERSION='\")[1].split(\"'\")[0];json.dump({'versao':v,'arquivos':{f:hashlib.sha256(open(f,'rb').read()).hexdigest() for f in sorted(os.listdir()) if f.endswith(('.js','.css','.html','.webmanifest','.woff2','.png')) and f!='version.js'}},open('arquivos.json','w'),indent=1)"
+   Mudou um arquivo direto no GitHub e não gerou de novo? Os celulares recusam a versão e dizem o nome do arquivo.
+7. Envie todos os arquivos, soltos, para o repositório App_Perfumes. Guarde o pacote anterior.
+8. Espere uns 2 minutos. Em cada celular, abra Ajustes e toque em Procurar atualização.
 Para voltar atrás, publique o pacote anterior com um número de versão novo.
 
 
