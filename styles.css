@@ -401,6 +401,12 @@ svg {
   display: flex;
   justify-content: space-between;
 }
+/* Contorno para os botões aparecerem também sobre foto de fundo branco. */
+.capa .redondo {
+  box-shadow:
+    0 0 0 1px rgba(16, 49, 47, 0.12),
+    0 2px 8px rgba(16, 49, 47, 0.24);
+}
 .capa .frasco {
   margin-top: -14px;
 }
@@ -1781,7 +1787,15 @@ dialog .botoes {
   align-items: center;
   text-align: left;
 }
+/* Botões sempre à vista, mesmo com a janela rolando. */
 .anotar + .botoes {
+  --embaixo: max(24px, env(safe-area-inset-bottom));
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--embaixo)); /* o navegador já desconta o espaço de baixo da janela */
+  margin: -4px -20px calc(-1 * var(--embaixo));
+  padding: 10px 20px var(--embaixo);
+  background: var(--fundo);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -1988,20 +2002,24 @@ dialog.cheia > .comletras {
 .cartao .quadro {
   height: 100px;
 }
-.cartao strong,
-.cartao .suave {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Nome em até 2 linhas, para diferenciar versões do mesmo perfume. */
 .cartao strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   margin-top: 5px;
   font-size: 14px;
   line-height: 18px;
   font-weight: 600;
 }
 .cartao .suave {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   line-height: 17px;
 }
@@ -2246,6 +2264,12 @@ div.conferir {
 .completar input[aria-invalid='true'] {
   border: 2px solid var(--erro);
 }
+.completar.notas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.completar.notas .quem {
+  grid-template-columns: 46px minmax(0, 1fr) 20px;
+}
 .quem {
   min-width: 0;
   padding: 0;
@@ -2295,7 +2319,7 @@ main:has(.fixo.bloco) ~ .toast {
   font: 700 20px/24px var(--titulo);
 }
 .alto-tela .duvida {
-  margin-block: -18px -8px;
+  margin-block: -10px -8px;
 }
 .capa .duvida + .redondo {
   margin-left: 0;
@@ -2589,4 +2613,36 @@ main:has(.fixo.bloco) ~ .toast {
 .caixa h3 {
   margin: 0;
   font: 600 15px/20px var(--titulo);
+}
+
+/* ========== V2.5: letra ao lado do dedo, faixa de versão nova e botões em duas colunas ========== */
+.balao {
+  position: fixed;
+  z-index: 5;
+  right: 44px;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 26px;
+  background: var(--tinta);
+  color: #fff;
+  font: 700 24px/52px var(--titulo);
+  text-align: center;
+  pointer-events: none;
+}
+/* A faixa tem 56 px: a busca e as letras param abaixo dela. */
+.update:not([hidden]) ~ main .barra-lista {
+  top: calc(env(safe-area-inset-top) + 56px);
+  padding-top: 8px;
+}
+.update:not([hidden]) ~ main .com-indice .letras {
+  top: calc(env(safe-area-inset-top) + 128px);
+}
+.duas .botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.duas .botoes .btn:first-child,
+.duas .botoes .btn:last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }

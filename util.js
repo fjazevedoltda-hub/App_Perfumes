@@ -9,6 +9,15 @@ export const uid = () =>
     : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // Texto sem acentos e em minúsculas, para comparar.
+// Devolve uma função que só chama a original quando param de chamá-la por um instante (enquanto a pessoa digita).
+export function semPressa(funcao, tempo = 120) {
+  let relogio;
+  return () => {
+    clearTimeout(relogio);
+    relogio = setTimeout(funcao, tempo);
+  };
+}
+
 export const norm = s =>
   String(s || '')
     .normalize('NFD')

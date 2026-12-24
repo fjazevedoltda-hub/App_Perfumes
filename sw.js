@@ -42,10 +42,10 @@ const FILES = [
   './figtree-600.woff2',
   './figtree-700.woff2',
   './familjen.woff2',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './apple-touch-icon.png',
+  './icone-192.png',
+  './icone-512.png',
+  './icone-android.png',
+  './icone-180.png',
 ];
 
 // Baixa os arquivos para a cópia offline. O "?v=" evita receber do GitHub um arquivo antigo que ele ainda tenha guardado.

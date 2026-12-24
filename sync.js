@@ -106,6 +106,16 @@ async function api(conf, path, { method = 'GET', body, ok404 = false } = {}) {
 }
 
 // Baixa um arquivo pelo sha.
+// Lê uma foto do GitHub. Devolve null se ela está danificada. Falta de internet continua sendo erro.
+async function leFoto(conf, sha) {
+  const { content } = await api(conf, '/git/blobs/' + sha);
+  try {
+    const foto = fromB64(content);
+    return isJpeg(foto) ? foto : null;
+  } catch {
+    return null;
+  }
+}
 const readBlob = async (conf, sha) => fromB64((await api(conf, '/git/blobs/' + sha)).content);
 
 // Lê a conexão guardada e passa a enviar a cada mudança (2 segundos depois).
@@ -361,8 +371,8 @@ async function round(conf) {
   // Foto danificada no GitHub é pulada. Falta de internet interrompe, para tentar de novo depois.
   for (const id of emUso)
     if (!nesteCelular.has(id) && remoto.fotos.has(id) && !ruins.has(remoto.fotos.get(id))) {
-      const foto = await readBlob(conf, remoto.fotos.get(id));
-      if (!isJpeg(foto)) {
+      const foto = await leFoto(conf, remoto.fotos.get(id));
+      if (!foto) {
         ruins.add(remoto.fotos.get(id));
         continue;
       }
@@ -403,9 +413,14 @@ export async function openVersion(sha) {
     perfumes,
     photos: async () => {
       const nesteCelular = await Dados.photoIds();
+      let danificadas = 0;
       for (const perfume of perfumes)
-        if (perfume.foto && !nesteCelular.has(perfume.foto) && arvore.fotos.has(perfume.foto))
-          await Dados.putPhoto(await readBlob(conf, arvore.fotos.get(perfume.foto)), perfume.foto);
+        if (perfume.foto && !nesteCelular.has(perfume.foto) && arvore.fotos.has(perfume.foto)) {
+          const foto = await leFoto(conf, arvore.fotos.get(perfume.foto));
+          if (foto) await Dados.putPhoto(foto, perfume.foto);
+          else danificadas++;
+        }
+      return danificadas;
     },
   };
 }

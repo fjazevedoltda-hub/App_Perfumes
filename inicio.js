@@ -343,10 +343,9 @@ export function inicio() {
           }),
         });
       },
-      lista = pontua(
-        todos.filter(perfume => !usados.includes(perfume)),
-        instante,
-      ),
+      livres = todos.filter(perfume => !usados.includes(perfume)),
+      // Todos já usados hoje: para a noite, sugere entre todos em vez de ficar sem opção.
+      lista = pontua(livres.length || qual === 0 ? livres : todos, instante),
       total = (qual === 0 ? usados.length : 0) + lista.length;
     if (!total) {
       qual = 0;

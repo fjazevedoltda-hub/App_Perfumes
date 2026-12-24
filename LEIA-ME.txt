@@ -1,5 +1,24 @@
-MEUS PERFUMES V2.4
-Coleção de perfumes e lista de desejos para iPhone e Galaxy S25.
+MEUS PERFUMES V2.5.1
+Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V2.5.1 (23/12/2026)
+- Ícone novo: o frasco dourado JG.
+- iPhone: o ícone de um app já instalado não muda sozinho. Antes de apagar o antigo, adicione o novo pelo Safari, ligue o backup
+  nele e confira a coleção. Só depois remova o antigo.
+
+
+NOVIDADES DA V2.5 (23/12/2026)
+- Adicionar vários: "Salvar e próximo" passa de uma dúvida para a outra sem voltar à lista.
+- Adicionar vários: o que você digita antes de a IA ler a foto não é mais apagado.
+- Adicionar vários: a tela fica acesa só enquanto a fila roda, e volta a ficar quando você retorna ao app.
+- Backup: uma foto danificada não interrompe mais a restauração nem a sincronização.
+- Início e Sugestões: funcionam também quando todos os perfumes já foram usados hoje.
+- Organizar: um erro em um perfume não para mais o preenchimento de notas dos outros. A linha inteira de Sem notas abre o perfume.
+- Ficha: botões visíveis sobre foto branca. Parecidos separa notas em comum de mesma fragrância.
+- Coleção: nome em até 2 linhas, busca mais leve e letras laterais com a letra grande ao lado do dedo.
+- Anotar uso: o botão de salvar fica sempre à vista.
+- A faixa "Nova versão disponível" não cobre mais a busca.
 
 
 NOVIDADES DA V2.4 (23/12/2026)

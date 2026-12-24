@@ -345,7 +345,15 @@ export function painel({ momentoDe, perfumesDe, aoEscolher }) {
     corpo.replaceChildren(
       ...(lista.length
         ? lista.map(desenhaGrupo)
-        : [el('p', { class: 'suave vazia', text: 'Ainda não há perfumes com notas em comum.' })]),
+        : [
+            el('p', {
+              class: 'suave vazia',
+              text:
+                modo === 'notas'
+                  ? 'Ainda não há perfumes com notas em comum.'
+                  : 'Nenhum perfume para mostrar aqui.',
+            }),
+          ]),
       modo === 'notas' && lista.length
         ? el('p', { class: 'suave pequeno', text: 'Aqui aparecem as notas de 2 perfumes ou mais.' })
         : '',
@@ -376,10 +384,13 @@ export function sugestoes() {
       t,
     };
   };
+  // Para hoje, saem os que já foram usados. Se todos foram, ou se for para outro dia, entram todos.
+  const paraHoje = () => momento().dia === stamp(),
+    livres = () => Dados.list('colecao').filter(perfume => !(perfume.usos[stamp()] > 0));
   const texto = el('p', { class: 'suave' });
   const lista = painel({
     momentoDe: momento,
-    perfumesDe: () => Dados.list('colecao').filter(perfume => !(perfume.usos[stamp()] > 0)),
+    perfumesDe: () => (paraHoje() && livres().length ? livres() : Dados.list('colecao')),
     aoEscolher: perfume => go('ficha/' + perfume.id),
   });
 
@@ -392,6 +403,8 @@ export function sugestoes() {
     ]
       .filter(Boolean)
       .join(', ');
+    if (paraHoje() && !livres().length && Dados.list('colecao').length)
+      texto.textContent += '. Todos já foram usados hoje';
     lista.refresh();
   }
   refresh();

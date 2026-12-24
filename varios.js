@@ -96,9 +96,19 @@ async function salva(item) {
   return true;
 }
 
+// Os outros itens com dúvida, na ordem da fila: primeiro os que vêm depois deste, depois os de antes.
+function duvidas(item) {
+  const i = Fila.itens.indexOf(item);
+  return [...Fila.itens.slice(i + 1), ...Fila.itens.slice(0, Math.max(0, i))].filter(
+    outro => Fila.situacao(outro).estado === 'conferir',
+  );
+}
+
 // Janela para conferir um item.
 async function confere(item) {
-  const dados = item.dados || {},
+  const inicial = item.dados,
+    dados = inicial || {},
+    faltam = duvidas(item).length,
     nome = el('input', {
       value: dados.nome || '',
       maxlength: 120,
@@ -137,7 +147,7 @@ async function confere(item) {
   prioridade.value = dados.prioridade || 'média';
   let destino = Fila.listaDe(item);
   const janela = ask({
-    cls: 'folha',
+    cls: 'folha duas',
     title: 'Conferir',
     body: [
       onde,
@@ -145,7 +155,16 @@ async function confere(item) {
         'div',
         { class: 'conferir' },
         frame({ id: item.id, nome: dados.nome, familia: dados.familia }, 120, 'alto', fotoDe(item)),
-        texto && el('b', { class: 'falta', text: texto[0].toUpperCase() + texto.slice(1) + '.' }),
+        el(
+          'div',
+          {},
+          texto && el('b', { class: 'falta', text: texto[0].toUpperCase() + texto.slice(1) + '.' }),
+          faltam > 0 &&
+            el('p', {
+              class: 'suave pequeno',
+              text: faltam === 1 ? 'Depois deste, falta 1.' : `Depois deste, faltam ${faltam}.`,
+            }),
+        ),
       ),
       el('div', { class: 'par nm' }, campo('Nome', nome), campo('Marca', marca)),
       el('div', { class: 'par' }, campo('Volume (ml)', ml), campoPreco),
@@ -158,7 +177,8 @@ async function confere(item) {
       }),
     ],
     buttons: [
-      { label: 'Salvar na coleção', value: 'ok' },
+      ...(faltam ? [{ label: 'Salvar e próximo', value: 'proximo' }] : []),
+      { label: 'Salvar na coleção', value: 'ok', kind: faltam ? 'neutro' : '' },
       { label: 'Ler de novo com a IA', value: 'repete', kind: 'neutro' },
       { label: 'Tirar da fila', value: 'tira', kind: 'perigo' },
       { label: 'Fechar', value: '', kind: 'texto' },
@@ -177,25 +197,38 @@ async function confere(item) {
   const resposta = await janela;
   if (resposta === 'repete') return Fila.repete(item.id);
   if (resposta === 'tira') return encerra(item);
-  if (resposta !== 'ok') return;
+  if (resposta !== 'ok' && resposta !== 'proximo') return;
   const volume = parseMoney(ml.value),
     valor = parseMoney(preco.value),
-    mudouNome = nome.value.trim() !== (dados.nome || '') || marca.value.trim() !== (dados.marca || '');
+    escrito = { nome: nome.value.trim(), marca: marca.value.trim() };
+  // A IA leu a foto com a janela aberta e a pessoa não escreveu o nome: mostra o que foi lido antes de salvar.
+  if (item.dados !== inicial && item.dados?.nome && !escrito.nome) {
+    toast('A IA acabou de ler esta foto. Confira.');
+    return confere(item);
+  }
+  const lido = item.dados || {},
+    mudouNome = escrito.nome !== (lido.nome || '') || escrito.marca !== (lido.marca || '');
   // Guarda o que foi digitado, mesmo que falte algo para salvar.
   await Fila.corrige(item.id, {
-    nome: nome.value.trim(),
-    marca: marca.value.trim(),
+    ...escrito,
     ml: Number.isNaN(volume) ? dados.ml || null : volume || null,
     preco: Number.isNaN(valor) ? null : valor,
     prioridade: prioridade.value,
     conferido: true,
     // Notas e família eram do nome antigo: serão procuradas de novo.
-    ...(mudouNome && dados.nome ? { topo: [], coracao: [], fundo: [], familia: '', temNotas: false } : {}),
+    ...(mudouNome && lido.nome ? { topo: [], coracao: [], fundo: [], familia: '', temNotas: false } : {}),
   });
   await Fila.destina([[item.id, destino]]);
-  if (!nome.value.trim()) return toast('Escreva o nome para salvar.');
+  if (!escrito.nome) return toast('Escreva o nome para salvar.');
   if (Number.isNaN(volume) || Number.isNaN(valor)) return toast('Use só números no volume e no valor.');
-  if (await salva(item)) toast(`Salvo ${NOME[destino]}.`);
+  const seguintes = resposta === 'proximo' ? duvidas(item).map(outro => outro.id) : [];
+  if (!(await salva(item))) return;
+  toast(`Salvo ${NOME[destino]}.`);
+  // Salvar um pode resolver ou criar dúvida em outro: escolhe o próximo com a situação de agora.
+  const proximo = seguintes
+    .map(id => Fila.itens.find(outro => outro.id === id))
+    .find(outro => outro && Fila.situacao(outro).estado === 'conferir');
+  if (proximo) return confere(proximo);
 }
 
 // Salva de uma vez os que não têm dúvida.
@@ -239,7 +272,8 @@ export function varios(destino) {
   const root = el('div', { style: 'display:contents' });
   let temChave = true,
     vivo = true,
-    acordado = null;
+    acordado = null, // trava que mantém a tela acesa
+    pedindo = false;
   const galeria = el('input', {
     type: 'file',
     accept: 'image/*',
@@ -265,14 +299,24 @@ export function varios(destino) {
 
   // Mantém a tela acesa enquanto a fila roda, se o celular permitir.
   async function acende() {
-    if (Fila.rodando && vivo && !acordado) {
-      acordado = 'pedindo';
-      acordado = (await navigator.wakeLock?.request('screen').catch(() => null)) || null;
-      if (!vivo) acordado?.release?.();
-    } else if (!Fila.rodando && acordado?.release) {
-      acordado.release();
+    if (!navigator.wakeLock || pedindo) return;
+    const precisa = () => vivo && Fila.rodando && document.visibilityState === 'visible';
+    if (!precisa()) {
+      const trava = acordado;
       acordado = null;
+      return trava?.release().catch(() => {});
     }
+    if (acordado) return;
+    pedindo = true;
+    const trava = await navigator.wakeLock.request('screen').catch(() => null);
+    pedindo = false;
+    if (!trava) return;
+    acordado = trava;
+    trava.addEventListener('release', () => {
+      if (acordado === trava) acordado = null;
+    });
+    // A fila pode ter terminado enquanto o celular respondia.
+    if (!precisa()) acende();
   }
 
   // Cartão com o andamento da fila.
@@ -390,6 +434,8 @@ export function varios(destino) {
     );
     acende();
   }
+  // O celular solta a trava quando a pessoa sai do app: pede de novo na volta.
+  document.addEventListener('visibilitychange', acende);
   IA.hasKey().then(tem => {
     temChave = tem;
     if (!vivo) return;
@@ -416,7 +462,8 @@ export function varios(destino) {
     refresh,
     leave() {
       vivo = false;
-      acordado?.release?.();
+      document.removeEventListener('visibilitychange', acende);
+      acende();
     },
   };
 }

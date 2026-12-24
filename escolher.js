@@ -1,5 +1,5 @@
 // Tela "Qual perfume?": acha um perfume em uma coleção grande, por busca, sugestão, uso recente, nota ou ordem alfabética
-import { el, norm, stamp, daysBetween, quantoTempo } from './util.js';
+import { el, norm, stamp, daysBetween, quantoTempo, semPressa } from './util.js';
 import * as Dados from './dados.js';
 import { filtraMarcas, limpaMarcas, botoesDeMarca } from './marcas.js';
 import { arrow, indice } from './ui.js';
@@ -39,7 +39,7 @@ export function escolhePerfume({ momento, perfumes, texto }) {
         placeholder: 'Nome, marca ou nota',
         enterkeyhint: 'search',
         autocomplete: 'off',
-        oninput: () => desenha(),
+        oninput: semPressa(() => desenha()),
       }),
       abas = el(
         'div',

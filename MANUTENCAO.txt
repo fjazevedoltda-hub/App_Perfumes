@@ -101,13 +101,14 @@ Cores                                       styles.css, :root (e FAMILIAS, em da
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.5'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V2.6'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
 5. Atualize a Ajuda: em guia.js, mude o assunto e a ajuda rápida de cada tela alterada. Tela nova: inclua em DICAS
    e use duvida('nome') no alto dela. Os números da regra entram sozinhos nos textos.
    Escreva as novidades no LEIA-ME.txt e teste (item 8).
+   Aparelhos atendidos: iPhone 12 ou superior e Galaxy S25 ou superior. Confira as telas de 320 a 440 px de largura.
 6. Envie todos os arquivos, soltos, para o repositório App_Perfumes. Guarde o pacote anterior.
 7. Espere uns 2 minutos. Em cada celular, abra Ajustes e toque em Procurar atualização.
 Para voltar atrás, publique o pacote anterior com um número de versão novo.
@@ -142,3 +143,8 @@ Para voltar atrás, publique o pacote anterior com um número de versão novo.
   próprio para este app.
 - O app sugere quando é aberto. Aviso automático exigiria um servidor.
 - A família calculada e as respostas da IA são aproximadas e podem ser corrigidas pela pessoa.
+
+ÍCONE
+   icone-180.png (iPhone), icone-192.png e icone-512.png (geral) e icone-android.png (Galaxy: os cantos são cortados, por isso
+   o frasco aparece um pouco menor). Ao trocar o desenho, use nomes de arquivo novos: o Android só percebe a troca se o nome mudar.
+   Os nomes ficam em index.html, manifest.webmanifest e sw.js.

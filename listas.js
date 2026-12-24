@@ -1,5 +1,5 @@
 // Telas Coleção e Desejos, pensadas para listas grandes
-import { el, norm, money, plural } from './util.js';
+import { el, norm, money, plural, semPressa } from './util.js';
 import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Clima from './clima.js';
@@ -105,7 +105,7 @@ async function escolheOrdem(tela) {
   return true;
 }
 
-// Título, busca fixa no alto, filtros e ordem. aoMudar redesenha a tela.
+// Título, busca fixa no alto, filtros e ordem. aoMudar redesenha a tela; com true, só a busca mudou.
 // Devolve {partes, atualiza}: atualiza recebe todos os perfumes da tela e os que estão visíveis.
 function cabecalho(tela, titulo, aoMudar) {
   const quantidade = el('b'),
@@ -113,6 +113,7 @@ function cabecalho(tela, titulo, aoMudar) {
     detalhe = el('p', { class: 'suave pequeno extra-lista' }),
     selo = el('i', { class: 'selo' }),
     ativos = el('div', { class: 'linha ativos' });
+  const procura = semPressa(() => aoMudar(true));
   const busca = el('input', {
     type: 'search',
     'aria-label': 'Buscar perfume',
@@ -122,7 +123,7 @@ function cabecalho(tela, titulo, aoMudar) {
     value: buscas[tela],
     oninput: () => {
       buscas[tela] = busca.value;
-      aoMudar();
+      procura();
     },
   });
 
@@ -267,7 +268,7 @@ export function colecao() {
   const atalhos = el('div', { class: 'chips', role: 'group', 'aria-label': 'Atalhos' }),
     aviso = el('div', { style: 'display:contents' }),
     corpo = el('div', { style: 'display:contents' }),
-    topo = cabecalho('colecao', 'Minha coleção', () => refresh());
+    topo = cabecalho('colecao', 'Minha coleção', soBusca => refresh(soBusca === true));
 
   // Atalhos: cada um liga um filtro só. Os que não têm perfume não aparecem.
   function desenhaAtalhos(todos) {
@@ -358,13 +359,16 @@ export function colecao() {
   }
 
   // Redesenha tudo com os dados atuais.
-  function refresh() {
+  function refresh(soBusca = false) {
     const todos = Dados.list('colecao'),
       visiveis = visiveisDa('colecao'),
       emLista = pref('ver-colecao') === 'lista';
     topo.atualiza(todos, visiveis);
-    desenhaAtalhos(todos);
-    aviso.replaceChildren(...[avisoRepetidos('colecao')].filter(Boolean));
+    // Os atalhos e o aviso de repetidos não dependem da busca.
+    if (!soBusca) {
+      desenhaAtalhos(todos);
+      aviso.replaceChildren(...[avisoRepetidos('colecao')].filter(Boolean));
+    }
     if (!todos.length) {
       corpo.replaceChildren(
         el(
@@ -402,7 +406,9 @@ export function colecao() {
     // Tocar em uma letra leva ao primeiro grupo dela, logo abaixo da busca.
     const vai = letra => {
       const secao = secoes[grupos.findIndex(grupo => letraDe(grupo[0]) === letra)];
-      scrollTo(0, secao.getBoundingClientRect().top + scrollY - topo.barra.offsetHeight - 6);
+      // A barra de busca para no alto ou, com a faixa de versão nova, logo abaixo dela.
+      const parada = parseFloat(getComputedStyle(topo.barra).top) || 0;
+      scrollTo(0, secao.getBoundingClientRect().top + scrollY - parada - topo.barra.offsetHeight - 6);
     };
     corpo.replaceChildren(
       grupos.length > 4
@@ -426,7 +432,7 @@ const abertos = {}; // grupos que a pessoa abriu ou fechou, enquanto o app está
 export function desejos() {
   const aviso = el('div', { style: 'display:contents' }),
     corpo = el('div', { style: 'display:contents' }),
-    topo = cabecalho('desejos', 'Quero comprar', () => refresh());
+    topo = cabecalho('desejos', 'Quero comprar', soBusca => refresh(soBusca === true));
 
   // Linhas com o botão "Comprei".
   const tabela = perfumes =>
@@ -451,12 +457,12 @@ export function desejos() {
     );
 
   // Redesenha tudo com os dados atuais.
-  function refresh() {
+  function refresh(soBusca = false) {
     const todos = Dados.list('desejos'),
       visiveis = visiveisDa('desejos'),
       procurando = visiveis.length < todos.length;
     topo.atualiza(todos, visiveis);
-    aviso.replaceChildren(...[avisoRepetidos('desejos')].filter(Boolean));
+    if (!soBusca) aviso.replaceChildren(...[avisoRepetidos('desejos')].filter(Boolean));
     if (!todos.length) {
       corpo.replaceChildren(
         el(

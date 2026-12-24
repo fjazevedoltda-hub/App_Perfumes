@@ -11,8 +11,8 @@
   "background_color": "#EEF3F1",
   "theme_color": "#EEF3F1",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icone-android.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

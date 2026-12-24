@@ -1,5 +1,5 @@
 // Fila de "Adicionar vários": guarda as fotos neste celular e identifica uma de cada vez com a IA
-import { shrinkPhoto, photoForAI, uid } from './util.js';
+import { shrinkPhoto, photoForAI, uid, norm } from './util.js';
 import * as Dados from './dados.js';
 import * as IA from './ia.js';
 
@@ -10,6 +10,7 @@ export const LIMITE = 60; // fotos na fila ao mesmo tempo
 // Cada item: {id, ordem, lista, foto, grande, estado, tentativas, dados, aviso}
 // lista: onde será salvo, 'colecao' ou 'desejos' (itens de antes da V2.1 não têm: valem 'colecao').
 // foto: a que será salva. grande: a que vai para a IA, apagada depois de lida.
+// digitado: o que a pessoa escreveu antes de a IA ler. Vale mais do que a leitura.
 // estado: 'espera', 'lendo' ou 'lido'. dados: o que a IA leu (null se não reconheceu). aviso: por que falhou.
 export const itens = [];
 export let rodando = false;
@@ -56,7 +57,7 @@ export const listaDe = item => (item.lista === 'desejos' ? 'desejos' : 'colecao'
 // Coloca fotos na fila, para a lista escolhida, e começa a identificar. Devolve quantas não puderam ser abertas.
 export async function adiciona(arquivos, lista = 'colecao') {
   let ruins = 0;
-  for (const arquivo of [...arquivos].slice(0, LIMITE - itens.length)) {
+  for (const arquivo of [...arquivos].slice(0, Math.max(0, LIMITE - itens.length))) {
     try {
       const item = {
         id: uid(),
@@ -94,6 +95,7 @@ export async function corrige(id, dados) {
   const item = itens.find(item => item.id === id);
   if (!item) return;
   item.dados = { ...item.dados, ...dados };
+  if (item.estado !== 'lido') item.digitado = { ...item.digitado, ...dados };
   await guarda(item);
   avisa();
 }
@@ -113,7 +115,10 @@ export async function destina(trocas) {
 export async function repete(id) {
   const item = itens.find(item => item.id === id);
   if (!item) return;
-  Object.assign(item, { estado: 'espera', tentativas: 0, dados: null, aviso: '' });
+  // O preço e a prioridade não vêm da foto: continuam como estavam.
+  const { preco, prioridade } = item.dados || {},
+    digitado = preco || prioridade ? { preco: preco ?? null, prioridade } : null;
+  Object.assign(item, { estado: 'espera', tentativas: 0, dados: digitado, digitado, aviso: '' });
   await guarda(item);
   continua();
 }
@@ -136,6 +141,19 @@ function para(motivo, espera = 0) {
     }, espera);
 }
 
+// Junta a leitura da IA com o que a pessoa já tinha digitado. Devolve null se não há nada.
+function junta(lido, digitado) {
+  if (!digitado) return lido;
+  if (!lido) return digitado;
+  const escritos = Object.fromEntries(
+      Object.entries(digitado).filter(([, valor]) => valor !== '' && valor !== null && valor !== undefined),
+    ),
+    dados = { ...lido, ...escritos, conferido: !!escritos.nome },
+    outro = ['nome', 'marca'].some(k => escritos[k] && norm(escritos[k]) !== norm(lido[k]));
+  // A pessoa escreveu outro perfume: as notas lidas não servem e serão procuradas pelo nome.
+  return outro ? { ...dados, topo: [], coracao: [], fundo: [], familia: '', temNotas: false } : dados;
+}
+
 // Lê um item com a IA. Devolve false se a fila precisa parar.
 async function le(item) {
   item.estado = 'lendo';
@@ -144,7 +162,8 @@ async function le(item) {
     const lido = await IA.identify({ foto: item.grande || item.foto });
     cotas = 0;
     item.estado = 'lido';
-    item.dados = lido.achou ? lido : null;
+    item.dados = junta(lido.achou ? lido : null, item.digitado);
+    item.digitado = null;
     item.aviso = '';
     item.grande = null; // já foi lida: libera espaço
   } catch (erro) {

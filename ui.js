@@ -222,24 +222,35 @@ export const arrow = (desenho, tamanho = 22) =>
 
 // Alfabeto lateral. vai recebe a letra tocada; também dá para arrastar o dedo.
 export function indice(letras, vai) {
-  const node = el(
-    'div',
-    { class: 'letras', 'aria-hidden': 'true' },
-    letras.map(letra => el('span', { 'data-letra': letra, text: letra })),
-  );
-  let ultima = '';
+  const balao = el('b', { class: 'balao', hidden: true }), // letra grande, ao lado do dedo
+    marcas = letras.map(letra => el('span', { text: letra })),
+    node = el('div', { class: 'letras', 'aria-hidden': 'true' }, marcas, balao);
+  let ultima = '',
+    alto = 0, // onde a faixa estava quando o dedo tocou: ao rolar a página, ela muda de lugar
+    baixo = 0;
 
-  // Letra embaixo do dedo.
+  // Letra na altura do dedo. Não importa se ele escorregou para o lado.
   const segue = evento => {
-    const letra = document.elementFromPoint(evento.clientX, evento.clientY)?.dataset?.letra;
-    if (!letra || letra === ultima) return;
+    const parte = Math.floor(((evento.clientY - alto) / (baixo - alto)) * letras.length),
+      i = Math.min(letras.length - 1, Math.max(0, parte)),
+      letra = letras[i];
+    if (letra === ultima) return;
     ultima = letra;
+    balao.textContent = letra;
+    balao.style.top = Math.min(baixo, Math.max(alto, evento.clientY)) + 'px';
+    balao.hidden = false;
     vai(letra);
   };
+  const solta = () => (balao.hidden = true);
   node.addEventListener('pointerdown', evento => {
     ultima = '';
+    alto = marcas[0].getBoundingClientRect().top;
+    baixo = marcas.at(-1).getBoundingClientRect().bottom;
+    node.setPointerCapture?.(evento.pointerId); // com mouse, o arrasto também continua fora da faixa
     segue(evento);
   });
   node.addEventListener('pointermove', evento => evento.buttons && segue(evento));
+  node.addEventListener('pointerup', solta);
+  node.addEventListener('pointercancel', solta);
   return node;
 }

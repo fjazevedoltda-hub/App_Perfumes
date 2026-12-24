@@ -24,6 +24,12 @@ const PEN = 'M4 20l1-4L16 5l3 3L8 19z';
 let percurso = null,
   pelaSeta = false;
 
+// Filtro que deixa passar até maximo parecidos com notas em comum e até maximo só da mesma família.
+const limitaGrupos = maximo => {
+  const contagem = { true: 0, false: 0 };
+  return ({ comuns }) => contagem[comuns > 0]++ < maximo;
+};
+
 // Perfumes da coleção parecidos com este: mesma família e notas em comum. Do mais parecido para o menos.
 function parecidos(perfume) {
   const notasDe = item =>
@@ -43,7 +49,7 @@ function parecidos(perfume) {
     })
     .filter(({ pontos }) => pontos >= 2)
     .sort((a, b) => b.pontos - a.pontos || a.item.nome.localeCompare(b.item.nome, 'pt-BR'))
-    .slice(0, 30);
+    .filter(limitaGrupos(30));
 }
 
 // Tela com os dados de um perfume.
@@ -161,8 +167,43 @@ export function ficha(id) {
         ? money(Math.round((perfume.preco / dias.length) * 100) / 100)
         : 'Sem dado';
     const iguais = parecidos(perfume),
+      comNotas = iguais.filter(({ comuns }) => comuns),
+      soFamilia = iguais.filter(({ comuns }) => !comuns),
       emComum = ({ item, comuns }) =>
         comuns ? comuns + (comuns > 1 ? ' notas em comum' : ' nota em comum') : item.marca;
+    // Linha de fotos com um grupo de parecidos, ou nada se o grupo está vazio.
+    const grupoDeParecidos = (titulo, grupo) =>
+      grupo.length > 0 &&
+      el(
+        'section',
+        { class: 'bloco' },
+        el(
+          'div',
+          { class: 'linha' },
+          el('h2', { text: titulo }),
+          grupo.length > 3 &&
+            el('button', {
+              type: 'button',
+              class: 'link',
+              text: 'Ver ' + grupo.length,
+              'aria-label': `Ver todos: ${titulo}`,
+              onclick: () => verParecidos(titulo, grupo, emComum).catch(fail),
+            }),
+        ),
+        el(
+          'div',
+          { class: 'sugeridos' },
+          grupo
+            .slice(0, 10)
+            .map(parecido =>
+              cartaoDeFoto(
+                parecido.item,
+                parecido.comuns ? parecido.comuns + ' em comum' : parecido.item.marca,
+                () => go('ficha/' + parecido.item.id),
+              ),
+            ),
+        ),
+      );
     box.replaceChildren(
       capa,
       el(
@@ -286,33 +327,8 @@ export function ficha(id) {
                 botao('neutro', '', 'Digitar as notas', edit),
               ),
         ),
-        iguais.length > 0 &&
-          el(
-            'section',
-            { class: 'bloco' },
-            el(
-              'div',
-              { class: 'linha' },
-              el('h2', { text: col ? 'Parecidos na coleção' : 'Parecidos que você já tem' }),
-              iguais.length > 3 &&
-                el('button', {
-                  type: 'button',
-                  class: 'link',
-                  text: 'Ver ' + iguais.length,
-                  'aria-label': 'Ver todos os parecidos',
-                  onclick: () => verParecidos(iguais, emComum).catch(fail),
-                }),
-            ),
-            el(
-              'div',
-              { class: 'sugeridos' },
-              iguais
-                .slice(0, 10)
-                .map(parecido =>
-                  cartaoDeFoto(parecido.item, emComum(parecido), () => go('ficha/' + parecido.item.id)),
-                ),
-            ),
-          ),
+        grupoDeParecidos(col ? 'Parecidos na coleção' : 'Parecidos que você já tem', comNotas),
+        grupoDeParecidos(col ? 'Mesma fragrância' : 'Mesma fragrância, na coleção', soFamilia),
         col &&
           el(
             'section',
@@ -405,11 +421,11 @@ export function ficha(id) {
 }
 
 // Janela com todos os parecidos.
-async function verParecidos(iguais, emComum) {
+async function verParecidos(titulo, iguais, emComum) {
   let escolhido = '';
   await ask({
     cls: 'folha',
-    title: 'Parecidos',
+    title: titulo,
     body: [
       el(
         'div',

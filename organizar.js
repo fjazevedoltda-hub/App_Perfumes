@@ -47,7 +47,10 @@ async function preencheNotas() {
     return toast('Cole a chave do Gemini para preencher com a IA.');
   }
   const lista = semDado('notas');
+  if (!lista.length) return;
   let achados = 0,
+    erros = 0, // perfumes em que a IA falhou
+    seguidos = 0, // falhas uma atrás da outra
     falha = '';
   fila = { feitos: 0, total: lista.length, nome: '' };
   try {
@@ -55,8 +58,19 @@ async function preencheNotas() {
       if (fila.feitos) await new Promise(pronto => setTimeout(pronto, TEMPO.entre));
       fila.nome = nome;
       ouvintes.forEach(ouvinte => ouvinte());
-      const lido = await IA.identify({ nome, marca }),
-        atual = Dados.get(id);
+      let lido;
+      try {
+        lido = await IA.identify({ nome, marca });
+        seguidos = 0;
+      } catch (erro) {
+        // Sem chave, sem cota, sem internet ou 3 falhas seguidas: não adianta continuar. Outro erro só pula este.
+        const geral = erro.noKey || erro.bad || erro.chave || erro.cota || navigator.onLine === false;
+        if (geral || ++seguidos >= 3) throw erro;
+        erros++;
+        fila.feitos++;
+        continue;
+      }
+      const atual = Dados.get(id);
       if (atual && !Dados.temNotas(atual) && lido.temNotas) {
         await Dados.save({
           ...atual,
@@ -77,9 +91,10 @@ async function preencheNotas() {
     [
       achados ? `Notas preenchidas em ${plural(achados, 'perfume', 'perfumes')}. Confira.` : '',
       falha,
-      !falha && feitos > achados
-        ? `A IA não encontrou ${feitos - achados === 1 ? '1 perfume' : feitos - achados + ' perfumes'}. Confira nome e marca.`
+      !falha && feitos - erros > achados
+        ? `A IA não encontrou ${plural(feitos - erros - achados, 'perfume', 'perfumes')}. Confira nome e marca.`
         : '',
+      !falha && erros ? `A IA não respondeu em ${erros}. Toque de novo mais tarde.` : '',
       falha && total > feitos ? 'Toque de novo mais tarde para continuar.' : '',
     ]
       .filter(Boolean)
@@ -288,6 +303,7 @@ function listaDe(falta) {
           el('b', { text: perfume.nome }),
           el('span', { class: 'suave', text: resumo(perfume) }),
         ),
+        falta === 'notas' && arrow(DIR, 20),
       ),
       falta === 'foto'
         ? el(
@@ -303,9 +319,7 @@ function listaDe(falta) {
             },
             arrow(CAM, 20),
           )
-        : falta === 'notas'
-          ? arrow(DIR, 20)
-          : campoDe(perfume.id, perfume.nome),
+        : falta !== 'notas' && campoDe(perfume.id, perfume.nome),
     );
   }
 
