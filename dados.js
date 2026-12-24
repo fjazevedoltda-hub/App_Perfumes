@@ -248,7 +248,7 @@ const erro = (kind, msg) => Object.assign(Error(msg), { kind });
 // Devolve {perfumes, ignored}, em que ignored é o número de itens inválidos.
 export function parseCollection(bruto) {
   if (!bruto || bruto.app !== 'meus-perfumes' || !Array.isArray(bruto.perfumes))
-    throw erro('corrupt', 'Este arquivo não é um backup do Meus Perfumes.');
+    throw erro('corrupt', 'Este arquivo não é um backup do JG Perfumes.');
   if (bruto.schema > SCHEMA)
     throw erro('schema', 'Este backup é de uma versão mais nova do app. Atualize o app primeiro.');
   const validos = [];

@@ -4,7 +4,8 @@
 (() => {
   const CHAVE = 'meus-perfumes-tema',
     noEscuro = matchMedia('(prefers-color-scheme: dark)');
-  let escolha = '';
+  let escolha = '',
+    abrindo = true; // durante a abertura, a barra do relógio acompanha o verde dela
   try {
     escolha = localStorage.getItem(CHAVE) || '';
   } catch {
@@ -15,11 +16,19 @@
   function aplica() {
     const escuro = escolha === 'escuro' || (escolha !== 'claro' && noEscuro.matches);
     document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
-    document.querySelector('meta[name="theme-color"]').content = escuro ? '#0d1918' : '#eef3f1';
+    document.querySelector('meta[name="theme-color"]').content = abrindo
+      ? '#10312f'
+      : escuro
+        ? '#0d1918'
+        : '#eef3f1';
   }
 
-  // Usado por Ajustes: lê a escolha e troca.
+  // Usado por Ajustes (lê a escolha e troca) e por main.js (a abertura terminou).
   self.TEMA = {
+    abriu() {
+      abrindo = false;
+      aplica();
+    },
     escolha: () => (/^(claro|escuro)$/.test(escolha) ? escolha : ''),
     muda(nova) {
       escolha = nova;

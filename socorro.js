@@ -10,6 +10,7 @@
     const aviso = document.getElementById('boot'),
       botao = document.createElement('button');
     if (!aviso) return;
+    aviso.classList.add('visivel');
     aviso.textContent = texto + ' Seus perfumes continuam guardados. Não apague o app.';
     botao.type = 'button';
     botao.className = 'btn socorro';

@@ -65,7 +65,7 @@ export async function read(file) {
   try {
     conteudo = JSON.parse(await file.text());
   } catch {
-    throw Error('Não consegui ler este arquivo. Escolha um backup do Meus Perfumes (.json).');
+    throw Error('Não consegui ler este arquivo. Escolha um backup do JG Perfumes (.json).');
   }
   const lido = Dados.parseCollection(conteudo),
     fotos = conteudo.fotos && typeof conteudo.fotos === 'object' ? conteudo.fotos : {};

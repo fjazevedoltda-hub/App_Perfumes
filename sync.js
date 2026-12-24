@@ -182,7 +182,7 @@ const create = conf =>
       branch: conf.branch,
       content: toB64(
         new TextEncoder().encode(
-          '# Backup do app Meus Perfumes\n\nEste repositório é gravado pelo app. Não altere os arquivos à mão.\n',
+          '# Backup do app JG Perfumes\n\nEste repositório é gravado pelo app. Não altere os arquivos à mão.\n',
         ),
       ),
     },

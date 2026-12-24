@@ -75,9 +75,9 @@ const botao = (classe, icone, texto, onclick, props = {}) =>
     el('span', { text: texto }),
   );
 
-// Linha "Meus Perfumes revisão V..." no alto das telas.
+// Linha "JG Perfumes revisão V..." no alto das telas.
 const revisao = () =>
-  el('p', { class: 'revisao' }, 'Meus Perfumes ', el('b', { text: 'revisão ' + self.APP_VERSION }));
+  el('p', { class: 'revisao' }, 'JG Perfumes ', el('b', { text: 'revisão ' + self.APP_VERSION }));
 
 // Lê ou guarda uma preferência de tela neste celular.
 const pref = (chave, valor) => {

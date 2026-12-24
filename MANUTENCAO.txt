@@ -1,4 +1,4 @@
-MEUS PERFUMES: GUIA DE MANUTENÇÃO
+JG PERFUMES: GUIA DE MANUTENÇÃO
 Para quem for mexer no código. Para instalar e usar o app, veja o LEIA-ME.txt.
 
 
@@ -11,6 +11,7 @@ Para quem for mexer no código. Para instalar e usar o app, veja o LEIA-ME.txt.
 2. O QUE CADA ARQUIVO FAZ
 index.html            Página única: menu, aviso, faixa de versão e lista de endereços permitidos (CSP).
 styles.css            Aparência, em seções comentadas. As cores ficam em :root, no início.
+teclado.js            Ao digitar em uma janela, ela sobe para não ficar atrás do teclado.
 tema.js               Tema claro ou escuro. Roda antes de tudo, para o app não piscar ao abrir.
 version.js            Número e data da versão. É o único lugar.
 sw.js                 Funcionamento sem internet: guarda a cópia de todos os arquivos, depois de conferir cada um.
@@ -113,7 +114,7 @@ Cores                                       styles.css, :root: um bloco para o c
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.3'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.4'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
@@ -130,6 +131,7 @@ Para voltar atrás, publique o pacote anterior com um número de versão novo.
 
 
 7. O QUE NÃO MEXER SEM CUIDADO
+- O app se chamava Meus Perfumes até a V3.2. Os nomes internos (meus-perfumes) continuam: trocá-los faria o celular perder os dados.
 - Nome do banco (meus-perfumes) e do cache (meus-perfumes-): outros apps usam o mesmo endereço do GitHub.
 - SCHEMA, em dados.js: aumente quando criar um campo novo que uma versão antiga apagaria. Depois disso, o celular
   desatualizado para de sincronizar até ser atualizado. Isso é proposital.

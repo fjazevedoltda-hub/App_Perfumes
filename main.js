@@ -17,6 +17,7 @@ import { limpa as limpaMinis, chaveDaFoto } from './minis.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
 import * as Atualiza from './atualiza.js';
+import { cuidaDoTeclado } from './teclado.js';
 import { path, setDraw, go, goTab } from './ui.js';
 
 const app = $('app'),
@@ -139,6 +140,7 @@ async function start() {
   } catch (e) {
     self.APP_ABRIU = true; // o motivo aparece aqui embaixo: socorro.js não precisa agir
     console.error(e);
+    $('boot').classList.add('visivel');
     $('boot').textContent =
       'Não consegui abrir os dados neste celular. Feche o app e abra de novo. Se estiver em navegação privada, saia dela. (' +
       (e?.name || 'Erro') +
@@ -149,7 +151,14 @@ async function start() {
   }
   setDraw(draw);
   if (!history.state) history.replaceState({ d: 0, from: '' }, '', '#' + path());
+  // A abertura some por cima da primeira tela, que já pode ser usada: não atrasa nada.
+  const abertura = $('abertura');
+  document.body.append(abertura);
   draw();
+  abertura.classList.add('sai');
+  setTimeout(() => abertura.remove(), 260);
+  self.TEMA.abriu();
+  cuidaDoTeclado();
   self.APP_ABRIU = true; // avisa socorro.js que deu tudo certo
   Dados.onChange(() => redesenha());
   Sync.onState(() => {

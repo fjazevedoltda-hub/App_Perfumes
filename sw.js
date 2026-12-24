@@ -1,4 +1,4 @@
-// Meus Perfumes: funcionamento sem internet. A versão vem de version.js (não edite aqui).
+// JG Perfumes: funcionamento sem internet. A versão vem de version.js (não edite aqui).
 importScripts('./version.js');
 const VERSION = new URL(self.location).searchParams.get('v') || self.APP_VERSION;
 const PREFIX = 'meus-perfumes-',
@@ -10,6 +10,7 @@ const FILES = [
   './version.js',
   './tema.js',
   './socorro.js',
+  './teclado.js',
   './gesto.js',
   './ocasiao.js',
   './manifest.webmanifest',

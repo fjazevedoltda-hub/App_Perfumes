@@ -1,5 +1,13 @@
-MEUS PERFUMES V3.2
+JG PERFUMES V3.3
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.3 (24/12/2026)
+- O app agora se chama JG Perfumes e abre com o monograma JG dourado. O endereço, os dados, as chaves e o backup são os mesmos.
+- iPhone: ao digitar o valor, a janela fica no alto da tela: o campo e o botão Salvar não ficam mais atrás do teclado. Vale para todas as
+  janelas com campo de texto.
+- O nome embaixo do ícone, em um iPhone que já tem o app, não muda sozinho. Não apague o app para trocar: antes, adicione o novo
+  pelo Safari, ligue o backup nele e confira a coleção.
 
 
 NOVIDADES DA V3.2 (24/12/2026)
