@@ -8,7 +8,7 @@ import * as Aprender from './aprender.js';
 import * as IA from './ia.js';
 import { temas, sinais, DICAS } from './guia.js';
 import { go, goTab, back, ask, arrow, path } from './ui.js';
-import { btn as botao, revisao, CERTO } from './telas.js';
+import { btn as botao, revisao, CERTO } from './comum.js';
 
 const SETA = 'M9 5l7 7-7 7',
   LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21',

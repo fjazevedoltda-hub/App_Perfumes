@@ -5,6 +5,18 @@
     PREFIXO = 'meus-perfumes-'; // o mesmo do sw.js
   let agindo = false;
 
+  // A marca pode não funcionar em navegadores que bloqueiam o armazenamento. Sem ela, o app não se refaz sozinho,
+  // para não ficar recarregando sem parar.
+  function jaTentou() {
+    try {
+      if (sessionStorage.getItem(MARCA)) return true;
+      sessionStorage.setItem(MARCA, '1');
+      return !sessionStorage.getItem(MARCA);
+    } catch {
+      return true;
+    }
+  }
+
   // Mostra o que houve no lugar de "Abrindo sua coleção…", com um botão para tentar outra vez.
   function mostra(texto) {
     const aviso = document.getElementById('boot'),
@@ -72,9 +84,8 @@
             faltam.slice(0, 6).join(', ') +
             (faltam.length > 6 ? ` e mais ${faltam.length - 6}.` : '.'),
         );
-      if (sessionStorage.getItem(MARCA))
+      if (jaTentou())
         return mostra('Não consegui abrir o app. (' + (evento.message || evento.reason || 'erro') + ')');
-      sessionStorage.setItem(MARCA, '1');
       await refaz();
     } catch {
       mostra('Não consegui abrir o app. Confira a internet.');

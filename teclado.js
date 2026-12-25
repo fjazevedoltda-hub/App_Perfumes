@@ -3,8 +3,9 @@
 // Por isso, ao tocar em um campo, a janela sobe para o alto da tela e fica lá até fechar (se descesse ao tocar em
 // Salvar, o dedo erraria o botão). A aparência está em styles.css, dialog.digitando.
 
+import { IS_IOS } from './util.js';
+
 const tela = window.visualViewport, // a parte da página que o teclado não cobre
-  noIphone = /iPhone|iPad|iPod/.test(navigator.userAgent),
   ESCREVE = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="password"]';
 
 // Guarda o tamanho e a posição da parte visível, para o styles.css usar.
@@ -20,7 +21,7 @@ function mede() {
 
 // Liga tudo. Chamada uma vez, por main.js.
 export function cuidaDoTeclado() {
-  if (!noIphone) return;
+  if (!IS_IOS) return;
   if (tela) {
     mede();
     tela.addEventListener('resize', mede);

@@ -3,7 +3,7 @@ import { el, norm, plural, semPressa } from './util.js';
 import * as Dados from './dados.js';
 import { PARA_OCASIAO } from './regra.js';
 import { frame, arrow, fechaFora, toast, fail } from './ui.js';
-import { sub as resumo, porNome, CERTO } from './telas.js';
+import { sub as resumo, porNome, CERTO } from './comum.js';
 
 const LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21';
 

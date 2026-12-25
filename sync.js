@@ -5,7 +5,8 @@ import * as Dados from './dados.js';
 const API = 'https://api.github.com',
   FILE = 'colecao.json',
   PHOTO = /^fotos\/([A-Za-z0-9-]{8,64})\.jpg$/,
-  BATCH = 15;
+  BATCH = 15, // fotos por envio
+  PAUSA = 200; // entre uma foto e outra, em milissegundos: muitas seguidas fazem o GitHub pedir para esperar
 export const state = {
   conf: null,
   auto: true,
@@ -16,8 +17,9 @@ export const state = {
   kind: '',
   status: 0,
   expires: '',
-  ruins: 0,
-}; // ruins: fotos danificadas no GitHub
+  ruins: 0, // fotos danificadas no GitHub
+  esperar: 0, // o GitHub pediu para não enviar nada antes deste momento
+};
 
 const ruins = new Set(),
   procuradas = new Set(); // fotos danificadas (pelo sha) e fotos que faltam e já foram procuradas
@@ -42,6 +44,14 @@ class ApiError extends Error {
   }
 }
 
+// Guarda até quando a chave vale, neste celular: AAAA-MM-DD, ou '' se não se sabe. O navegador quase nunca deixa ler
+// essa data na resposta do GitHub, por isso a pessoa pode informar em Conexões.
+export async function setExpires(dia) {
+  state.expires = dia;
+  await Dados.setConf('validade', dia || undefined);
+  tell();
+}
+
 // Chama a API do GitHub no repositório de backup. Com ok404, "não encontrado" devolve null em vez de erro.
 async function api(conf, path, { method = 'GET', body, ok404 = false } = {}) {
   let resposta;
@@ -61,7 +71,8 @@ async function api(conf, path, { method = 'GET', body, ok404 = false } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const validade = resposta.headers.get('github-authentication-token-expiration');
-    if (validade) state.expires = validade.slice(0, 10);
+    if (validade && validade.slice(0, 10) !== state.expires)
+      setExpires(validade.slice(0, 10)).catch(() => {});
     if (resposta.ok) return resposta.status === 204 ? null : await resposta.json();
   } catch (erro) {
     throw new ApiError('offline', 'Sem internet agora. O envio será feito depois.', 0);
@@ -80,12 +91,16 @@ async function api(conf, path, { method = 'GET', body, ok404 = false } = {}) {
   if (
     resposta.status === 429 ||
     (resposta.status === 403 && (/rate limit/i.test(mensagem) || resposta.headers.get('retry-after')))
-  )
+  ) {
+    // O GitHub diz quantos segundos esperar. Sem essa informação, 1 minuto.
+    const segundos = Number(resposta.headers.get('retry-after')) || 60;
+    state.esperar = Date.now() + Math.min(segundos, 3600) * 1000;
     throw new ApiError(
       'limit',
       'O GitHub pediu para esperar. O app tenta de novo em alguns minutos.',
       resposta.status,
     );
+  }
   if (resposta.status === 403)
     throw new ApiError(
       'key',
@@ -124,6 +139,7 @@ export async function load() {
   state.auto = (await Dados.getConf('auto')) !== false;
   state.dirty = !!(await Dados.getConf('pendente'));
   state.last = (await Dados.getConf('ultima')) || 0;
+  state.expires = (await Dados.getConf('validade')) || '';
   head = (await Dados.getConf('head')) || '';
   Dados.onChange(origin => {
     if (origin !== 'local') return;
@@ -133,7 +149,7 @@ export async function load() {
     tell();
     if (state.conf && state.auto) {
       clearTimeout(timer);
-      timer = setTimeout(() => sync().catch(() => {}), 2000);
+      timer = setTimeout(() => sync().catch(() => {}), Math.max(2000, state.esperar - Date.now()));
     }
   });
 }
@@ -150,7 +166,6 @@ export async function connect(repo, token) {
   if (!token) throw Error('Cole a chave do GitHub.');
   if (!/^[\x21-\x7e]+$/.test(token))
     throw Error('A chave tem espaços ou caracteres estranhos. Copie e cole de novo.');
-  state.expires = '';
   const conf = { repo, token },
     dados = await api(conf, '');
   if (!dados.private)
@@ -162,6 +177,7 @@ export async function connect(repo, token) {
   if (!(await api(conf, '/git/ref/heads/' + conf.branch, { ok404: true }))) await create(conf);
   await api(conf, '/git/blobs', { method: 'POST', body: { content: 'teste', encoding: 'utf-8' } });
   if (running) await running.catch(() => {});
+  if (state.conf?.token !== token && state.conf) await setExpires(''); // a data era da chave antiga
   head = '';
   await Dados.setConf('head', '');
   await Dados.setConf('github', conf);
@@ -199,7 +215,7 @@ export async function disconnect() {
   state.error = '';
   state.kind = '';
   state.status = 0;
-  state.expires = '';
+  await setExpires('');
   state.ruins = 0;
   overwrite = false;
   tell();
@@ -313,12 +329,13 @@ async function round(conf) {
     referencia = await api(conf, '/git/ref/heads/' + conf.branch);
   }
   const atual = referencia.object.sha;
+  let faltavam = []; // fotos procuradas nesta rodada
   if (atual === head && !state.dirty) {
     // nada mudou: só continua se faltar neste celular uma foto ainda não procurada
     const tem = await Dados.photoIds(),
       faltam = Dados.all().filter(p => p.foto && !tem.has(p.foto) && !procuradas.has(p.foto));
     if (!faltam.length) return false;
-    faltam.forEach(p => procuradas.add(p.foto));
+    faltavam = faltam.map(p => p.foto);
   }
   const remoto = await readTree(conf, atual);
   let colecao = { text: '', perfumes: [] };
@@ -341,6 +358,7 @@ async function round(conf) {
     for (const id of enviar.slice(0, BATCH)) {
       const foto = await Dados.getPhoto(id);
       if (!foto) continue;
+      if (enviar.length > 5) await new Promise(ok => setTimeout(ok, PAUSA));
       const blob = await api(conf, '/git/blobs', {
         method: 'POST',
         body: { content: toB64(foto), encoding: 'base64' },
@@ -379,6 +397,7 @@ async function round(conf) {
       await Dados.putPhoto(foto, id);
       if (++baixadas % 4 === 0) tell();
     }
+  faltavam.forEach(id => procuradas.add(id)); // só agora: se a internet caiu no meio, procura de novo
   state.ruins = [...emUso].filter(id => !nesteCelular.has(id) && ruins.has(remoto.fotos.get(id))).length;
   if (baixadas) tell();
   if (enviar.length > BATCH) return true;

@@ -1,76 +1,14 @@
 // Ajustar foto: a pessoa enquadra o frasco. A foto inteira continua guardada; só o enquadramento é salvo no perfume.
 // Recorte: [x, y, largura, altura], cada um de 0 a 1 em relação à foto inteira. null mostra a foto inteira.
-import { el } from './util.js';
+import { el, abreFoto } from './util.js';
 import { arrow } from './ui.js';
 
 const MAIOR = 6; // aproximação máxima
 const limita = (n, min, max) => Math.min(max, Math.max(min, n));
 
-// Abre uma imagem a partir dos bytes da foto.
-async function abre(foto) {
-  const url = URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' })),
-    imagem = new Image();
-  imagem.src = url;
-  try {
-    await imagem.decode();
-    return { imagem, url };
-  } catch (erro) {
-    URL.revokeObjectURL(url);
-    throw erro;
-  }
-}
-
-// Cor média da borda de um quadro, para o fundo da ficha continuar a foto.
-function corDaBorda(pincel, largura, altura) {
-  const soma = [0, 0, 0];
-  let pontos = 0;
-  for (const [x, y, l, a] of [
-    [0, 0, 1, altura],
-    [largura - 1, 0, 1, altura],
-  ]) {
-    const { data } = pincel.getImageData(x, y, l, a);
-    for (let i = 0; i < data.length; i += 4) {
-      for (let c = 0; c < 3; c++) soma[c] += data[i + c];
-      pontos++;
-    }
-  }
-  return `rgb(${soma.map(n => Math.round(n / pontos)).join(',')})`;
-}
-
-// Corta a foto. Devolve {blob, cor}: a parte escolhida, em JPEG, e a cor da borda.
-export async function corta(foto, [x, y, largura, altura], lado = 1000) {
-  const { imagem, url } = await abre(foto);
-  try {
-    const l = imagem.naturalWidth * largura,
-      a = imagem.naturalHeight * altura,
-      escala = Math.min(1, lado / Math.max(l, a)),
-      tela = document.createElement('canvas');
-    tela.width = Math.max(1, Math.round(l * escala));
-    tela.height = Math.max(1, Math.round(a * escala));
-    const pincel = tela.getContext('2d');
-    pincel.drawImage(
-      imagem,
-      imagem.naturalWidth * x,
-      imagem.naturalHeight * y,
-      l,
-      a,
-      0,
-      0,
-      tela.width,
-      tela.height,
-    );
-    const cor = corDaBorda(pincel, tela.width, tela.height),
-      blob = await new Promise(pronto => tela.toBlob(pronto, 'image/jpeg', 0.88));
-    if (!blob) throw Error('Não consegui preparar esta foto.');
-    return { blob, cor };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 // Abre a tela Ajustar foto. Devolve o recorte, null para a foto inteira ou undefined se a pessoa cancelou.
 export async function ajusta(foto, recorte) {
-  const { imagem, url } = await abre(foto),
+  const { imagem, url } = await abreFoto(foto),
     L = imagem.naturalWidth,
     A = imagem.naturalHeight,
     menor = Math.min(L, A);
@@ -105,7 +43,6 @@ export async function ajusta(foto, recorte) {
       imagem.style.height = A * escala + 'px';
       imagem.style.transform = `translate(${palco.clientWidth / 2 - cx * escala}px, ${palco.clientHeight / 2 - cy * escala}px)`;
       controle.value = zoom;
-      controle.style.setProperty('--cheio', ((zoom - 1) / (MAIOR - 1)) * 100 + '%');
     }
     const muda = novo => {
       zoom = limita(novo, 1, MAIOR);

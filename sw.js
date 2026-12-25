@@ -40,6 +40,7 @@ const FILES = [
   './familia.js',
   './aprender.js',
   './ui.js',
+  './comum.js',
   './util.js',
   './dados.js',
   './sync.js',
@@ -79,7 +80,7 @@ const fill = async list => {
     throw Error('A versão ainda está sendo publicada.');
   const resposta = await busca('./arquivos.json'),
     certos = resposta.ok ? await resposta.json() : null,
-    faltam = [];
+    faltam = certos?.versao === VERSION ? [] : ['arquivos.json']; // a lista precisa ser desta versão
   if (!certos?.arquivos) {
     await avisa(['arquivos.json']);
     throw Error('Falta arquivos.json.');
@@ -94,7 +95,6 @@ const fill = async list => {
     }),
   );
   if (faltam.length) {
-    if (certos.versao !== VERSION) faltam.unshift('arquivos.json');
     await avisa([...new Set(faltam)]);
     throw Error('Envio incompleto: ' + faltam);
   }

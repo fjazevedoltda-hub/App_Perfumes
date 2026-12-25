@@ -7,7 +7,7 @@ import { SAIDAS } from './regra.js';
 import { pontua, HORA } from './sugestoes.js';
 import { escolhePerfume } from './escolher.js';
 import { toast, ask, frame, arrow, fail } from './ui.js';
-import { dataCurta, pref } from './telas.js';
+import { dataCurta, pref } from './comum.js';
 
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

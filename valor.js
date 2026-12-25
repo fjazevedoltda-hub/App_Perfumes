@@ -2,7 +2,7 @@
 import { el, money, moneyInput, parseMoney, stamp } from './util.js';
 import * as Dados from './dados.js';
 import { ask, toast, frame, arrow } from './ui.js';
-import { sub as resumo, field as campo, pref } from './telas.js';
+import { sub as resumo, field as campo, pref } from './comum.js';
 
 // ---------- Esconder valores ----------
 const OLHO = 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';

@@ -185,3 +185,77 @@ export async function shrinkPhoto(file, lado = 1200, qualidade = 0.82, tamanhoMa
     URL.revokeObjectURL(url);
   }
 }
+
+// ---------- Corte da foto ----------
+// Abre uma imagem a partir dos bytes da foto.
+export async function abreFoto(foto) {
+  const url = URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' })),
+    imagem = new Image();
+  imagem.src = url;
+  try {
+    await imagem.decode();
+    return { imagem, url };
+  } catch (erro) {
+    URL.revokeObjectURL(url);
+    throw erro;
+  }
+}
+
+// Cor média da borda de um quadro, para o fundo da ficha continuar a foto.
+function corDaBorda(pincel, largura, altura) {
+  const soma = [0, 0, 0];
+  let pontos = 0;
+  for (const [x, y, l, a] of [
+    [0, 0, 1, altura],
+    [largura - 1, 0, 1, altura],
+  ]) {
+    const { data } = pincel.getImageData(x, y, l, a);
+    for (let i = 0; i < data.length; i += 4) {
+      for (let c = 0; c < 3; c++) soma[c] += data[i + c];
+      pontos++;
+    }
+  }
+  return `rgb(${soma.map(n => Math.round(n / pontos)).join(',')})`;
+}
+
+// Corta a foto. Devolve {blob, cor}: a parte escolhida, em JPEG, e a cor da borda.
+export async function corta(foto, [x, y, largura, altura], lado = 1000) {
+  const { imagem, url } = await abreFoto(foto),
+    tela = document.createElement('canvas');
+  try {
+    const l = imagem.naturalWidth * largura,
+      a = imagem.naturalHeight * altura,
+      escala = Math.min(1, lado / Math.max(l, a));
+    tela.width = Math.max(1, Math.round(l * escala));
+    tela.height = Math.max(1, Math.round(a * escala));
+    const pincel = tela.getContext('2d');
+    pincel.drawImage(
+      imagem,
+      imagem.naturalWidth * x,
+      imagem.naturalHeight * y,
+      l,
+      a,
+      0,
+      0,
+      tela.width,
+      tela.height,
+    );
+    const cor = corDaBorda(pincel, tela.width, tela.height),
+      blob = await new Promise(pronto => tela.toBlob(pronto, 'image/jpeg', 0.88));
+    if (!blob) throw Error('Não consegui preparar esta foto.');
+    return { blob, cor };
+  } finally {
+    tela.width = tela.height = 0; // devolve a memória: o iPhone tem um limite para todas as telas de desenho
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Ordem entre dois textos ou números, para usar em sort: -1, 0 ou 1.
+export const ordem = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Põe um item no grupo da chave, em um Map de listas.
+export function agrega(grupos, chave, item) {
+  const grupo = grupos.get(chave);
+  if (grupo) grupo.push(item);
+  else grupos.set(chave, [item]);
+}

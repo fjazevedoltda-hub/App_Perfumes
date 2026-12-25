@@ -14,25 +14,19 @@ import {
   sub as resumo,
   btn as botao,
   run as executar,
-  completa,
-  comprei,
   dataCurta,
   NIVEIS,
   CERTO,
-} from './telas.js';
+  pegaCaminho,
+} from './comum.js';
+import { completa, comprei } from './telas.js';
 
 const PEN = 'M4 20l1-4L16 5l3 3L8 19z';
 
 // Perfumes por onde Anterior e Próximo passam: {ids, rotulo}. Fica o mesmo enquanto a pessoa usa as setas,
 // para que marcar um uso, por exemplo, não tire o perfume do caminho.
 let percurso = null,
-  pedido = null, // caminho escolhido em outra tela, para a próxima ficha aberta
   pelaSeta = false;
-
-// Define por onde Anterior e Próximo passam na próxima ficha. rotulo é o nome da lista, como "Sugestões".
-export function percorre(ids, rotulo) {
-  pedido = { ids, rotulo, fixo: true };
-}
 
 // Filtro que deixa passar até maximo parecidos com notas em comum e até maximo só da mesma família.
 const limitaGrupos = maximo => {
@@ -40,15 +34,20 @@ const limitaGrupos = maximo => {
   return ({ comuns }) => contagem[comuns > 0]++ < maximo;
 };
 
+// Notas de um perfume, simplificadas para comparar. Ficam na memória enquanto as notas forem as mesmas.
+const simplificadas = new WeakMap();
+function notasDe({ notas }) {
+  if (!simplificadas.has(notas))
+    simplificadas.set(
+      notas,
+      new Set([...notas.topo, ...notas.coracao, ...notas.fundo].map(nota => norm(nota).replace(/s$/, ''))),
+    );
+  return simplificadas.get(notas);
+}
+
 // Perfumes da coleção parecidos com este: mesma família e notas em comum. Do mais parecido para o menos.
 function parecidos(perfume) {
-  const notasDe = item =>
-      new Set(
-        [...item.notas.topo, ...item.notas.coracao, ...item.notas.fundo].map(nota =>
-          norm(nota).replace(/s$/, ''),
-        ),
-      ),
-    minhas = notasDe(perfume),
+  const minhas = notasDe(perfume),
     familia = Dados.fam(perfume);
   return Dados.list('colecao')
     .filter(item => item.id !== perfume.id)
@@ -70,11 +69,11 @@ export function ficha(id, previa = false) {
   const veioDa = history.state?.from,
     volta = percurso?.fixo && percurso.atual === id && veioDa !== inicial.lista;
   if (!previa) {
+    const pedido = pegaCaminho();
     if (pedido?.ids.includes(id)) percurso = pedido;
     else if (!percurso?.ids.includes(id) || !(pelaSeta || volta))
       percurso = percursoDa(inicial.lista, id, veioDa === inicial.lista);
     percurso.atual = id;
-    pedido = null;
     pelaSeta = false;
   }
   const { ids, rotulo } = percurso,
@@ -107,6 +106,19 @@ export function ficha(id, previa = false) {
     };
   let aberto = '';
   const box = el('div', { style: 'display:contents' });
+  let capaPronta = null, // {chave, node}: a foto que está na tela, para não piscar a cada toque
+    tocado = null; // último botão tocado, para o foco voltar a ele depois de redesenhar
+  box.addEventListener('click', evento => (tocado = evento.target.closest?.('button') || null), true);
+  const nomeDe = botao => (botao.getAttribute('aria-label') || '') + '|' + botao.textContent;
+
+  // Devolve o foco ao botão tocado, que foi trocado por outro igual. Com uma janela aberta, não mexe.
+  function voltaOFoco() {
+    const foco = document.activeElement;
+    if (!tocado || tocado.isConnected || (foco && foco !== document.body)) return;
+    const nome = nomeDe(tocado);
+    tocado = [...box.querySelectorAll('button')].find(botao => nomeDe(botao) === nome) || null;
+    tocado?.focus({ preventScroll: true });
+  }
 
   // Redesenha a ficha com os dados atuais.
   function refresh() {
@@ -135,12 +147,16 @@ export function ficha(id, previa = false) {
             el('small', { text: titulo }),
             el('span', { class: 'num vago', text: vago }),
           );
-    const capa = frame(perfume, 124, 'capa'),
+    // A foto que já apareceu continua a mesma, a não ser que a foto, o recorte, o nome ou a família mudem.
+    const chaveCapa = JSON.stringify([perfume.foto, perfume.recorte, perfume.nome, Dados.fam(perfume)]),
+      mesma = capaPronta?.chave === chaveCapa && capaPronta.node.querySelector('img'),
+      capa = mesma ? capaPronta.node : frame(perfume, 124, 'capa'),
       col = perfume.lista === 'colecao',
       dias = Dados.diasDeUso(perfume),
       hoje = perfume.usos[stamp()] > 0;
+    capaPronta = { chave: chaveCapa, node: capa };
     // Tocar na foto abre Ajustar foto.
-    if (perfume.foto)
+    if (perfume.foto && !mesma)
       capa.append(
         el('button', {
           type: 'button',
@@ -371,10 +387,10 @@ export function ficha(id, previa = false) {
           ? el(
               'div',
               { class: 'piramide' },
-              NIVEIS.map(([k, nome, expl, cor]) =>
+              NIVEIS.map(([k, nome, expl]) =>
                 el(
                   'div',
-                  { class: 'nivel' },
+                  { class: 'nivel ' + k },
                   el(
                     'button',
                     {
@@ -386,7 +402,7 @@ export function ficha(id, previa = false) {
                         refresh();
                       },
                     },
-                    el('i', { style: 'background:' + cor }),
+                    el('i'),
                     el('b', { text: nome }),
                   ),
                   el(
@@ -518,6 +534,7 @@ export function ficha(id, previa = false) {
     [...box.childNodes].forEach(n => {
       if (n.nodeType === 3) n.remove();
     });
+    voltaOFoco();
   }
   refresh();
   return { node: [box], refresh };

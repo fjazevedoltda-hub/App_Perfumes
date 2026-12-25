@@ -5,9 +5,8 @@ import * as Aprender from './aprender.js';
 import { quando } from './anotar.js';
 import { ask, go, fail } from './ui.js';
 import { buscaPor } from './listas.js';
-import { percorre } from './ficha.js';
 import { opcaoDeLista } from './sugestoes.js';
-import { dataCurta, NIVEIS } from './telas.js';
+import { dataCurta, NIVEIS, percorre } from './comum.js';
 
 const POUCOS = 4, // usos mostrados na ficha
   MINIMO = 5, // usos que combinaram, para arriscar uma conclusão
@@ -37,7 +36,10 @@ function linhaDeUso(perfume, dia, aoTocar) {
 
 // Período em que o perfume mais combinou, em uma frase, ou ''.
 function conclusao(perfume) {
-  const bons = Object.values(perfume.diario).filter(anotacao => anotacao.r === 1 && anotacao.n);
+  // Só usos que continuam marcados e que a pessoa não mandou esquecer.
+  const bons = Dados.diasDeUso(perfume)
+    .map(dia => perfume.diario[dia])
+    .filter(anotacao => anotacao && !anotacao.x && anotacao.r === 1 && anotacao.n);
   if (bons.length < MINIMO) return null;
   const [periodo, total] = Object.keys(PERIODO)
     .map(n => [n, bons.filter(anotacao => anotacao.n === n).length])

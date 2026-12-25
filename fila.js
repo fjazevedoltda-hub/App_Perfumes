@@ -231,15 +231,13 @@ export function situacao(item) {
     igual = Dados.igual({ distintos: [], ...dados }, lista),
     tenho = lista === 'desejos' && !igual ? Dados.igual({ distintos: [], ...dados }, 'colecao') : null,
     chave = Dados.chave(dados),
-    antes = itens
-      .slice(0, itens.indexOf(item))
-      .some(
-        outro =>
-          listaDe(outro) === lista &&
-          outro.dados?.nome &&
-          outro.dados.ml === dados.ml &&
-          Dados.chave(outro.dados) === chave,
-      );
+    antes = itens.slice(0, itens.indexOf(item)).some(
+      outro =>
+        listaDe(outro) === lista &&
+        outro.dados?.nome &&
+        (outro.dados.ml === dados.ml || !outro.dados.ml || !dados.ml) && // como em Dados.igual
+        Dados.chave(outro.dados) === chave,
+    );
   const texto = igual
     ? lista === 'desejos'
       ? 'já está nos desejos'

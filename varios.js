@@ -5,7 +5,8 @@ import * as IA from './ia.js';
 import * as Fila from './fila.js';
 import { duvida } from './telaguia.js';
 import { back, go, toast, ask, fail, frame, arrow } from './ui.js';
-import { btn as botao, run as executar, field as campo, pergunta, jaTenho, completa } from './telas.js';
+import { btn as botao, run as executar, field as campo } from './comum.js';
+import { pergunta, jaTenho, completa } from './telas.js';
 
 const FOTO = 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z';
 const NOME = { colecao: 'na coleção', desejos: 'nos desejos' };

@@ -1,11 +1,11 @@
 // Tela "Qual perfume?": acha um perfume em uma coleção grande, por busca, sugestão, uso recente, nota ou ordem alfabética
-import { el, norm, stamp, daysBetween, quantoTempo, semPressa } from './util.js';
+import { el, norm, stamp, daysBetween, quantoTempo, semPressa, agrega } from './util.js';
 import * as Dados from './dados.js';
 import { filtraMarcas, limpaMarcas, botoesDeMarca } from './marcas.js';
 import { arrow, indice } from './ui.js';
 import { letraDe } from './listas.js';
 import { painel, opcaoDeLista } from './sugestoes.js';
-import { porNome } from './telas.js';
+import { porNome } from './comum.js';
 
 const ABAS = [
     ['sugeridos', 'Sugeridos'],
@@ -75,7 +75,7 @@ export function escolhePerfume({ momento, perfumes, texto }) {
       const grupos = new Map();
       for (const perfume of [...perfumes].sort(porNome)) {
         const letra = letraDe(perfume.nome);
-        grupos.set(letra, [...(grupos.get(letra) || []), perfume]);
+        agrega(grupos, letra, perfume);
       }
       if (grupos.size > 3) letras.replaceChildren(indice([...grupos.keys()], vaiParaLetra));
       return [...grupos].map(([letra, itens]) =>

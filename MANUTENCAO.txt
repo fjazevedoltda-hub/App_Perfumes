@@ -32,13 +32,15 @@ filtros.js            Janela Filtrar e ordenar e a regra de cada filtro.
 sugestoes.js          Tela Sugestões e as 9 formas de organizar.
 historico.js          Quando você usou e Quem tem a nota, abertos pela ficha.
 valor.js              Janela para mudar o valor e o olho que esconde valores. Tela nova com dinheiro: pergunte a semValores().
-recorte.js            Janela Ajustar foto e o corte da foto.
+recorte.js            Janela Ajustar foto. O corte em si fica em util.js.
 minis.js              Miniaturas das fotos, só neste celular. Podem ser refeitas.
 anotar.js             Janelas Anotar uso e Corrigir uso.
 escolher.js           Tela Qual perfume? (busca, sugeridos, recentes, favoritos e todos).
 marcas.js             Marcas da coleção e o filtro por marca de Qual perfume?
 ui.js                 Peças comuns: navegação, avisos, janelas, foto e desenho do frasco.
-util.js               Funções pequenas: datas, dinheiro, texto e redução de fotos.
+comum.js              Peças usadas por várias telas: botões, preferências, textos, níveis da pirâmide e o que falta na coleção.
+                      Não importa nenhuma tela. Uma tela não deve importar outra que já dependa dela.
+util.js               Funções pequenas: datas, dinheiro, texto, redução e corte de fotos.
 dados.js              Leitura, validação e gravação dos perfumes. Toda gravação passa por aqui.
 sync.js               Backup e sincronização com o GitHub.
 backups.js            Backups anteriores por dia: resumo em Backup e arquivos e tela Backups.
@@ -67,7 +69,7 @@ IndexedDB "meus-perfumes", com três partes:
 - perfumes: um registro por perfume. A lista oficial de campos está em clean(), em dados.js.
 - fotos: JPEG pelo id.
 - config: só deste celular, nunca vai para o backup. Chaves (github, gemini), cidade (clima, climaDados, cidades),
-  aprender, auto, pendente, ultima e head.
+  aprender, auto, pendente, ultima, head e validade (até quando a chave do GitHub vale, informada pela pessoa).
 
 Campos que merecem atenção:
 - alterado    Momento da última edição. Entre dois celulares, vale a edição mais recente.
@@ -115,7 +117,7 @@ Cores                                       styles.css, :root: um bloco para o c
 
 6. COMO PUBLICAR UMA VERSÃO
 1. Faça as mudanças em uma cópia da pasta.
-2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.6'; sem espaços.
+2. Mude as duas linhas de version.js. Mantenha o formato exato: self.APP_VERSION='V3.7'; sem espaços.
    Os celulares procuram esse texto para saber que há versão nova.
 3. Arquivo novo: inclua em FILES, no sw.js. Sem isso, o app não abre sem internet.
 4. Endereço novo na internet: inclua em connect-src, no index.html. Sem isso, o navegador bloqueia.
@@ -137,6 +139,7 @@ Para voltar atrás, publique o pacote anterior com um número de versão novo.
 - SCHEMA, em dados.js: aumente quando criar um campo novo que uma versão antiga apagaria. Depois disso, o celular
   desatualizado para de sincronizar até ser atualizado. Isso é proposital.
 - Um campo novo precisa entrar em clean(). O que não está lá é descartado.
+- Desfazer usa Dados.mudar(), nunca save(): save() trataria o preço que volta como um preço novo.
 - save() nunca tira usos. Para desmarcar, use usar() ou fixar().
 - Depois de esperar uma janela (await ask), leia o perfume de novo com Dados.get(): ele pode ter mudado no outro celular.
 - Só o erro 'corrupt' permite trocar o backup do GitHub. O erro 'schema' nunca permite.

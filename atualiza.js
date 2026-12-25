@@ -16,11 +16,12 @@ async function versaoPublicada() {
 
 // Mostra a faixa "Nova versão disponível".
 function oferece(trabalhador) {
-  if (!trabalhador || !navigator.serviceWorker.controller) return;
+  if (!trabalhador) return;
   $('update').hidden = false;
   $('updateBtn').onclick = () => {
     pedindo = true;
     trabalhador.postMessage('skipWaiting');
+    setTimeout(() => location.reload(), 4000); // se o celular não avisar que trocou, abre de novo assim mesmo
   };
 }
 

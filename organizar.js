@@ -8,21 +8,11 @@ import * as IA from './ia.js';
 import { marcasDe, chaveDaMarca, marcasParecidas } from './marcas.js';
 import { duvida } from './telaguia.js';
 import { back, go, toast, ask, fail, frame, arrow } from './ui.js';
-import { sub as resumo, btn as botao, run as executar, pref, conferir, porNome, CERTO } from './telas.js';
+import { sub as resumo, btn as botao, run as executar, pref, CERTO, FALTAS, semDado } from './comum.js';
+import { conferir } from './telas.js';
 
 const DIR = 'M9 5l7 7-7 7',
   CAM = 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z';
-
-// Dados que podem faltar: [título, explicação, teste].
-const FALTAS = {
-  foto: ['Sem foto', 'Tirar ou escolher', perfume => !perfume.foto],
-  marca: ['Sem marca', 'Atrapalha o filtro', perfume => !perfume.marca],
-  notas: ['Sem notas', 'A IA preenche em fila', perfume => !Dados.temNotas(perfume)],
-  valor: ['Sem valor', 'Fora do total', perfume => perfume.preco === null],
-};
-
-// Perfumes da coleção em que falta um dado.
-export const semDado = falta => Dados.list('colecao').filter(FALTAS[falta][2]).sort(porNome);
 
 // Pares de marcas que a pessoa disse que são diferentes. Fica guardado neste celular.
 function diferentes() {
@@ -58,9 +48,15 @@ async function preencheNotas() {
   fila = { feitos: 0, total: lista.length, nome: '', parar: false };
   try {
     for (const { id, nome, marca } of lista) {
-      if (fila.feitos) await new Promise(pronto => setTimeout(pronto, TEMPO.entre));
+      // Pausar durante a espera acaba com ela na hora.
+      if (fila.feitos && !fila.parar)
+        await new Promise(pronto => {
+          fila.acorda = pronto;
+          setTimeout(pronto, TEMPO.entre);
+        });
       if (fila.parar) break;
       fila.nome = nome;
+      fila.acorda = null;
       ouvintes.forEach(ouvinte => ouvinte());
       let lido;
       try {
@@ -304,6 +300,7 @@ function listaDe(falta) {
         (campos[campos.indexOf(input) + 1] || document.activeElement).focus();
         if (document.activeElement === input) input.blur();
       },
+      oninput: () => input.removeAttribute('aria-invalid'),
       onblur: async () => {
         const texto = input.value.trim(),
           perfume = Dados.get(id);
@@ -400,6 +397,7 @@ function listaDe(falta) {
                   onclick: () => {
                     fila.parar = true;
                     refresh();
+                    fila.acorda?.();
                   },
                 }),
               ),

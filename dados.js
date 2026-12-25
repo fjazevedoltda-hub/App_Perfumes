@@ -1,5 +1,5 @@
 // Dados no celular (IndexedDB): perfumes, fotos e configurações
-import { uid, isJpeg, norm, stamp } from './util.js';
+import { uid, isJpeg, norm, stamp, ordem } from './util.js';
 import { familiaDe } from './familia.js';
 
 // Família para mostrar e sugerir: a escolhida ou, se estiver vazia, a calculada pelas notas (não é gravada)
@@ -273,7 +273,7 @@ export const serialize = recs =>
       app: 'meus-perfumes',
       schema: SCHEMA,
       perfumes: [...recs]
-        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .sort((a, b) => ordem(a.id, b.id))
         .map(clean)
         .filter(Boolean),
     },
@@ -522,9 +522,7 @@ export const igual = (p, lista, menos) => {
 export function repetidos(lista) {
   const grupos = new Map(),
     pares = [];
-  for (const p of list(lista).sort(
-    (igualAnterior, b) => igualAnterior.criado - b.criado || (igualAnterior.id < b.id ? -1 : 1),
-  )) {
+  for (const p of list(lista).sort((a, b) => a.criado - b.criado || ordem(a.id, b.id))) {
     const chaveDoPerfume = chave(p),
       grupo = grupos.get(chaveDoPerfume) || [],
       igualAnterior = grupo.find(x => parecidos(x, p));

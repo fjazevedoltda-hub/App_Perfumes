@@ -8,20 +8,12 @@ import * as Aprender from './aprender.js';
 import { ordena, semClima, SAIDAS, PARA_OCASIAO } from './regra.js';
 import { quando, noDia, data, DIAS } from './anotar.js';
 import { abreSugestoes, cartaoDeFoto } from './sugestoes.js';
-import { percorre } from './ficha.js';
 import { parado, diasSemUso, defineFiltros } from './filtros.js';
 import { itens as naFila } from './fila.js';
 import { alto, duvida, prepara, cartaoPassos, linhaPassos } from './telaguia.js';
 import { go, back, toast, fail, ask, frame, arrow } from './ui.js';
-import {
-  btn as botao,
-  run as executar,
-  field as campo,
-  pref,
-  dataCurta,
-  mostraChave,
-  CERTO,
-} from './telas.js';
+import { btn as botao, run as executar, field as campo, pref, dataCurta, CERTO, percorre } from './comum.js';
+import { mostraChave, dataInteira, informaValidade } from './telas.js';
 
 // ---------- Início ----------
 const parte = Clima.parte;
@@ -47,7 +39,12 @@ function sinal() {
     texto = 'Falta enviar';
     ok = false;
   } else if (dias <= 10) {
-    texto = dias < 1 ? 'Chave vence hoje' : 'Chave vence em ' + plural(dias, 'dia', 'dias');
+    texto =
+      dias < 0
+        ? 'Conferir a chave'
+        : dias < 1
+          ? 'Chave vence hoje'
+          : 'Chave vence em ' + plural(dias, 'dia', 'dias');
     ok = false;
     destino = 'guiado';
   }
@@ -1227,16 +1224,27 @@ export function guiado() {
               Sync.state.error ||
               'Daqui em diante, cada alteração vai sozinha para o seu repositório particular. No outro celular, repita este passo a passo com o mesmo repositório.',
           }),
-          Sync.state.expires &&
-            el('p', {
-              class: 'suave',
-              text: 'A chave vale até ' + Sync.state.expires.split('-').reverse().join('/') + '.',
+          el('p', {
+            class: 'suave',
+            text: Sync.state.expires
+              ? 'A chave vale até ' + dataInteira(Sync.state.expires) + '.'
+              : 'Informe até quando a chave vale, para o app avisar antes.',
+          }),
+          el('button', {
+            type: 'button',
+            class: 'link',
+            text: Sync.state.expires ? 'Mudar a data' : 'Informar a validade',
+            onclick: executar(async () => {
+              await informaValidade();
+              if (passo === 4) desenha();
             }),
+          }),
         ),
         el(
           'div',
           { class: 'bloco', style: 'margin-top:auto' },
           botao('', '', 'Ir para o Início', () => go('inicio', { replace: true })),
+          el('button', { type: 'button', class: 'link', text: 'Trocar a chave', onclick: () => vai(2) }),
         ),
       ];
     root.replaceChildren(

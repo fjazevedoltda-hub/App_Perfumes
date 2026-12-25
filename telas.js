@@ -10,6 +10,7 @@ import {
   when,
   shrinkPhoto,
   photoForAI,
+  corta,
   stamp,
 } from './util.js';
 import { semValores } from './valor.js';
@@ -17,77 +18,27 @@ import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
-import { semDado } from './organizar.js';
+import {
+  sub as resumo,
+  btn as botao,
+  run as executar,
+  field as campo,
+  semDado,
+  NIVEIS,
+  CERTO,
+} from './comum.js';
 import * as IA from './ia.js';
 import * as Arquivo from './arquivo.js';
-import { ajusta as ajustaFoto, corta } from './recorte.js';
+import { ajusta as ajustaFoto } from './recorte.js';
 import * as Backups from './backups.js';
 import * as Atualiza from './atualiza.js';
 import { AJUDA } from './ajuda.js';
 import { alto, duvida } from './telaguia.js';
 import { go, back, leaveTo, toast, fail, ask, confirmBox, frame, arrow, fechaFora } from './ui.js';
 
-// Ordem alfabética pelo nome.
-const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
-
-// Marca, volume e unidades em uma linha.
-const resumo = perfume =>
-  [
-    perfume.marca,
-    perfume.ml ? perfume.ml.toLocaleString('pt-BR') + ' ml' : '',
-    perfume.unidades > 1 ? perfume.unidades + ' unidades' : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-// Soma dos valores pagos, sem erro de centavos.
-const somaPrecos = lista =>
-  Math.round(lista.reduce((soma, perfume) => soma + (perfume.preco || 0), 0) * 100) / 100;
-
-// Rótulo com o seu campo de formulário.
-const campo = (label, input, extra) => el('label', { class: 'campo' }, label, input, extra);
-
-// Prepara a ação de um botão: trava o botão enquanto roda e mostra o erro, se houver.
-const executar = funcao => async evento => {
-  const botao = evento?.currentTarget;
-  if (botao?.disabled) return;
-  if (botao) botao.disabled = true;
-  try {
-    await funcao(evento);
-  } catch (erro) {
-    fail(erro);
-  } finally {
-    if (botao) botao.disabled = false;
-  }
-};
-
 const CAM = 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
   GAL = 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',
-  PEN = 'M4 20l1-4L16 5l3 3L8 19z',
-  CERTO = 'M5 12l5 5 9-10';
-
-// Botão grande. icone é o desenho ('' para nenhum) e classe é a cor: ambar, branco, neutro, perigo, escuro ou texto.
-const botao = (classe, icone, texto, onclick, props = {}) =>
-  el(
-    'button',
-    { type: 'button', class: 'btn ' + classe, onclick, ...props },
-    icone && arrow(icone, 20),
-    el('span', { text: texto }),
-  );
-
-// Linha "JG Perfumes revisão V..." no alto das telas.
-const revisao = () =>
-  el('p', { class: 'revisao' }, 'JG Perfumes ', el('b', { text: 'revisão ' + self.APP_VERSION }));
-
-// Lê ou guarda uma preferência de tela neste celular.
-const pref = (chave, valor) => {
-  try {
-    if (valor === undefined) return localStorage.getItem('meus-perfumes-' + chave) || '';
-    localStorage.setItem('meus-perfumes-' + chave, valor);
-  } catch {
-    return '';
-  }
-};
+  PEN = 'M4 20l1-4L16 5l3 3L8 19z';
 
 // ---------- Repetidos ----------
 // Devolve 'juntar', 'separar', 'engano' ou '' (fechou sem escolher).
@@ -205,19 +156,6 @@ const avisoRepetidos = qualLista => {
 };
 
 // ---------- Pirâmide ----------
-const NIVEIS = [
-  ['topo', 'Topo', 'O primeiro cheiro, logo ao aplicar', '#F0C062', 'M63 0 84 84H42z'],
-  ['coracao', 'Coração', 'Aparece quando o topo evapora', '#5FA3AE', 'M41 0h44l21 84H20z'],
-  ['fundo', 'Fundo', 'O que fica na pele por mais tempo', '#7A4A1E', 'M19 0h88l19 84H0z'],
-];
-
-// "2026-12-23" vira "23/12" (com o ano, se não for o atual).
-const dataCurta = dia =>
-  dia.slice(8) +
-  '/' +
-  dia.slice(5, 7) +
-  (dia.slice(0, 4) !== stamp().slice(0, 4) ? '/' + dia.slice(2, 4) : '');
-
 // Procura as notas de um perfume já salvo. Nunca troca notas que já existem.
 async function completa(id, avisa = true) {
   const perfume = Dados.get(id);
@@ -269,6 +207,14 @@ const VAZIO = {
   diario: {},
 };
 
+// Libera as fotos de um rascunho abandonado. Espera o aviso "Continuar" sumir (8 segundos), porque ele traz o rascunho de volta.
+const descarta = velho =>
+  velho &&
+  setTimeout(() => {
+    if (velho === draft) return;
+    for (const endereco of [velho.url, velho.urlCorte]) if (endereco) URL.revokeObjectURL(endereco);
+  }, 10000);
+
 const VOLUMES = ['30', '50', '75', '100'];
 
 // Ao sair do formulário sem salvar, oferece continuar.
@@ -276,6 +222,7 @@ export const leavingForm = to => {
   const pendente = draft;
   if (!pendente || !pendente.sujo || pendente.volta || pendente.rota === to) return;
   toast('Perfume não salvo.', 'Continuar', () => {
+    if (draft !== pendente) descarta(draft);
     pendente.volta = true;
     draft = pendente;
     go(pendente.rota);
@@ -290,7 +237,8 @@ const esperaIA = () => !!draft?.volta && draft.etapa === 'semchave' && history.s
 export function form(rota, id, lista) {
   const perfume = id ? Dados.get(id) : { ...VAZIO, lista: lista || 'colecao' };
   if (!perfume) return null;
-  if (!(draft && draft.rota === rota && draft.volta))
+  if (!(draft && draft.rota === rota && draft.volta)) {
+    descarta(draft);
     draft = {
       rota,
       sujo: false,
@@ -318,6 +266,7 @@ export function form(rota, id, lista) {
         fundo: perfume.notas.fundo.join(', '),
       },
     };
+  }
   const rascunho = draft,
     valores = rascunho.v;
   rascunho.volta = false;
@@ -960,9 +909,10 @@ export function form(rota, id, lista) {
       )
         return;
       await Dados.remove(id);
+      descarta(draft);
       draft = null;
       go(atual.lista, { replace: true });
-      toast('Perfume excluído.', 'Desfazer', () => Dados.save(atual));
+      toast('Perfume excluído.', 'Desfazer', () => Dados.mudar([atual]));
     }),
   );
 
@@ -1299,7 +1249,7 @@ async function passa(perfume, valorPago) {
       novo.distintos = [...atual.distintos, existente.id];
     }
     await Dados.save(novo);
-    toast(perfume.nome + ' foi para a coleção.', 'Desfazer', () => Dados.save(atual));
+    toast(perfume.nome + ' foi para a coleção.', 'Desfazer', () => Dados.mudar([atual]));
   } catch (erro) {
     fail(erro);
   }
@@ -1336,41 +1286,6 @@ async function procuraVersao() {
   toast('Procurando atualização…');
   const { texto, pronta } = await Atualiza.procuraAgora();
   toast(texto, pronta ? 'Atualizar' : '', Atualiza.instala);
-}
-
-// Pergunta como restaurar e aplica. src vem de read() ou de openVersion().
-async function restaura(origemDosDados, origem) {
-  const modo = await ask({
-    title: 'Restaurar backup',
-    body: [
-      `${origem} tem ${plural(origemDosDados.perfumes.filter(perfume => !perfume.excluido).length, 'perfume', 'perfumes')}.` +
-        (origemDosDados.ignored
-          ? ` ${plural(origemDosDados.ignored, 'item inválido será ignorado', 'itens inválidos serão ignorados')}.`
-          : ''),
-      'Juntar traz o que falta e mantém o que você já tem. Substituir deixa a coleção exatamente como no backup, nos dois celulares.',
-    ],
-    buttons: [
-      { label: 'Juntar', value: 'juntar' },
-      { label: 'Substituir tudo', value: 'trocar', kind: 'branco' },
-      { label: 'Cancelar', value: '', kind: 'neutro' },
-    ],
-  });
-  if (!modo) return;
-  toast('Restaurando…');
-  const antes = Dados.liveCopy(),
-    ruins = (await origemDosDados.photos()) || 0;
-  Sync.allowOverwrite();
-  await (modo === 'trocar'
-    ? Dados.replaceAll(origemDosDados.perfumes)
-    : Dados.joinFile(origemDosDados.perfumes));
-  toast(
-    'Backup restaurado.' +
-      (ruins
-        ? ` ${plural(ruins, 'foto estava danificada e ficou', 'fotos estavam danificadas e ficaram')} de fora.`
-        : ''),
-    'Desfazer',
-    () => Dados.replaceAll(antes),
-  );
 }
 
 // Situação do backup, no alto de Ajustes. Com tudo certo, cabe em uma linha; com problema, explica e mostra o que fazer.
@@ -1532,7 +1447,7 @@ export function copias() {
       erro.target.value = '';
       if (comFoto)
         try {
-          await restaura(await Arquivo.read(comFoto), 'O arquivo');
+          await Backups.restaura(await Arquivo.read(comFoto), 'O arquivo');
         } catch (texto) {
           fail(texto);
         }
@@ -1667,6 +1582,42 @@ function ajuda(qual) {
 }
 
 // Tela Conexões: chaves do GitHub e do Gemini.
+// "2027-12-24" vira "24/12/2027".
+export const dataInteira = dia => dia.split('-').reverse().join('/');
+
+// Pergunta até quando a chave do GitHub vale. O app usa a data para avisar antes, no Início.
+export async function informaValidade() {
+  const atual = Sync.state.expires,
+    dia = el('input', { type: 'date', min: stamp(), value: atual });
+  const resposta = await ask({
+    cls: 'folha',
+    title: 'Validade da chave',
+    body: [
+      'Veja a data no GitHub, na lista de chaves, ao lado de Expires. O Início avisa 10 dias antes.',
+      campo('A chave vale até', dia),
+      el('a', {
+        class: 'link',
+        style: 'display:flex;align-items:center',
+        href: 'https://github.com/settings/personal-access-tokens',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: 'Ver minhas chaves no GitHub',
+      }),
+    ],
+    buttons: [
+      { label: 'Salvar data', value: 'ok' },
+      ...(atual ? [{ label: 'Apagar a data', value: 'apagar', kind: 'neutro' }] : []),
+      { label: 'Cancelar', value: '', kind: 'texto' },
+    ],
+  });
+  if (resposta === 'apagar') return Sync.setExpires('');
+  if (resposta !== 'ok') return;
+  if (!dia.value) return toast('Escolha a data.');
+  if (dia.value < stamp()) return toast('Esta data já passou.');
+  await Sync.setExpires(dia.value);
+  toast('Data salva.');
+}
+
 // Botão que mostra ou esconde a chave colada em um campo.
 export const mostraChave = entrada =>
   el('button', {
@@ -1741,7 +1692,7 @@ export function conexoes() {
     situacaoIA = el('span', { class: 'situacao', role: 'status' }),
     erroGitHub = el('p', { class: 'erro', role: 'alert', hidden: true }),
     erroIA = el('p', { class: 'erro', role: 'alert', hidden: true }),
-    validade = el('p', { class: 'suave pequeno' });
+    validade = el('div', { class: 'linha suave' });
 
   // Botão de remover uma chave.
   const tira = (f, t) =>
@@ -1811,8 +1762,21 @@ export function conexoes() {
     situacaoGitHub.classList.toggle('ok', !!conf && !ruim);
     token.placeholder = conf ? 'Chave salva' : 'Cole a chave aqui';
     removerGitHub.hidden = !conf;
-    validade.hidden = !(conf && Sync.state.expires);
-    validade.textContent = 'Chave válida até ' + Sync.state.expires.split('-').reverse().join('/');
+    validade.hidden = !conf || abertas.github;
+    validade.replaceChildren(
+      el('span', {
+        text: Sync.state.expires
+          ? 'Chave válida até ' + dataInteira(Sync.state.expires)
+          : 'Validade da chave',
+      }),
+      el('button', {
+        type: 'button',
+        class: 'link',
+        text: Sync.state.expires ? 'Mudar' : 'Informar',
+        'aria-label': Sync.state.expires ? 'Mudar a validade da chave' : 'Informar a validade da chave',
+        onclick: executar(informaValidade),
+      }),
+    );
     situacaoIA.textContent = temIA ? 'Conectada' : 'Não conectada';
     situacaoIA.classList.toggle('ok', temIA);
     chave.placeholder = temIA ? 'Chave salva' : 'Cole a chave aqui';
@@ -1885,24 +1849,4 @@ export function conexoes() {
   };
 }
 
-export {
-  porNome,
-  somaPrecos,
-  avisoRepetidos,
-  comprei,
-  guarda,
-  pergunta,
-  completa,
-  conferir,
-  NIVEIS,
-  resumo as sub,
-  botao as btn,
-  executar as run,
-  campo as field,
-  revisao,
-  jaTenho,
-  restaura,
-  pref,
-  dataCurta,
-  CERTO,
-};
+export { avisoRepetidos, comprei, guarda, pergunta, completa, conferir, jaTenho };

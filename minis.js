@@ -1,7 +1,6 @@
 // Miniaturas das fotos, para as listas. Ficam em um banco à parte, só neste celular, e podem ser refeitas a qualquer momento.
-import { shrinkPhoto } from './util.js';
+import { shrinkPhoto, corta } from './util.js';
 import { getPhoto } from './dados.js';
-import { corta } from './recorte.js';
 
 const LADO = 400, // lado maior, em pixels
   MAXIMO = 40000, // tamanho aproximado, em bytes
@@ -132,8 +131,13 @@ export async function fotoGrande(id, recorte) {
   }
 }
 
-// Apaga as miniaturas de fotos que não existem mais. fotos: conjunto das chaves em uso.
+// Apaga as miniaturas de fotos que não existem mais ou foram ajustadas de novo, do celular e da memória. fotos: conjunto das chaves em uso.
 export async function limpa(fotos) {
+  for (const [chave, endereco] of prontas)
+    if (!fotos.has(chave)) {
+      prontas.delete(chave);
+      endereco.then(url => url && URL.revokeObjectURL(url)).catch(() => {});
+    }
   for (const id of (await noBanco('readonly', minis => minis.getAllKeys())) || [])
     if (!fotos.has(id)) noBanco('readwrite', minis => minis.delete(id));
 }

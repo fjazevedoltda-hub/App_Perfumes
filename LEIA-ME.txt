@@ -1,5 +1,16 @@
-JG PERFUMES V3.5
+JG PERFUMES V3.6
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.6 (24/12/2026)
+- Ficha: a pirâmide olfativa mostra as notas em etiquetas coloridas, uma cor para cada nível, e ocupa menos espaço.
+- Adicionar vários, no iPhone: na janela Conferir, os botões não cobrem mais os campos enquanto você digita.
+- Conexões: informe a validade da chave do GitHub, uma vez em cada celular. O Início avisa 10 dias antes de vencer.
+- Desfazer uma exclusão ou um Comprei mantém os preços anteriores do desejo.
+- Ficha: "Combina mais à noite" só conta os usos que continuam marcados. A foto não pisca mais ao tocar nas estrelas.
+- Sugestões: o momento escolhido no Início não fica mais preso para outro dia.
+- Organizar: Pausar para na hora durante a espera.
+- Fotos e sincronização: menos memória, e nova tentativa quando a internet cai no meio de um envio.
 
 
 NOVIDADES DA V3.5 (24/12/2026)
@@ -263,7 +274,7 @@ No app, abra Ajustes e toque em "Ligar o backup". O passo a passo abre o GitHub 
 2. Criar a chave. Em Repository access, marque Only select repositories e escolha perfumes-backup, e não App_Perfumes. Toque em Generate token, copie e cole no app.
 3. O app confere e faz o primeiro envio.
 
-A chave vale 366 dias. Pode ser uma para cada celular, com o mesmo repositório: se perder um celular, apague no GitHub só a chave dele.
+A chave vale 366 dias. Informe a data em Conexões, Validade da chave, para o app avisar antes de vencer. Pode ser uma para cada celular, com o mesmo repositório: se perder um celular, apague no GitHub só a chave dele.
 
 
 PARTE 4. CHAVE DO GEMINI (cada celular pode ter a sua)

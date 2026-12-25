@@ -1,7 +1,7 @@
 // Aprende com os usos: em que clima, horário e ocasião cada perfume foi usado, e se combinou. Tudo no celular.
 import * as Dados from './dados.js';
 import { em, parte } from './clima.js';
-import { daysBetween, stamp } from './util.js';
+import { daysBetween, stamp, ordem, agrega } from './util.js';
 
 export const META = 20; // usos para o hábito ter o peso total
 export const FORCA = { perfume: 3.9, familia: 1 }; // máximo de pontos do hábito. A soma fica abaixo de 5, que é o peso do que a pessoa marca
@@ -106,9 +106,9 @@ const maior = (lista, chaveDe) => {
   const grupos = new Map();
   for (const e of lista) {
     const chave = chaveDe(e);
-    if (chave) grupos.set(chave, [...(grupos.get(chave) || []), e]);
+    if (chave) agrega(grupos, chave, e);
   }
-  return [...grupos].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+  return [...grupos].sort((a, b) => b[1].length - a[1].length || ordem(a[0], b[0]));
 };
 
 // Primeira letra maiúscula.

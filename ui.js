@@ -197,7 +197,9 @@ export function frame(perfume, altura, cls = '', imagem = '') {
 
   // Coloca a foto por cima do desenho.
   const mostra = endereco => {
-    if (endereco) quadro.append(el('img', { src: endereco, alt: 'Foto de ' + (perfume.nome || 'perfume') }));
+    // Ao trocar de ficha com o dedo, a foto já veio junto.
+    if (endereco && !quadro.querySelector('img'))
+      quadro.append(el('img', { src: endereco, alt: 'Foto de ' + (perfume.nome || 'perfume') }));
   };
   if (imagem) mostra(imagem);
   else if (perfume.foto) {
@@ -233,12 +235,13 @@ export function indice(letras, vai) {
     marcas = letras.map(letra => el('span', { text: letra })),
     node = el('div', { class: 'letras', 'aria-hidden': 'true' }, marcas, balao);
   let ultima = '',
+    arrastando = false,
     alto = 0, // onde a faixa estava quando o dedo tocou: ao rolar a página, ela muda de lugar
     baixo = 0;
 
   // Letra na altura do dedo. Não importa se ele escorregou para o lado.
   const segue = evento => {
-    const parte = Math.floor(((evento.clientY - alto) / (baixo - alto)) * letras.length),
+    const parte = baixo > alto ? Math.floor(((evento.clientY - alto) / (baixo - alto)) * letras.length) : 0,
       i = Math.min(letras.length - 1, Math.max(0, parte)),
       letra = letras[i];
     if (letra === ultima) return;
@@ -248,15 +251,19 @@ export function indice(letras, vai) {
     balao.hidden = false;
     vai(letra);
   };
-  const solta = () => (balao.hidden = true);
+  const solta = () => {
+    arrastando = false;
+    balao.hidden = true;
+  };
   node.addEventListener('pointerdown', evento => {
     ultima = '';
+    arrastando = true;
     alto = marcas[0].getBoundingClientRect().top;
     baixo = marcas.at(-1).getBoundingClientRect().bottom;
     node.setPointerCapture?.(evento.pointerId); // com mouse, o arrasto também continua fora da faixa
     segue(evento);
   });
-  node.addEventListener('pointermove', evento => evento.buttons && segue(evento));
+  node.addEventListener('pointermove', evento => arrastando && segue(evento));
   node.addEventListener('pointerup', solta);
   node.addEventListener('pointercancel', solta);
   return node;

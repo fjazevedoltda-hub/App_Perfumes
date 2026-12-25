@@ -1,5 +1,5 @@
 // Sugestões organizadas de várias formas: tela Sugestões e aba Sugeridos de "Qual perfume?"
-import { el, norm, stamp, quantoTempo } from './util.js';
+import { el, norm, stamp, quantoTempo, ordem, agrega } from './util.js';
 import * as Dados from './dados.js';
 import * as Clima from './clima.js';
 import * as Aprender from './aprender.js';
@@ -7,9 +7,8 @@ import { ordena, SAIDAS, CLIMAS } from './regra.js';
 import { diasSemUso } from './filtros.js';
 import { marcasDe, chaveDaMarca } from './marcas.js';
 import { duvida } from './telaguia.js';
-import { percorre } from './ficha.js';
 import { ask, back, go, frame, arrow, fail } from './ui.js';
-import { sub as resumo, pref, CERTO } from './telas.js';
+import { sub as resumo, pref, CERTO, percorre } from './comum.js';
 
 // Hora que representa cada período, para buscar o clima.
 export const HORA = { manha: 9, tarde: 15, noite: 20 };
@@ -63,8 +62,7 @@ function comPontos(perfumes, { dia, periodo, saida, t, faixa }) {
 function agrupa(perfumes, chavesDe) {
   const grupos = new Map();
   for (const perfume of perfumes)
-    for (const chave of new Set(chavesDe(perfume)))
-      grupos.set(chave, [...(grupos.get(chave) || []), perfume]);
+    for (const chave of new Set(chavesDe(perfume))) agrega(grupos, chave, perfume);
   return grupos;
 }
 
@@ -81,7 +79,7 @@ function porNota(perfumes) {
     );
   return [...grupos]
     .filter(grupo => grupo[1].length > 1)
-    .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
+    .sort((a, b) => b[1].length - a[1].length || ordem(a[0], b[0]))
     .slice(0, NOTAS)
     .map(([chave, itens]) => ({ titulo: nomes.get(chave), itens }));
 }
@@ -420,17 +418,23 @@ export function painel({ momentoDe, perfumesDe, aoEscolher }) {
 }
 
 // ---------- Tela Sugestões ----------
-let pedido = null; // momento escolhido no Início: {t, periodo, saida, texto}
+let escolhido = null; // momento escolhido no Início, a caminho da tela: {t, periodo, saida, texto}
 
 // Abre a tela para um momento do Início.
 export function abreSugestoes(momento) {
-  pedido = momento;
+  escolhido = { ...momento, em: stamp() };
   go('sugestoes');
 }
 
 export function sugestoes() {
-  // Sem momento escolhido (por exemplo, ao recarregar), vale agora.
+  // O momento fica guardado neste passo do Voltar: continua ao voltar de uma ficha, e não aparece em outra visita.
+  if (escolhido) history.replaceState({ ...history.state, momento: escolhido }, '');
+  escolhido = null;
+  // Sem momento escolhido, ou se ele foi escolhido em outro dia, vale agora.
+  const guardado = history.state?.momento,
+    pedidoDeHoje = () => (guardado?.em === stamp() ? guardado : null);
   const momento = () => {
+    const pedido = pedidoDeHoje();
     const t = pedido?.t || Date.now(),
       quando = new Date(t);
     return {
@@ -460,7 +464,7 @@ export function sugestoes() {
   function refresh() {
     const { periodo, saida, t } = momento();
     texto.textContent = [
-      pedido?.texto || 'Para agora',
+      pedidoDeHoje()?.texto || 'Para agora',
       Aprender.descreve({ c: Clima.em(t)?.faixa || '', n: periodo, s: saida }),
     ]
       .filter(Boolean)

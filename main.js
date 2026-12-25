@@ -125,7 +125,8 @@ const wake = () => {
     Sync.state.conf &&
     Sync.state.auto &&
     document.visibilityState === 'visible' &&
-    navigator.onLine !== false
+    navigator.onLine !== false &&
+    Date.now() >= Sync.state.esperar
   )
     Sync.sync().catch(() => {});
 };
@@ -189,7 +190,14 @@ async function start() {
   });
   Fila.abrir().catch(() => {});
   Dados.cleanPhotos().catch(() => {});
-  limpaMinis(new Set(Dados.all().map(p => chaveDaFoto(p.foto, p.recorte)))).catch(() => {});
+  const limpa = () =>
+    limpaMinis(new Set(Dados.all().map(p => chaveDaFoto(p.foto, p.recorte)))).catch(() => {});
+  let limpeza = 0;
+  limpa();
+  Dados.onChange(() => {
+    clearTimeout(limpeza);
+    limpeza = setTimeout(limpa, 15000); // depois que as telas já trocaram a foto e o Desfazer sumiu
+  });
   Dados.protect();
   wake();
   document.addEventListener('visibilitychange', () => {

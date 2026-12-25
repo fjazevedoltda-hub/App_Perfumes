@@ -1016,6 +1016,39 @@ dialog.folha.digitando .botoes > :only-child {
   grid-column: 1 / -1;
 }
 
+/* Conferir (Adicionar vários) com o teclado aberto: só o botão principal fica preso. Os outros vêm depois, rolando. */
+dialog.folha.duas.digitando .botoes {
+  display: contents;
+}
+dialog.folha.duas.digitando .botoes > .btn {
+  order: 0;
+}
+dialog.folha.duas.digitando .botoes > :first-child {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  flex: none;
+  margin-bottom: 20px;
+  box-shadow: 0 0 0 30px var(--fundo);
+  clip-path: inset(-10px -20px -30px);
+}
+dialog.folha.duas.digitando form {
+  gap: 10px;
+}
+dialog.folha.duas.digitando div.conferir {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+dialog.folha.duas.digitando .conferir .quadro.alto {
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+dialog.folha.duas.digitando .conferir .quadro:has(img) .frasco {
+  display: none; /* na foto pequena, o desenho apareceria nas bordas */
+}
+
 /* ========== AJUSTES E CONEXÕES ========== */
 .estado {
   padding: 16px;
@@ -2815,11 +2848,11 @@ main:has(.fixo.bloco) ~ .toast {
   align-items: center;
   justify-content: center;
 }
-/* Área de toque de 44 px de altura, maior que o desenho. */
+/* Área de toque de 48 px de altura, maior que o desenho. */
 .troca-vista button::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  inset: -6px 0;
 }
 .troca-vista button[aria-pressed='true'] {
   background: var(--escolhido);
@@ -2953,33 +2986,65 @@ main:has(.fixo.bloco) ~ .toast {
   font-size: 15px;
   line-height: 21px;
 }
+/* Cada nível tem a sua cor: --cor na bolinha, --letra no nome e --etiqueta no fundo das notas. */
 .nivel {
-  padding: 3px 8px;
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 4px 6px;
-  align-items: start;
+  padding: 0 8px;
+}
+.nivel + .nivel {
+  margin-top: 12px;
+}
+.nivel.topo {
+  --cor: #e0a030;
+  --letra: #7d5200;
+  --etiqueta: rgba(240, 192, 98, 0.32);
+}
+.nivel.coracao {
+  --cor: #5fa3ae;
+  --letra: #23626d;
+  --etiqueta: rgba(95, 163, 174, 0.24);
+}
+.nivel.fundo {
+  --cor: #a8632c;
+  --letra: #7a4a1e;
+  --etiqueta: rgba(168, 99, 44, 0.18);
+}
+:root[data-tema='escuro'] .nivel.topo {
+  --cor: #f0c062;
+  --letra: #f0c062;
+  --etiqueta: rgba(240, 192, 98, 0.2);
+}
+:root[data-tema='escuro'] .nivel.coracao {
+  --letra: #74b8c3;
+  --etiqueta: rgba(95, 163, 174, 0.24);
+}
+:root[data-tema='escuro'] .nivel.fundo {
+  --cor: #d48a4a;
+  --letra: #dd9355;
+  --etiqueta: rgba(212, 138, 74, 0.2);
 }
 .nome-nivel {
   position: relative;
-  min-height: 36px;
+  min-height: 24px;
   padding: 0;
   background: none;
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
-  gap: 10px;
+  color: var(--letra);
+  display: flex;
+  gap: 8px;
   align-items: center;
   text-align: left;
 }
 .nome-nivel i {
-  height: 28px;
-  border-radius: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor);
 }
 .nome-nivel b {
+  font-size: 14px;
   font-weight: 700;
 }
 .notas-nivel {
-  min-height: 36px;
+  margin-top: 4px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -2990,13 +3055,13 @@ main:has(.fixo.bloco) ~ .toast {
   min-height: 34px;
   padding: 4px 11px;
   border-radius: 22px;
-  background: var(--fundo);
+  background: var(--etiqueta);
   font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .nivel p {
-  grid-column: 1 / -1;
+  margin-top: 6px;
 }
 
 /* ========== V2.6: Ajustar foto ========== */
@@ -3098,20 +3163,9 @@ dialog.ajusta > .palco {
   flex-wrap: wrap;
   gap: 0 16px;
 }
-.troca-vista button {
-  position: relative;
-}
-.troca-vista button::after {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
-}
 
 .tema {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-:root[data-tema='escuro'] .nivel:last-child .nome-nivel i {
-  filter: brightness(1.6); /* o marrom de Fundo some no cartão escuro */
 }
 
 /* ========== ARRASTAR A LINHA (gesto.js) ========== */

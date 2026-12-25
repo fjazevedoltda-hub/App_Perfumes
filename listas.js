@@ -1,5 +1,5 @@
 // Telas Coleção e Desejos, pensadas para listas grandes
-import { el, norm, money, plural, semPressa } from './util.js';
+import { el, norm, money, plural, semPressa, agrega } from './util.js';
 import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import * as Clima from './clima.js';
@@ -13,21 +13,11 @@ import {
   escolheFiltros,
 } from './filtros.js';
 import { duvida } from './telaguia.js';
-import { semDado } from './organizar.js';
 import { mudaValor, semValores, olho } from './valor.js';
 import { arrasta } from './gesto.js';
 import { frame, arrow, fail, indice, toast, confirmBox, go } from './ui.js';
-import {
-  sub as resumo,
-  run as executar,
-  pref,
-  porNome,
-  somaPrecos,
-  avisoRepetidos,
-  comprei,
-  guarda,
-  CERTO,
-} from './telas.js';
+import { sub as resumo, run as executar, pref, porNome, somaPrecos, CERTO, semDado } from './comum.js';
+import { avisoRepetidos, comprei, guarda } from './telas.js';
 
 const LUPA = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21',
   FUNIL = 'M4 6h16M7 12h10M10 18h4',
@@ -363,11 +353,13 @@ export function colecao() {
 
   // Linha com o que falta preencher. Some quando não falta nada ou durante uma busca ou filtro.
   function desenhaFaltas(inteira) {
+    faltas.hidden = !inteira || semValores(); // escondido: a coleção está sendo mostrada a alguém
+    if (faltas.hidden) return;
     const nomes = { valor: 'sem valor', notas: 'sem notas', foto: 'sem foto', marca: 'sem marca' },
       faltam = Object.keys(nomes)
         .map(chave => [chave, semDado(chave).length])
         .filter(par => par[1]);
-    faltas.hidden = !inteira || !faltam.length || semValores(); // escondido: a coleção está sendo mostrada a alguém
+    faltas.hidden = !faltam.length;
     faltas.href = '#organizar' + (faltam.length === 1 ? '/' + faltam[0][0] : '');
     faltas.replaceChildren(
       el('span', {
@@ -439,13 +431,16 @@ export function colecao() {
         nome: perfume => letraDe(perfume.nome),
         marca: perfume => perfume.marca || 'Sem marca',
       }[ordem],
+      nomes = new Map(), // nome simplificado -> primeiro jeito em que apareceu
       grupos = new Map();
     // Com poucos perfumes, quase toda letra teria um só, e sobraria espaço vazio.
     if (!chave || perfumes.length < (ordem === 'marca' ? 13 : COM_LETRAS)) return [['', perfumes]];
     for (const perfume of perfumes) {
       // "Dior" e "DIOR" ficam no mesmo grupo.
-      const nome = [...grupos.keys()].find(nome => norm(nome) === norm(chave(perfume))) ?? chave(perfume);
-      grupos.set(nome, [...(grupos.get(nome) || []), perfume]);
+      const nome = chave(perfume),
+        simples = norm(nome);
+      if (!nomes.has(simples)) nomes.set(simples, nome);
+      agrega(grupos, nomes.get(simples), perfume);
     }
     return [...grupos];
   }

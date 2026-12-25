@@ -168,7 +168,10 @@ export function avalia(perfume, { clima, noite, periodo, saida, hoje, habito, pa
   if (saida && ocasioesMarcadas.length) {
     const combina = ocasioesMarcadas.includes(saida);
     pontos += combina ? PONTOS.ocasiao : PONTOS.outraOcasiao;
-    if (!combina) contra.push([PONTOS.outraOcasiao, 'Você marcou para outra ocasião']);
+    if (!combina) {
+      contra.push([PONTOS.outraOcasiao, 'Você marcou para outra ocasião']);
+      linhas.push(['saida', saida, 'Você marcou para outra ocasião']);
+    }
     if (combina) {
       curto = `Você marcou para ${PARA_OCASIAO[saida]}.`; // vence os outros motivos: mostra que a escolha funcionou
       linhas.push(['saida', saida, 'Você marcou para esta ocasião']);

@@ -482,7 +482,7 @@ export const temas = () => [
       {
         t: 'Chave do GitHub vencida',
         x: [
-          'O app avisa no Início e em Ajustes. Crie outra chave e cole no passo a passo. Nada se perde: o que mudou fica no celular até enviar.',
+          'O app avisa no Início e em Ajustes. Com a validade informada em Conexões, avisa 10 dias antes. Crie outra chave e cole no passo a passo. Nada se perde: o que mudou fica no celular até enviar.',
         ],
         v: ['Corrigir passo a passo', 'guiado'],
       },
@@ -665,6 +665,7 @@ export const DICAS = () => ({
       ['Criar a chave', 'Toque em Como criar esta chave e siga os passos.'],
       ['Mudar', 'Uma conexão pronta fica em uma linha. Toque em Mudar para trocar a chave ou remover.'],
       ['Colar', 'Cole uma vez em cada celular e toque em Testar e salvar.'],
+      ['Validade', 'Informe até quando a chave do GitHub vale. O Início avisa 10 dias antes de vencer.'],
       ['Proteger', 'A chave fica só neste celular. Não mande a ninguém, nem em print.'],
     ],
   ],

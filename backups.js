@@ -1,9 +1,10 @@
 // Backups anteriores: um resumo por dia em Backup e arquivos e a tela com todos os dias e horários
-import { el, plural, stamp, daysAgo } from './util.js';
+import { el, plural, stamp, daysAgo, agrega } from './util.js';
+import * as Dados from './dados.js';
 import * as Sync from './sync.js';
 import { duvida } from './telaguia.js';
-import { back, go, toast, arrow } from './ui.js';
-import { run as executar, btn as botao, restaura } from './telas.js';
+import { back, go, toast, ask, arrow } from './ui.js';
+import { run as executar, btn as botao } from './comum.js';
 
 const SETA = 'M9 5l7 7-7 7',
   RESUMO = 3, // dias mostrados em Backup e arquivos
@@ -76,7 +77,7 @@ function porDia() {
       const diferenca = item.total - antes.total;
       mudou = plural(Math.abs(diferenca), 'perfume', 'perfumes') + (diferenca > 0 ? ' a mais' : ' a menos');
     }
-    dias.set(dia, [...(dias.get(dia) || []), { ...item, mudou }]);
+    agrega(dias, dia, { ...item, mudou });
   });
   return [...dias];
 }
@@ -143,6 +144,42 @@ export function resumo() {
     }
   }
   return { node, refresh };
+}
+
+// ---------- Restaurar ----------
+// Pergunta como restaurar e aplica. src vem de read() ou de openVersion().
+export async function restaura(origemDosDados, origem) {
+  const modo = await ask({
+    title: 'Restaurar backup',
+    body: [
+      `${origem} tem ${plural(origemDosDados.perfumes.filter(perfume => !perfume.excluido).length, 'perfume', 'perfumes')}.` +
+        (origemDosDados.ignored
+          ? ` ${plural(origemDosDados.ignored, 'item inválido será ignorado', 'itens inválidos serão ignorados')}.`
+          : ''),
+      'Juntar traz o que falta e mantém o que você já tem. Substituir deixa a coleção exatamente como no backup, nos dois celulares.',
+    ],
+    buttons: [
+      { label: 'Juntar', value: 'juntar' },
+      { label: 'Substituir tudo', value: 'trocar', kind: 'branco' },
+      { label: 'Cancelar', value: '', kind: 'neutro' },
+    ],
+  });
+  if (!modo) return;
+  toast('Restaurando…');
+  const antes = Dados.liveCopy(),
+    ruins = (await origemDosDados.photos()) || 0;
+  Sync.allowOverwrite();
+  await (modo === 'trocar'
+    ? Dados.replaceAll(origemDosDados.perfumes)
+    : Dados.joinFile(origemDosDados.perfumes));
+  toast(
+    'Backup restaurado.' +
+      (ruins
+        ? ` ${plural(ruins, 'foto estava danificada e ficou', 'fotos estavam danificadas e ficaram')} de fora.`
+        : ''),
+    'Desfazer',
+    () => Dados.replaceAll(antes),
+  );
 }
 
 // ---------- Tela Backups anteriores ----------
