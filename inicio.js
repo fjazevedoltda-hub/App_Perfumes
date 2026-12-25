@@ -1244,7 +1244,16 @@ export function guiado() {
           'div',
           { class: 'bloco', style: 'margin-top:auto' },
           botao('', '', 'Ir para o Início', () => go('inicio', { replace: true })),
-          el('button', { type: 'button', class: 'link', text: 'Trocar a chave', onclick: () => vai(2) }),
+          el('button', {
+            type: 'button',
+            class: 'link',
+            text: 'Trocar a chave',
+            onclick: () => {
+              guia.erro = null;
+              guia.token = '';
+              vai(2);
+            },
+          }),
         ),
       ];
     root.replaceChildren(

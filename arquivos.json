@@ -1,5 +1,5 @@
 {
- "versao": "V3.6",
+ "versao": "V3.6.1",
  "arquivos": {
   "ajuda.js": "a33792d4be0262f4f1d45a30e1cd509503f4de27673b3325c9b5a96859150bcd",
   "anotar.js": "b4ed0c0b9219151c6b2d2d39274504710ee4753d0dcbfe355f546c2f84bd3779",
@@ -28,7 +28,7 @@
   "icone-512.png": "2f677745a195a2220a7438d166a7f80723e389488ee1db6d63679a709aa7fde9",
   "icone-android.png": "4f8d8d367f221eea3e7fd92f48b54e38eec065d16226eb74aaa94276fcc74cb5",
   "index.html": "2cc0525f7f2a3e0a28dc51f37180585d0053f7cbae6ddcce5d85a92d0a93d67e",
-  "inicio.js": "34eda941363b2158b21a13cdfdc3180c06a9760cdb1b2240e5ca2e08e251249c",
+  "inicio.js": "f4055c89ce2efc67d36eb850f4319bae7abfd2d19c6673c24187515db785443b",
   "listas.js": "7c248a2569e802a46c037ccba983c4c9260c2658143b3be4c5b1187d03956bbe",
   "main.js": "e7fb8893c4a279170f8d1ac064f3b0d060b5a1e8886cf830803c11f2a10ba979",
   "manifest.webmanifest": "ae9af12ea828fc44866dbfae3758119384cd885f2e2d0adbc0bd6be2cd12217a",
@@ -42,10 +42,10 @@
   "styles.css": "b0b6ec0854167e897162beababb51d3af44f36653b2771ca4a7e7d0cb081a554",
   "sugestoes.js": "ea4204bcc738cdac54769b5ebd24271a92e7561a5e6acdeb0d0740e06f32060b",
   "sw.js": "f351ed45ccedc0ce657c3e6d0c35cc687b3a33bf93f343c1170e59805faa18ed",
-  "sync.js": "5b23264da2a64bafaf4ec4f4de7236495b91705a185b092bb417f6d0d66c0635",
+  "sync.js": "343f10df5ce57f7c60d7c28d6dcdf1c33a35168adbb0f0ab2ef5ae162f1e5049",
   "teclado.js": "f587b995861b95eed87942c7ebb4281fc20ae1f35520cf35b25420b89ad988e6",
   "telaguia.js": "29e7ba8dcf8fd57b1799e1c9ddd9a3e78bdd5df8d43eadbc1ab33fb1c77bc9b3",
-  "telas.js": "27a020389d83600669dcc9adf4b2880e79c32070fbc3bedcfb613b3b03f585b7",
+  "telas.js": "7afdcb0cb63b5e7c78c8f63905ea7cba4be6a32a54d1d343302affca5bdb3b06",
   "tema.js": "4dca7e55b97bf12489ad92c25d8843d837fffb005e8eb025c5a018ae3bb71aa4",
   "ui.js": "b4992e36cc19134ebbc59c4a5b3ba391d1ea2bdd8bf2d50156aae9f6d2cbec44",
   "util.js": "4824bf020ba0586e4ca6cfcf5174881a75646ad1ebdf4917fc34c28105460947",

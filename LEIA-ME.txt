@@ -1,5 +1,10 @@
-JG PERFUMES V3.6
+JG PERFUMES V3.6.1
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.6.1 (24/12/2026)
+- Validade da chave: dá para mudar ou apagar uma data que já venceu.
+- Trocar a chave: a tela abre limpa, sem o erro da tentativa anterior.
 
 
 NOVIDADES DA V3.6 (24/12/2026)

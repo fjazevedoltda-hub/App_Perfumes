@@ -1588,7 +1588,8 @@ export const dataInteira = dia => dia.split('-').reverse().join('/');
 // Pergunta até quando a chave do GitHub vale. O app usa a data para avisar antes, no Início.
 export async function informaValidade() {
   const atual = Sync.state.expires,
-    dia = el('input', { type: 'date', min: stamp(), value: atual });
+    // Sem "min": com uma data vencida, o navegador travaria os botões, até o de apagar. A conferência é feita abaixo.
+    dia = el('input', { type: 'date', value: atual });
   const resposta = await ask({
     cls: 'folha',
     title: 'Validade da chave',

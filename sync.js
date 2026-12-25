@@ -154,6 +154,19 @@ export async function load() {
   });
 }
 
+// Testa a chave no repositório: leitura, se é particular e gravação. Completa conf com o ramo principal.
+async function testa(conf) {
+  const dados = await api(conf, '');
+  if (!dados.private)
+    throw Object.assign(
+      Error('Este repositório é público. Use um repositório particular (Private) para guardar sua coleção.'),
+      { kind: 'publico' },
+    );
+  conf.branch = dados.default_branch || 'main';
+  if (!(await api(conf, '/git/ref/heads/' + conf.branch, { ok404: true }))) await create(conf);
+  await api(conf, '/git/blobs', { method: 'POST', body: { content: 'teste', encoding: 'utf-8' } });
+}
+
 // Confere o repositório e a chave (leitura e gravação) antes de salvar.
 export async function connect(repo, token) {
   repo = repo
@@ -167,17 +180,18 @@ export async function connect(repo, token) {
   if (!/^[\x21-\x7e]+$/.test(token))
     throw Error('A chave tem espaços ou caracteres estranhos. Copie e cole de novo.');
   const conf = { repo, token },
-    dados = await api(conf, '');
-  if (!dados.private)
-    throw Object.assign(
-      Error('Este repositório é público. Use um repositório particular (Private) para guardar sua coleção.'),
-      { kind: 'publico' },
-    );
-  conf.branch = dados.default_branch || 'main';
-  if (!(await api(conf, '/git/ref/heads/' + conf.branch, { ok404: true }))) await create(conf);
-  await api(conf, '/git/blobs', { method: 'POST', body: { content: 'teste', encoding: 'utf-8' } });
+    trocou = !!state.conf && state.conf.token !== token,
+    antes = state.expires;
+  // A data guardada era da chave antiga. Se o GitHub informar a da nova durante o teste, ela fica.
+  if (trocou) state.expires = '';
+  try {
+    await testa(conf);
+  } catch (erro) {
+    if (trocou) await setExpires(antes); // continua com a chave antiga
+    throw erro;
+  }
   if (running) await running.catch(() => {});
-  if (state.conf?.token !== token && state.conf) await setExpires(''); // a data era da chave antiga
+  if (trocou && !state.expires) await setExpires('');
   head = '';
   await Dados.setConf('head', '');
   await Dados.setConf('github', conf);
