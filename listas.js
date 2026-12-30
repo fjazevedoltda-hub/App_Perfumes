@@ -14,7 +14,7 @@ import {
 } from './filtros.js';
 import { duvida } from './telaguia.js';
 import { mudaValor, semValores, olho } from './valor.js';
-import { arrasta } from './gesto.js';
+import { arrasta, emFileira } from './gesto.js';
 import { frame, arrow, fail, indice, toast, confirmBox, go } from './ui.js';
 import { sub as resumo, run as executar, pref, porNome, somaPrecos, CERTO, semDado } from './comum.js';
 import { avisoRepetidos, comprei, guarda } from './telas.js';
@@ -51,6 +51,8 @@ const DA_TELA = {
   colecao: ['nome', 'marca', 'valor', 'usados', 'recentes'],
   desejos: ['prioridade', 'nome', 'marca', 'valor', 'recentes'],
 };
+const posicoes = new Map(); // quanto cada linha de marca da Coleção já andou para o lado, enquanto o app está aberto
+const abertas = new Set(); // marcas da Coleção com todas as fotos à vista, enquanto o app está aberto
 const buscas = { colecao: '', desejos: '' }; // texto da busca de cada tela, enquanto o app está aberto
 
 // Ordem escolhida na tela. Fica guardada neste celular.
@@ -313,7 +315,13 @@ export function colecao() {
     // Fica no alto, porque o fim de uma coleção grande está longe. Some depois do primeiro arrasto.
     dica = el('p', { class: 'legenda', text: 'Arraste à direita: editar. À esquerda: excluir.' }),
     corpo = el('div', { style: 'display:contents' }),
-    topo = cabecalho('colecao', 'Minha coleção', soBusca => refresh(soBusca === true));
+    topo = cabecalho('colecao', 'Minha coleção', soBusca => recomeca(soBusca === true));
+
+  // Mudou a busca, um filtro ou a vista: as linhas de marca voltam ao começo.
+  function recomeca(soBusca) {
+    posicoes.clear();
+    refresh(soBusca);
+  }
 
   // Atalhos: cada um liga um filtro só, e tocar de novo desliga. Só aparecem os que separam a coleção:
   // com nenhum ou com todos os perfumes, não mudariam nada. Devolve true se um deles está ligado.
@@ -341,7 +349,7 @@ export function colecao() {
           onclick: () => {
             if (ligado) limpaFiltros('colecao');
             else defineFiltros('colecao', valores);
-            refresh();
+            recomeca();
           },
         }),
       ),
@@ -395,7 +403,8 @@ export function colecao() {
     );
 
   // Fotos em grade ou linhas com valor, conforme a escolha em Ordenar.
-  const bloco = (perfumes, emLista) =>
+  // marca: na ordem por marca, as fotos dela ficam em uma linha só, que anda para o lado, até a pessoa tocar em Ver todos.
+  const bloco = (perfumes, emLista, marca) =>
     emLista
       ? el(
           'div',
@@ -423,7 +432,13 @@ export function colecao() {
             }),
           ),
         )
-      : el('div', { class: 'grade' + (vista() === 'duas' ? ' duas-fotos' : '') }, perfumes.map(cartao));
+      : marca && !abertas.has(norm(marca))
+        ? emFileira(
+            el('div', { class: 'fileira' + (vista() === 'duas' ? ' duas-fotos' : '') }, perfumes.map(cartao)),
+            norm(marca),
+            posicoes,
+          )
+        : el('div', { class: 'grade' + (vista() === 'duas' ? ' duas-fotos' : '') }, perfumes.map(cartao));
 
   // Separa em grupos por letra (ordem por nome) ou por marca. Nas outras ordens, um grupo só.
   function emGrupos(perfumes, ordem) {
@@ -444,6 +459,38 @@ export function colecao() {
     }
     return [...grupos];
   }
+
+  // Uma marca na ordem por marca. Com mais fotos do que cabem na linha, Ver todos abre a grade e Ver menos volta à linha.
+  // Só ela é redesenhada: o título fica parado sob o dedo.
+  function secaoDaMarca(marca, perfumes) {
+    const simples = norm(marca),
+      secao = el('section', { class: 'grupo' }),
+      botao = el('button', {
+        type: 'button',
+        class: 'link',
+        onclick: () => {
+          if (!abertas.delete(simples)) abertas.add(simples);
+          posicoes.delete(simples);
+          mostra();
+        },
+      });
+    function mostra() {
+      const aberta = abertas.has(simples);
+      botao.textContent = aberta ? 'Ver menos' : 'Ver todos';
+      botao.setAttribute('aria-label', `${botao.textContent} de ${marca}`);
+      if (secao.children.length > 1) secao.lastChild.remove();
+      secao.append(bloco(perfumes, false, marca));
+    }
+    secao.append(
+      el('div', { class: 'linha' }, tituloDe(marca, perfumes), perfumes.length > (vista() === 'duas' ? 2 : 3) && botao),
+    );
+    mostra();
+    return secao;
+  }
+
+  // Nome do grupo e quantos perfumes ele tem.
+  const tituloDe = (nome, perfumes) =>
+    el('h2', {}, nome, el('span', { class: 'suave', text: String(perfumes.length) }));
 
   // Redesenha tudo com os dados atuais.
   function refresh(soBusca = false) {
@@ -480,14 +527,14 @@ export function colecao() {
       corpo.replaceChildren(nadaAchado(topo.zera));
       return;
     }
-    const grupos = emGrupos(visiveis, ordemDa('colecao')),
+    const ordem = ordemDa('colecao'),
+      grupos = emGrupos(visiveis, ordem),
+      // Com uma marca só na tela, a grade mostra tudo de uma vez.
+      emLinha = !emLista && ordem === 'marca' && grupos.length > 1,
       secoes = grupos.map(([nome, perfumes]) =>
-        el(
-          'section',
-          { class: 'grupo' },
-          nome && el('h2', {}, nome, el('span', { class: 'suave', text: String(perfumes.length) })),
-          bloco(perfumes, emLista),
-        ),
+        emLinha
+          ? secaoDaMarca(nome, perfumes)
+          : el('section', { class: 'grupo' }, nome && tituloDe(nome, perfumes), bloco(perfumes, emLista)),
       ),
       letras = [...new Set(grupos.map(grupo => letraDe(grupo[0])))];
     // Tocar em uma letra leva ao primeiro grupo dela, logo abaixo da busca.

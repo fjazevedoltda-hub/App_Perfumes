@@ -210,6 +210,7 @@ export const temas = () => [
         x: ['Os dois botões ao lado do total trocam a vista. Cada celular lembra a sua escolha.'],
         l: [
           'Em fotos, escolha 3 ou 2 por linha em Filtrar e ordenar.',
+          'Na ordem por marca, cada marca fica em uma linha. Arraste as fotos para a esquerda para ver as outras, ou toque em Ver todos para abrir a marca inteira.',
           'Em lista, arraste a linha: à direita edita, à esquerda exclui. Arraste pouco para ver o botão, ou até passar da metade para fazer direto.',
           'Em lista aparece o valor. Toque nele para mudar, ou em Pôr valor para completar.',
         ],
@@ -553,6 +554,7 @@ export const DICAS = () => ({
       ['Achar', 'Digite nome, marca ou nota. Com 60 ou mais, há letras na lateral.'],
       ['Fotos ou lista', 'Use os botões ao lado do total. Na lista, toque no valor para mudar.'],
       ['Esconder valores', 'Toque no olho. Some em todo o app, até você tocar de novo.'],
+      ['Ver mais da marca', 'Na ordem por marca, em fotos, arraste a linha para a esquerda ou toque em Ver todos.'],
       ['Arrastar na lista', 'À direita, editar. À esquerda, excluir.'],
       ['Filtrar e ordenar', 'O botão ao lado da busca. Ali também fica 2 ou 3 fotos por linha.'],
       ['Completar', 'Aparece quando falta valor, foto ou nota. Leva ao que falta.'],

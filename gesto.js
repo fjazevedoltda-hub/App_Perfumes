@@ -1,6 +1,7 @@
 // Arrastar uma linha para os lados, em Desejos e na lista da Coleção.
 // Arrasto curto: a linha para e mostra o botão. Até passar da metade: faz a ação ao soltar.
 // É só um atalho: tudo o que ele faz também existe em botões visíveis.
+// Depois, emFileira(): a linha de fotos de uma marca, na Coleção.
 // No fim, folheia(): passar de um perfume para outro na ficha, arrastando a tela.
 import { el } from './util.js';
 import { arrow, fail } from './ui.js';
@@ -10,8 +11,9 @@ const ABERTA = 112, // quanto a linha anda para mostrar o botão, em px
   COMECO = 10, // movimento que decide se é arrasto ou rolagem
   METADE = 0.5; // parte da largura que executa ao soltar
 
-// Há uma linha ou uma ficha sendo arrastada agora?
-export const arrastando = () => !!document.querySelector('.gesto.com-dedo, .palco-ficha.folheando');
+// Há uma linha, uma fileira de fotos ou uma ficha sendo arrastada agora?
+export const arrastando = () =>
+  !!document.querySelector('.gesto.com-dedo, .fileira.andando, .palco-ficha.folheando');
 
 let fechaAberta = null; // fecha a linha que está com o botão à mostra (só uma por vez)
 
@@ -135,6 +137,29 @@ export function arrasta(linha, { direita, esquerda }) {
   caixa.append(...Object.values(botoes).filter(Boolean), linha);
   move(0);
   return caixa;
+}
+
+// ---------- Fotos de uma marca em uma linha só ----------
+// Quem rola é o navegador. Aqui a fileira só guarda, em posicoes[chave], quanto andou, e volta para lá quando a tela
+// é redesenhada (depois de uma sincronização ou ao voltar da ficha).
+export function emFileira(fileira, chave, posicoes) {
+  let parou = 0;
+  // As fotos que estão fora da tela são carregadas quando o dedo encosta na fileira.
+  const carrega = () => fileira.querySelectorAll('.quadro').forEach(quadro => quadro.load?.());
+  fileira.addEventListener('pointerdown', carrega, { once: true, passive: true });
+  fileira.addEventListener(
+    'scroll',
+    () => {
+      posicoes.set(chave, fileira.scrollLeft);
+      fileira.classList.add('andando');
+      clearTimeout(parou);
+      parou = setTimeout(() => fileira.classList.remove('andando'), 200);
+    },
+    { passive: true },
+  );
+  // Só dá para rolar depois que a fileira está na tela, logo após este desenho.
+  if (posicoes.get(chave)) queueMicrotask(() => (fileira.scrollLeft = posicoes.get(chave) || 0));
+  return fileira;
 }
 
 // ---------- Passar de um perfume para outro ----------

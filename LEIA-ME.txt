@@ -1,5 +1,15 @@
-JG PERFUMES V3.6.1
+JG PERFUMES V3.8
 Coleção de perfumes e lista de desejos para iPhone 12 ou superior (iOS 15.4 ou mais novo) e Galaxy S25 ou superior.
+
+
+NOVIDADES DA V3.8 (30/12/2026)
+- Coleção, em fotos e na ordem por marca: toque em Ver todos, ao lado da marca, para abrir todos os perfumes dela. Ver menos volta
+  à linha. O botão aparece quando a marca tem mais fotos do que cabem na linha.
+
+
+NOVIDADES DA V3.7 (30/12/2026)
+- Coleção, em fotos e na ordem por marca: cada marca fica em uma linha só. Arraste para a esquerda para ver os outros perfumes dela.
+  As letras na lateral continuam. Ao voltar da ficha, a linha está onde você deixou.
 
 
 NOVIDADES DA V3.6.1 (24/12/2026)
